@@ -1,4 +1,5 @@
-import { ArrowLeft, Share, Shield, CalendarDays, MapPin } from 'lucide-react';
+import { ShareButton } from '../components/ShareButton';
+import { ArrowLeft, Shield, CalendarDays, MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { StatusBadge } from '../components/shared';
 
@@ -10,7 +11,7 @@ export function MatchSummaryPage({ params, navigate }) {
   if (fixture.status !== 'completed') {
     return <>
       <div className="page-header">
-        <button className="back-btn" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={18} /></button>
+        <button className="back-btn" aria-label="Go back" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={18} /></button>
         <h2 style={{ fontSize: 16 }}>Match Summary</h2>
         <span style={{ width: 26 }} />
       </div>
@@ -36,11 +37,11 @@ export function MatchSummaryPage({ params, navigate }) {
   return (
     <>
       <div className="page-header">
-        <button className="back-btn" onClick={() => navigate('fixture', { fixtureId: fixture.id })}>
+        <button className="back-btn" aria-label="Go back" onClick={() => navigate('fixture', { fixtureId: fixture.id })}>
           <ArrowLeft size={18} />
         </button>
         <h2 style={{ fontSize: 16 }}>Match Summary</h2>
-        <button className="btn-ghost"><Share size={18} /></button>
+        <span />
       </div>
 
       <div className="page-content">
@@ -116,6 +117,7 @@ export function MatchSummaryPage({ params, navigate }) {
           </div>
         )}
 
+        <ShareButton title={fixture.title} label="Share match summary" />
         <button
           className="btn"
           style={{ background: 'var(--green-light)', color: 'var(--green-dark)', fontWeight: 600 }}
@@ -123,8 +125,6 @@ export function MatchSummaryPage({ params, navigate }) {
         >
           Back to Home
         </button>
-
-        <div style={{ height: 16 }} />
       </div>
     </>
   );

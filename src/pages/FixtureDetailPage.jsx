@@ -1,4 +1,6 @@
-import { ArrowLeft, MoreHorizontal, Share2, CalendarDays, MapPin, BarChart3 } from 'lucide-react';
+import { useState } from 'react';
+import { ShareButton } from '../components/ShareButton';
+import { ArrowLeft, CalendarDays, MapPin, BarChart3 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AvatarStack, StatusBadge } from '../components/shared';
 
@@ -6,17 +8,7 @@ export function FixtureDetailPage({ params, navigate }) {
   const { getFixture, getStatus, getScore, toggleRsvp, currentUser, getPlayer } = useApp();
   const fixture = getFixture(params.fixtureId);
 
-  if (!fixture) {
-    return (
-      <div style={{ padding: 40, textAlign: 'center' }}>
-        <p>Fixture not found.</p>
-        <button className="btn btn-secondary" onClick={() => navigate('home')} style={{ marginTop: 16, maxWidth: 200 }}>
-          Go home
-        </button>
-      </div>
-    );
-  }
-
+  const [allActivity, setAllActivity] = useState(false);
   const status = getStatus(fixture);
   const score = getScore(fixture);
   const isRsvped = fixture.rsvpIds.includes(currentUser.id);
@@ -34,11 +26,11 @@ export function FixtureDetailPage({ params, navigate }) {
   return (
     <>
       <div className="page-header">
-        <button className="back-btn" onClick={() => navigate('home')}>
+        <button className="back-btn" aria-label="Go back" onClick={() => navigate('home')}>
           <ArrowLeft size={18} />
         </button>
         <h2 style={{ fontSize: 16 }}>Fixture Details</h2>
-        <button className="btn-ghost"><MoreHorizontal size={20} /></button>
+        <span />
       </div>
 
       <div className="page-content">
@@ -151,9 +143,8 @@ export function FixtureDetailPage({ params, navigate }) {
         {fixture.rsvpIds.length > 0 && (
           <div className="card" style={{ padding: '16px 20px' }}>
             <h4 style={{ marginBottom: 12 }}>Activity</h4>
-            {fixture.rsvpIds.slice(0, 3).map((id, i) => {
+            {(allActivity ? fixture.rsvpIds : fixture.rsvpIds.slice(0, 3)).map((id, i) => {
               const p = getPlayer(id);
-              const mins = ['2h ago', '3h ago', '5h ago'][i] || 'Recently';
               return p ? (
                 <div key={id} style={{
                   display: 'flex', alignItems: 'center', gap: 10,
@@ -163,13 +154,12 @@ export function FixtureDetailPage({ params, navigate }) {
                   <span style={{ flex: 1, fontSize: 14 }}>
                     <strong>{p.name}</strong> joined the match
                   </span>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{mins}</span>
                 </div>
               ) : null;
             })}
             {fixture.rsvpIds.length > 3 && (
-              <button className="btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 13, color: 'var(--green)' }}>
-                View all activity
+              <button aria-expanded={allActivity} onClick={() => setAllActivity(open => !open)} className="btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 13, color: 'var(--green)' }}>
+                {allActivity ? 'Show less' : 'View all activity'}
               </button>
             )}
           </div>
@@ -191,12 +181,8 @@ export function FixtureDetailPage({ params, navigate }) {
               View Match Summary
             </button>
           )}
-          <button className="btn btn-secondary" style={{ gap: 8 }}>
-            <Share2 size={16} /> Share Fixture
-          </button>
+          <ShareButton title={fixture.title} />
         </div>
-
-        <div style={{ height: 16 }} />
       </div>
     </>
   );

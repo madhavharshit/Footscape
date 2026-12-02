@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BottomNav } from '../components/shared';
 
 function calculateLocalStats(fixtures, playerId, getScore) {
   const stats = { appearances: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0, goalContributions: 0, goalsPerMatch: 0, winRate: 0 };
@@ -51,15 +50,15 @@ export function ProfilePage({ navigate, params = {} }) {
     return () => { active = false; };
   }, [loadPlayerProfile, playerId]);
 
-  if (error && !localProfile) return <><div className="page-header"><button className="back-btn" onClick={() => navigate('community')}><ArrowLeft size={18} /> Back</button><h2>Profile</h2><span style={{ width: 48 }} /></div><div className="page-content"><p className="form-error">{error}</p></div><BottomNav active={isOwnProfile ? 'profile' : ''} navigate={navigate} /></>;
+  if (error && !localProfile) return <><div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('community')}><ArrowLeft size={18} /> Back</button><h2>Profile</h2><span style={{ width: 48 }} /></div><div className="page-content"><p className="form-error">{error}</p></div></>;
   if ((!profile || profile.player.id !== playerId) && !localProfile) return <div className="page-content" style={{ paddingTop: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>Loading profile…</div>;
 
   const { player, stats, fixtures } = profile?.player.id === playerId ? profile : localProfile;
   return (
     <>
       <div className="page-header" style={{ border: 'none' }}>
-        {isOwnProfile ? <span style={{ width: 34 }} /> : <button className="back-btn" onClick={() => navigate('community')}><ArrowLeft size={18} /></button>}
-        <h2 style={{ fontSize: 16 }}>Profile - {player.name}</h2>
+        {isOwnProfile ? <span style={{ width: 34 }} /> : <button className="back-btn" aria-label="Go back" onClick={() => navigate('community')}><ArrowLeft size={18} /></button>}
+        <h2 style={{ fontSize: 16 }}>{isOwnProfile ? 'Your profile' : 'Player profile'}</h2>
         {isOwnProfile ? <button className="btn-ghost" onClick={logout} aria-label="Log out"><LogOut size={20} color="var(--text-secondary)" /></button> : <span style={{ width: 34 }} />}
       </div>
       <div className="page-content profile-content">
@@ -85,7 +84,7 @@ export function ProfilePage({ navigate, params = {} }) {
             <span />
           </button>
         </div>}
-        <div>
+        <div className="profile-section">
           <div className="section-label" style={{ marginBottom: 10 }}>Season Stats</div>
           <div className="profile-stat-grid profile-stat-grid-primary">
             <div className="stat-box"><div className="stat-value">{stats.appearances}</div><div className="stat-label">Appearances</div></div>
@@ -102,7 +101,7 @@ export function ProfilePage({ navigate, params = {} }) {
             </div>
           </div>
         </div>
-        <div>
+        <div className="profile-section">
           <div className="section-label" style={{ marginBottom: 10 }}>Recent Matches</div>
           {fixtures.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>No past matches yet.</p> : <div className="card" style={{ overflow: 'hidden' }}>
             {fixtures.map((fixture) => {
@@ -115,7 +114,7 @@ export function ProfilePage({ navigate, params = {} }) {
           </div>}
         </div>
       </div>
-      <BottomNav active={isOwnProfile ? 'profile' : ''} navigate={navigate} />
+
     </>
   );
 }

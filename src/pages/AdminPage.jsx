@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Building2, Check, ChevronDown, Pencil, Search, ShieldCheck, Users, X } from 'lucide-react';
-import { BottomNav } from '../components/shared';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 
@@ -70,15 +69,15 @@ export function AdminPage({ navigate }) {
         <div><strong>Workspace overview</strong><span>Keep communities organized and access up to date.</span></div>
       </section>
       <div className="admin-stat-grid">
-        <div className="card admin-stat-card"><Building2 size={17} /><strong>{data.communities.length}</strong><span>Communities</span></div>
-        <div className="card admin-stat-card"><Users size={17} /><strong>{data.users.length}</strong><span>Users</span></div>
-        <div className="card admin-stat-card"><ShieldCheck size={17} /><strong>{data.users.filter((user) => ['admin', 'master_admin'].includes(user.globalRole)).length}</strong><span>Admins</span></div>
+        <div className="card admin-stat-card"><Building2 size={17} /><strong>{loading ? '…' : data.communities.length}</strong><span>Communities</span></div>
+        <div className="card admin-stat-card"><Users size={17} /><strong>{loading ? '…' : data.users.length}</strong><span>Users</span></div>
+        <div className="card admin-stat-card"><ShieldCheck size={17} /><strong>{loading ? '…' : data.users.filter((user) => ['admin', 'master_admin'].includes(user.globalRole)).length}</strong><span>Admins</span></div>
       </div>
       <div className="admin-tabs" role="tablist" aria-label="Admin sections">
         <button role="tab" aria-selected={tab === 'communities'} className={tab === 'communities' ? 'active' : ''} onClick={() => setTab('communities')}><Building2 size={16} /> Communities</button>
         <button role="tab" aria-selected={tab === 'users'} className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}><Users size={16} /> People</button>
       </div>
-      <label className="admin-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tab === 'communities' ? 'Search communities' : 'Search people'} /><span>⌘ K</span></label>
+      <label className="admin-search"><Search size={17} /><input aria-label="Search workspace" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tab === 'communities' ? 'Search communities' : 'Search people'} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       {loading ? <div className="admin-loading">Loading workspace…</div> : tab === 'communities' ? <section className="admin-list" aria-label="All communities">
         {visibleCommunities.length === 0 ? <div className="card admin-empty">No communities found.</div> : visibleCommunities.map((item) => <article className="card admin-row admin-community-row" key={item.id}>
@@ -104,6 +103,6 @@ export function AdminPage({ navigate }) {
       </section>}
       {!loading && tab === 'users' && !data.canManageRoles && <p className="admin-permission-footnote">Only the master admin can appoint fellow admins.</p>}
     </main>
-    <BottomNav active="profile" navigate={navigate} />
+
   </>;
 }

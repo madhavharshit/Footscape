@@ -5,7 +5,8 @@ import { useApp } from '../context/AppContext';
 export function CreateFixturePage({ navigate }) {
   const { createFixture } = useApp();
 
-  const today = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   const [form, setForm] = useState({
     title: '',
@@ -20,7 +21,8 @@ export function CreateFixturePage({ navigate }) {
 
   const set = (key) => (e) => setForm(prev => ({ ...prev, [key]: e.target.value }));
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (!form.title.trim()) { setError('Match name is required'); return; }
     if (!form.date) { setError('Date is required'); return; }
     if (!form.time) { setError('Start time is required'); return; }
@@ -35,7 +37,7 @@ export function CreateFixturePage({ navigate }) {
   return (
     <>
       <div className="page-header">
-        <button className="back-btn" onClick={() => navigate('home')}>
+        <button className="back-btn" aria-label="Go back" onClick={() => navigate('home')}>
           <ArrowLeft size={18} /> Back
         </button>
         <h2>Create Fixture</h2>
@@ -43,11 +45,11 @@ export function CreateFixturePage({ navigate }) {
       </div>
 
       <div className="page-content create-fixture-content">
-        <div className="form-surface" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form onSubmit={handleSubmit} className="form-surface" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Match name */}
           <div className="input-group">
-            <label>Match Name</label>
-            <input
+            <label htmlFor="field-title">Match Name</label>
+            <input id="field-title" required
               className="input-field"
               placeholder="e.g. Sunday League Match"
               value={form.title}
@@ -58,8 +60,8 @@ export function CreateFixturePage({ navigate }) {
           {/* Date + Time */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div className="input-group">
-              <label>Date</label>
-              <input
+              <label htmlFor="field-date">Date</label>
+              <input id="field-date" required
                 className="input-field"
                 type="date"
                 value={form.date}
@@ -68,8 +70,8 @@ export function CreateFixturePage({ navigate }) {
               />
             </div>
             <div className="input-group">
-              <label>Start Time</label>
-              <input
+              <label htmlFor="field-time">Start Time</label>
+              <input id="field-time" required
                 className="input-field"
                 type="time"
                 value={form.time}
@@ -80,8 +82,8 @@ export function CreateFixturePage({ navigate }) {
 
           {/* Venue */}
           <div className="input-group">
-            <label>Location</label>
-            <input
+            <label htmlFor="field-venue">Location</label>
+            <input id="field-venue"
               className="input-field"
               placeholder="e.g. Greenfield Turf"
               value={form.venue}
@@ -91,8 +93,8 @@ export function CreateFixturePage({ navigate }) {
 
           {/* Duration */}
           <div className="input-group">
-            <label>Match Duration</label>
-            <select className="input-field" value={form.duration} onChange={set('duration')}>
+            <label htmlFor="field-duration">Match Duration</label>
+            <select id="field-duration" className="input-field" value={form.duration} onChange={set('duration')}>
               <option value="60">60 minutes</option>
               <option value="75">75 minutes</option>
               <option value="90">90 minutes</option>
@@ -103,27 +105,25 @@ export function CreateFixturePage({ navigate }) {
 
           {/* Description */}
           <div className="input-group">
-            <label>Description (Optional)</label>
-            <textarea
+            <label htmlFor="field-description">Description (Optional)</label>
+            <textarea id="field-description"
               className="input-field"
               placeholder="Add any notes..."
               value={form.description}
               onChange={set('description')}
               rows={3}
-              style={{ resize: 'none' }}
             />
           </div>
 
           {error && (
-            <p style={{ color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>{error}</p>
+            <p className="form-error" role="alert">{error}</p>
           )}
 
-          <button className="btn btn-primary form-submit-button" onClick={handleSubmit} disabled={isSubmitting}
+          <button className="btn btn-primary form-submit-button" type="submit" disabled={isSubmitting}
             style={{ marginTop: 4, padding: '16px' }}>
             {isSubmitting ? 'Creating Fixture…' : 'Create Fixture'}
           </button>
-        </div>
-        <div style={{ height: 16 }} />
+        </form>
       </div>
     </>
   );

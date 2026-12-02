@@ -1,29 +1,6 @@
-import { Home, Calendar, User, CalendarDays, MapPin, ChevronRight, Circle, MapPinned } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CalendarDays, MapPin, ChevronRight, Circle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-
-// ── Bottom Navigation ──────────────────────────────────────────
-export function BottomNav({ active, navigate }) {
-  const items = [
-    { key: 'home',     label: 'Home',     Icon: Home },
-    { key: 'community', label: 'Community', Icon: Calendar },
-    { key: 'venues',   label: 'Venues',   Icon: MapPinned },
-    { key: 'profile',  label: 'Profile',  Icon: User },
-  ];
-  return (
-    <nav className="bottom-nav">
-      {items.map(({ key, label, Icon }) => (
-        <button
-          key={key}
-          className={`nav-item ${active === key ? 'active' : ''}`}
-          onClick={() => navigate(key)}
-        >
-          <Icon size={22} />
-          <span>{label}</span>
-        </button>
-      ))}
-    </nav>
-  );
-}
 
 // ── Avatar helpers ─────────────────────────────────────────────
 export function Avatar({ initials, size = 'sm' }) {
@@ -66,7 +43,7 @@ export function StatusBadge({ status }) {
 }
 
 // ── Fixture Tile ───────────────────────────────────────────────
-export function FixtureTile({ fixture, onPress }) {
+export function FixtureTile({ fixture }) {
   const { getStatus, getScore } = useApp();
   const status = getStatus(fixture);
   const score = getScore(fixture);
@@ -76,9 +53,9 @@ export function FixtureTile({ fixture, onPress }) {
   const timeStr = date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 
   return (
-    <div
+    <Link
       className="card fixture-tile"
-      onClick={() => onPress(fixture.id)}
+      to={`/fixtures/${fixture.id}`}
       style={{ padding: '16px', cursor: 'pointer' }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -117,7 +94,7 @@ export function FixtureTile({ fixture, onPress }) {
         </div>
         <ChevronRight className="chevron-icon" size={17} />
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -139,11 +116,11 @@ export function PlayerRow({ player, children }) {
 }
 
 // ── Stat Counter ───────────────────────────────────────────────
-export function StatCounter({ value, onDecrement, onIncrement, disabled }) {
+export function StatCounter({ label, value, onDecrement, onIncrement, disabled }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <button
-        onClick={onDecrement}
+        aria-label={`Decrease ${label}`} onClick={onDecrement}
         disabled={disabled || value === 0}
         style={{
           width: 28, height: 28, borderRadius: '50%',
@@ -158,7 +135,7 @@ export function StatCounter({ value, onDecrement, onIncrement, disabled }) {
         {value}
       </span>
       <button
-        onClick={onIncrement}
+        aria-label={`Increase ${label}`} onClick={onIncrement}
         disabled={disabled}
         style={{
           width: 28, height: 28, borderRadius: '50%',

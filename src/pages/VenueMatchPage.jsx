@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, ShieldCheck, Users } from 'lucide-react';
-import { BottomNav } from '../components/shared';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 
@@ -88,7 +87,7 @@ export function VenueMatchPage({ navigate, params }) {
   };
 
   if (loading) return <div className="page-content"><div className="venue-empty">Loading match…</div></div>;
-  if (!match) return <><div className="page-header"><button className="back-btn" onClick={() => navigate('venues')}><ArrowLeft size={18} /> Venues</button></div><main className="page-content"><div className="venue-empty"><strong>Match unavailable</strong><span>{message || 'This public match could not be found.'}</span></div></main></>;
+  if (!match) return <><div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('venues')}><ArrowLeft size={18} /> Venues</button></div><main className="page-content"><div className="venue-empty"><strong>Match unavailable</strong><span>{message || 'This public match could not be found.'}</span></div></main></>;
 
   const sideA = match.bookings.filter((booking) => booking.side === 'A');
   const sideB = match.bookings.filter((booking) => booking.side === 'B');
@@ -99,14 +98,14 @@ export function VenueMatchPage({ navigate, params }) {
   const selectedFull = (side === 'A' ? sideA : sideB).length >= match.sideCapacity;
 
   return <>
-    <div className="page-header"><button className="back-btn" onClick={() => navigate('venues')}><ArrowLeft size={18} /> Venues</button><span className="venue-detail-header-label">PUBLIC MATCH</span><span style={{ width: 50 }} /></div>
+    <div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('venues')}><ArrowLeft size={18} /> Venues</button><span className="venue-detail-header-label">PUBLIC MATCH</span><span style={{ width: 50 }} /></div>
     <main className="page-content venue-detail-content">
-      <section className="venue-detail-hero"><div className="venue-detail-hero-shade" /><div className="venue-detail-hero-content"><span className="venue-format-pill">{match.format}</span><span className="venue-verified"><ShieldCheck size={14} /> OPEN MATCH</span><h1>{match.title}</h1><p><MapPin size={15} /> {match.venueName} · {match.city}</p></div></section>
+      <section className="venue-detail-hero"><div className="venue-detail-hero-shade" /><div className="venue-detail-hero-content"><span className="venue-format-pill">{match.format}</span><span className="venue-verified"><ShieldCheck size={14} /> {started ? 'STARTED' : full ? 'FULL' : 'OPEN MATCH'}</span><h1>{match.title}</h1><p><MapPin size={15} /> {match.venueName} · {match.city}</p></div></section>
       <section className="venue-detail-summary card"><h2>{match.venueName}</h2><p className="venue-detail-address"><MapPin size={15} /> {match.address}, {match.city}</p><div className="venue-detail-chips"><span><CalendarDays size={14} /> {fullDate(match.dateTime)}</span><span><Clock3 size={14} /> {timeLabel(match.dateTime)} · {match.duration} min</span></div><div className="venue-detail-price"><strong>{match.price ? `₹${match.price}` : 'Free'}</strong><span>per player</span><span className="venue-detail-price-sep">·</span><span>{match.format}</span></div>{match.description && <p className="venue-description">{match.description}</p>}</section>
 
       <section className="venue-side-section"><div className="section-label">CHOOSE YOUR SIDE</div><div className="venue-side-grid">{[['A', sideA], ['B', sideB]].map(([key, players]) => {
         const sideFull = players.length >= match.sideCapacity;
-        return <button key={key} className={`venue-side-card ${side === key ? 'selected' : ''} ${sideFull ? 'is-full' : ''}`} disabled={sideFull || confirmed} onClick={() => setSide(key)}>
+        return <button key={key} className={`venue-side-card ${side === key ? 'selected' : ''} ${sideFull ? 'is-full' : ''}`} aria-pressed={side === key} disabled={sideFull || confirmed} onClick={() => setSide(key)}>
           <span className="venue-side-title">SIDE {key}</span><strong>{players.length}<small> / {match.sideCapacity}</small></strong><span className="venue-side-bar"><i style={{ width: `${Math.min(players.length / match.sideCapacity * 100, 100)}%` }} /></span><span className="venue-side-availability">{sideFull ? 'FULL' : `${match.sideCapacity - players.length} spots left`}</span>
         </button>;
       })}</div></section>
@@ -119,8 +118,7 @@ export function VenueMatchPage({ navigate, params }) {
       {match.price > 0 && !paymentConfigured && !confirmed && <p className="venue-pending-note">Secure payment checkout is being set up for this app.</p>}
       <button className="venue-book-button" onClick={book} disabled={busy || confirmed || started || full || selectedFull || (match.price > 0 && !paymentConfigured)}>{confirmed ? <><Check size={20} /> YOU'RE BOOKED · SIDE {match.mySide}</> : busy ? 'Opening secure checkout…' : started ? 'MATCH STARTED' : full ? 'MATCH FULL' : selectedFull ? `SIDE ${side} FULL` : match.price ? `BOOK SIDE ${side} · ₹${match.price}` : `JOIN SIDE ${side} · FREE`}</button>
       <p className="venue-payment-caption">{match.price ? 'Secure checkout powered by Razorpay' : 'Your booking is confirmed right away'}</p>
-      <div style={{ height: 16 }} />
     </main>
-    <BottomNav active="venues" navigate={navigate} />
+
   </>;
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LogOut, Plus, UsersRound } from 'lucide-react';
+import { Brand } from '../components/Navigation';
 import { useApp } from '../context/AppContext';
 
 export function CreateJoinCommunity({ navigate }) {
@@ -28,48 +29,27 @@ export function CreateJoinCommunity({ navigate }) {
   };
 
   return (
-    <div className="community-onboarding">
-      <div className="community-onboarding-glow" />
-
-      {/* Content */}
-      <div className="community-onboarding-content">
-        <button
-          className="btn-ghost"
-          onClick={logout}
-          style={{ position: 'absolute', top: 14, right: 16, display: 'flex', alignItems: 'center', gap: 6 }}
-        >
-          <LogOut size={16} /> Logout
-        </button>
-        <button
-          className="btn-ghost"
-          onClick={() => navigate('home')}
-          style={{ position: 'absolute', top: 14, left: 16 }}
-        >
-          Skip for now
-        </button>
-
-        <div className="community-onboarding-brand">
-          <img src="/brand/footscape-title.png" alt="Footscape" />
-          <p>
-            Welcome, <span className="community-onboarding-name">{currentUser?.name}</span>.
-            <br />
-            Create your crew or join one.
-          </p>
+    <main className="entry-layout">
+      <div className="entry-image"><Brand /></div>
+      <section className="entry-content">
+        <div className="entry-actions">
+          <button className="btn-ghost" onClick={() => navigate('home')}>Skip for now</button>
+          <button className="btn-ghost" onClick={logout}><LogOut size={16} /> Log out</button>
         </div>
-
-        <form className="community-onboarding-form" onSubmit={handleSubmit}>
+        <header className="entry-title"><h1>Find your crew.</h1><p>Welcome, {currentUser.name}. Create a community or join one with an invite code.</p></header>
+        <form className="auth-panel" onSubmit={handleSubmit}>
           <div className={`auth-tabs ${mode === 'create' ? 'is-login' : 'is-signup'}`}>
             <span className="auth-tab-indicator" aria-hidden="true" />
             <button
               type="button"
-              className={mode === 'create' ? 'active' : ''}
+              aria-pressed={mode === 'create'} className={mode === 'create' ? 'active' : ''}
               onClick={() => { setMode('create'); setError(''); }}
             >
               Create
             </button>
             <button
               type="button"
-              className={mode === 'join' ? 'active' : ''}
+              aria-pressed={mode === 'join'} className={mode === 'join' ? 'active' : ''}
               onClick={() => { setMode('join'); setError(''); }}
             >
               Join
@@ -79,21 +59,21 @@ export function CreateJoinCommunity({ navigate }) {
           {mode === 'create' ? (
             <input
               className="input-field"
-              value={communityName}
+              aria-label="Community name" required value={communityName}
               onChange={(event) => { setError(''); setCommunityName(event.target.value); }}
               placeholder="Community name"
             />
           ) : (
             <input
               className="input-field"
-              value={inviteCode}
+              aria-label="Invite code" required value={inviteCode}
               onChange={(event) => { setError(''); setInviteCode(event.target.value); }}
               placeholder="Invite code, e.g. SFC-2024"
               style={{ textTransform: 'uppercase' }}
             />
           )}
 
-          {error && <p className="form-error community-onboarding-error">{error}</p>}
+          {error && <p className="form-error" role="alert">{error}</p>}
 
           <button
             className="btn btn-primary"
@@ -105,7 +85,7 @@ export function CreateJoinCommunity({ navigate }) {
             {isSubmitting ? 'Please wait…' : mode === 'create' ? 'Create Community' : 'Join Community'}
           </button>
         </form>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

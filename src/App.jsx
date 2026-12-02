@@ -1,4 +1,6 @@
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect } from 'react';
+import { Navigation, Brand } from './components/Navigation';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthPage } from './pages/AuthPage';
 import { CreateJoinCommunity } from './pages/CreateJoinCommunity';
@@ -38,10 +40,7 @@ const routeFor = (name, params = {}) => {
 function useScreenNavigate() {
   const routerNavigate = useNavigate();
 
-  return (name, params = {}) => {
-    routerNavigate(routeFor(name, params));
-    window.scrollTo(0, 0);
-  };
+  return useCallback((name, params = {}) => routerNavigate(routeFor(name, params)), [routerNavigate]);
 }
 
 function Page({ Component }) {
@@ -53,17 +52,21 @@ function Page({ Component }) {
 function FixturePage({ Component }) {
   const params = useParams();
   const navigate = useScreenNavigate();
+  const { getFixture } = useApp();
+  if (!getFixture(params.fixtureId)) return <main className="page-content"><section className="venue-empty"><h2>Fixture unavailable</h2><p>Open Home to find a fixture in your current community.</p><button className="btn btn-secondary" onClick={() => navigate('home')}>Back to home</button></section></main>;
   return <Component params={params} navigate={navigate} />;
 }
 
 function AppRoutes() {
   const { currentUser, authLoading } = useApp();
 
-  if (authLoading) return null;
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  if (authLoading) return <div className="session-loading" role="status"><Brand /><p>Opening Footscape…</p></div>;
 
   if (!currentUser) {
     return (
-      <div className="app-shell">
+      <div className="app-shell entry-shell">
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
           <Route path="*" element={<Navigate to="/auth" replace />} />
@@ -73,25 +76,28 @@ function AppRoutes() {
   }
 
   return (
-    <div className="app-shell">
-      <Routes>
-        <Route path="/" element={<Navigate to="/home" replace />} />
-        <Route path="/home" element={<Page Component={HomePage} />} />
-        <Route path="/community" element={<Page Component={CommunityPage} />} />
-        <Route path="/venues" element={<Page Component={VenuesPage} />} />
-        <Route path="/venues/schedule" element={<Page Component={ScheduleVenueMatchPage} />} />
-        <Route path="/venues/matches/:matchId" element={<Page Component={VenueMatchPage} />} />
-        <Route path="/profile" element={<Page Component={ProfilePage} />} />
-        <Route path="/admin" element={<Page Component={AdminPage} />} />
-        <Route path="/players/:playerId" element={<Page Component={ProfilePage} />} />
-        <Route path="/connect" element={<Page Component={CreateJoinCommunity} />} />
-        <Route path="/fixtures/new" element={<Page Component={CreateFixturePage} />} />
-        <Route path="/fixtures/:fixtureId" element={<FixturePage Component={FixtureDetailPage} />} />
-        <Route path="/fixtures/:fixtureId/teams" element={<FixturePage Component={ManageTeamsPage} />} />
-        <Route path="/fixtures/:fixtureId/live" element={<FixturePage Component={LiveMatchPage} />} />
-        <Route path="/fixtures/:fixtureId/summary" element={<FixturePage Component={MatchSummaryPage} />} />
-        <Route path="*" element={<Navigate to="/home" replace />} />
-      </Routes>
+    <div className={pathname === '/connect' ? 'app-shell entry-shell' : 'app-shell workspace'}>
+      {pathname !== '/connect' && <Navigation />}
+      <div className="screen" key={pathname}>
+        <Routes>
+          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/home" element={<Page Component={HomePage} />} />
+          <Route path="/community" element={<Page Component={CommunityPage} />} />
+          <Route path="/venues" element={<Page Component={VenuesPage} />} />
+          <Route path="/venues/schedule" element={<Page Component={ScheduleVenueMatchPage} />} />
+          <Route path="/venues/matches/:matchId" element={<Page Component={VenueMatchPage} />} />
+          <Route path="/profile" element={<Page Component={ProfilePage} />} />
+          <Route path="/admin" element={<Page Component={AdminPage} />} />
+          <Route path="/players/:playerId" element={<Page Component={ProfilePage} />} />
+          <Route path="/connect" element={<Page Component={CreateJoinCommunity} />} />
+          <Route path="/fixtures/new" element={<Page Component={CreateFixturePage} />} />
+          <Route path="/fixtures/:fixtureId" element={<FixturePage Component={FixtureDetailPage} />} />
+          <Route path="/fixtures/:fixtureId/teams" element={<FixturePage Component={ManageTeamsPage} />} />
+          <Route path="/fixtures/:fixtureId/live" element={<FixturePage Component={LiveMatchPage} />} />
+          <Route path="/fixtures/:fixtureId/summary" element={<FixturePage Component={MatchSummaryPage} />} />
+          <Route path="*" element={<Navigate to="/home" replace />} />
+        </Routes>
+      </div>
     </div>
   );
 }

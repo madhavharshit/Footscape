@@ -50,11 +50,11 @@ export function ManageTeamsPage({ params, navigate }) {
       }}>
         {/* ← A button */}
         <button
-          onClick={() => handleAssign(player.id, 'A')}
+          aria-label={`Team A for ${player.name}`} aria-pressed={team === 'A'} onClick={() => handleAssign(player.id, 'A')}
           style={{
             width: 32, height: 32, borderRadius: 8,
             border: `1.5px solid ${team === 'A' ? 'var(--blue)' : 'var(--border)'}`,
-            background: team === 'A' ? '#eff6ff' : 'none',
+            background: team === 'A' ? 'var(--team-a-bg)' : 'none',
             color: team === 'A' ? 'var(--blue)' : 'var(--text-muted)',
             cursor: 'pointer', fontWeight: 700, fontSize: 13,
           }}
@@ -74,12 +74,12 @@ export function ManageTeamsPage({ params, navigate }) {
 
         {/* B → button */}
         <button
-          onClick={() => handleAssign(player.id, 'B')}
+          aria-label={`Team B for ${player.name}`} aria-pressed={team === 'B'} onClick={() => handleAssign(player.id, 'B')}
           style={{
             width: 32, height: 32, borderRadius: 8,
-            border: `1.5px solid ${team === 'B' ? '#ef4444' : 'var(--border)'}`,
-            background: team === 'B' ? '#fef2f2' : 'none',
-            color: team === 'B' ? '#ef4444' : 'var(--text-muted)',
+            border: `1.5px solid ${team === 'B' ? 'var(--red)' : 'var(--border)'}`,
+            background: team === 'B' ? 'var(--team-b-bg)' : 'none',
+            color: team === 'B' ? 'var(--red)' : 'var(--text-muted)',
             cursor: 'pointer', fontWeight: 700, fontSize: 13,
           }}
         >B</button>
@@ -90,7 +90,7 @@ export function ManageTeamsPage({ params, navigate }) {
   return (
     <>
       <div className="page-header">
-        <button className="back-btn" onClick={() => navigate('fixture', { fixtureId: fixture.id })}>
+        <button className="back-btn" aria-label="Go back" onClick={() => navigate('fixture', { fixtureId: fixture.id })}>
           <ArrowLeft size={18} />
         </button>
         <h2 style={{ fontSize: 16 }}>Manage Teams</h2>
@@ -109,9 +109,9 @@ export function ManageTeamsPage({ params, navigate }) {
         {/* Team counters */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
           <div style={{
-            background: '#eff6ff', borderRadius: 'var(--radius-md)',
+            background: 'var(--team-a-bg)', borderRadius: 'var(--radius-md)',
             padding: '12px', textAlign: 'center',
-            border: '1.5px solid #bfdbfe',
+            border: '1.5px solid var(--border)',
           }}>
             <div style={{ color: 'var(--blue)', fontWeight: 800, fontSize: 22 }}>{teamA.length}</div>
             <div style={{ color: 'var(--blue)', fontSize: 12, fontWeight: 600 }}>Team A</div>
@@ -120,12 +120,12 @@ export function ManageTeamsPage({ params, navigate }) {
             {unassigned.length} left
           </div>
           <div style={{
-            background: '#fef2f2', borderRadius: 'var(--radius-md)',
+            background: 'var(--team-b-bg)', borderRadius: 'var(--radius-md)',
             padding: '12px', textAlign: 'center',
-            border: '1.5px solid #fecaca',
+            border: '1.5px solid var(--border)',
           }}>
-            <div style={{ color: '#ef4444', fontWeight: 800, fontSize: 22 }}>{teamB.length}</div>
-            <div style={{ color: '#ef4444', fontSize: 12, fontWeight: 600 }}>Team B</div>
+            <div style={{ color: 'var(--red)', fontWeight: 800, fontSize: 22 }}>{teamB.length}</div>
+            <div style={{ color: 'var(--red)', fontSize: 12, fontWeight: 600 }}>Team B</div>
           </div>
         </div>
 
@@ -140,7 +140,7 @@ export function ManageTeamsPage({ params, navigate }) {
           <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', paddingLeft: 8 }}>Player</div>
           <div />
           <div />
-          <div style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#ef4444' }}>B</div>
+          <div style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--red)' }}>B</div>
         </div>
 
         {/* Player list */}
@@ -172,8 +172,6 @@ export function ManageTeamsPage({ params, navigate }) {
         <button className="btn btn-primary" onClick={handleSave}>
           {saved ? <><Check size={17} /> Teams Saved!</> : 'Save Teams'}
         </button>
-
-        <div style={{ height: 16 }} />
       </div>
     </>
   );
