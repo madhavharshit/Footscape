@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { FixtureAttendance } from '../components/FixtureAttendance';
 import { ShareButton } from '../components/ShareButton';
 import { ArrowLeft, CalendarDays, MapPin, BarChart3 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { AvatarStack, StatusBadge } from '../components/shared';
+import { StatusBadge } from '../components/shared';
 
 export function FixtureDetailPage({ params, navigate }) {
-  const { getFixture, getStatus, getScore, toggleRsvp, currentUser, getPlayer } = useApp();
+  const { getFixture, getStatus, getScore, currentUser, getPlayer } = useApp();
   const fixture = getFixture(params.fixtureId);
 
-  const [allActivity, setAllActivity] = useState(false);
   const status = getStatus(fixture);
   const score = getScore(fixture);
   const isRsvped = fixture.rsvpIds.includes(currentUser.id);
@@ -75,47 +74,7 @@ export function FixtureDetailPage({ params, navigate }) {
           )}
         </div>
 
-        {/* Players Joined */}
-        <div className="card" style={{ padding: '16px 20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <h4>Players Joined ({fixture.rsvpIds.length})</h4>
-          </div>
-
-          {fixture.rsvpIds.length > 0 ? (
-            <AvatarStack playerIds={fixture.rsvpIds} max={8} />
-          ) : (
-            <p style={{ fontSize: 14, color: 'var(--text-muted)' }}>No players joined yet.</p>
-          )}
-
-          {/* RSVP button for members */}
-          {(status === 'upcoming' || status === 'live') && (
-            <div style={{ marginTop: 14 }}>
-              {!currentUser.isAdmin && (
-                <button
-                  className={`btn btn-primary rsvp-button ${isRsvped ? 'rsvp-button--joined' : ''}`}
-                  onClick={() => toggleRsvp(fixture.id)}
-                  style={{ maxWidth: '100%' }}
-                >
-                  {isRsvped ? 'Joined · Tap to leave' : 'Join Match'}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Manage teams — admin */}
-          {currentUser.isAdmin && (
-            <button
-              className="btn"
-              onClick={handleManageTeams}
-              style={{
-                marginTop: 12, background: 'var(--green-light)',
-                color: 'var(--green-dark)', fontWeight: 600,
-              }}
-            >
-              Manage Teams
-            </button>
-          )}
-        </div>
+        <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />
 
         {canViewTeams && (
           <div className="card" style={{ padding: '16px 20px' }}>
@@ -136,32 +95,6 @@ export function FixtureDetailPage({ params, navigate }) {
                 }) : <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>No players assigned yet.</span>}
               </div>
             ))}
-          </div>
-        )}
-
-        {/* Activity */}
-        {fixture.rsvpIds.length > 0 && (
-          <div className="card" style={{ padding: '16px 20px' }}>
-            <h4 style={{ marginBottom: 12 }}>Activity</h4>
-            {(allActivity ? fixture.rsvpIds : fixture.rsvpIds.slice(0, 3)).map((id, i) => {
-              const p = getPlayer(id);
-              return p ? (
-                <div key={id} style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '8px 0', borderBottom: i < 2 ? '1px solid var(--border-light)' : 'none',
-                }}>
-                  <div className="avatar">{p.initials}</div>
-                  <span style={{ flex: 1, fontSize: 14 }}>
-                    <strong>{p.name}</strong> joined the match
-                  </span>
-                </div>
-              ) : null;
-            })}
-            {fixture.rsvpIds.length > 3 && (
-              <button aria-expanded={allActivity} onClick={() => setAllActivity(open => !open)} className="btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 13, color: 'var(--green)' }}>
-                {allActivity ? 'Show less' : 'View all activity'}
-              </button>
-            )}
           </div>
         )}
 

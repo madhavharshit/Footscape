@@ -11,6 +11,7 @@ import { ManageTeamsPage } from './pages/ManageTeamsPage';
 import { LiveMatchPage } from './pages/LiveMatchPage';
 import { MatchSummaryPage } from './pages/MatchSummaryPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { CommunitySeasonPage } from './pages/CommunitySeasonPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { VenuesPage } from './pages/VenuesPage';
 import { VenueMatchPage } from './pages/VenueMatchPage';
@@ -83,6 +84,7 @@ function AppRoutes() {
           <Route path="/" element={<Navigate to="/home" replace />} />
           <Route path="/home" element={<Page Component={HomePage} />} />
           <Route path="/community" element={<Page Component={CommunityPage} />} />
+          <Route path="/community/season" element={<CommunitySeasonPage />} />
           <Route path="/venues" element={<Page Component={VenuesPage} />} />
           <Route path="/venues/schedule" element={<Page Component={ScheduleVenueMatchPage} />} />
           <Route path="/venues/matches/:matchId" element={<Page Component={VenueMatchPage} />} />

@@ -86,9 +86,9 @@ export function FixtureTile({ fixture }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <AvatarStack playerIds={fixture.rsvpIds} max={5} />
-          {fixture.rsvpIds.length > 0 && (
+          {(fixture.rsvpIds.length > 0 || (status === 'upcoming' && fixture.capacity != null)) && (
             <span style={{ fontSize: 13, color: 'var(--green)', fontWeight: 600 }}>
-              {fixture.rsvpIds.length} Joined
+              {fixture.rsvpIds.length}{status === 'upcoming' && fixture.capacity != null && `/${fixture.capacity}`} going{status === 'upcoming' && fixture.waitlistIds?.length ? ` · ${fixture.waitlistIds.length} waiting` : ''}
             </span>
           )}
         </div>

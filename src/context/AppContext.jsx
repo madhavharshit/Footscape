@@ -26,9 +26,14 @@ export function AppProvider({ children }) {
   }, [theme]);
 
   const applyFixture = useCallback((fixture) => {
-    setFixtures((current) => current.some((item) => item.id === fixture.id)
-      ? current.map((item) => item.id === fixture.id ? fixture : item)
-      : [fixture, ...current]);
+    if (fixture.communityId && fixture.communityId !== localStorage.getItem(ACTIVE_COMMUNITY_KEY)) return;
+    setFixtures(current => {
+      const previous = current.find(item => item.id === fixture.id);
+      if (!previous) return [fixture, ...current];
+      const order = new Date(fixture.updatedAt) - new Date(previous.updatedAt);
+      if (order < 0 || (order === 0 && fixture.revision < previous.revision)) return current;
+      return current.map(item => item.id === fixture.id ? fixture : item);
+    });
   }, []);
 
   const applyNotification = useCallback((notification) => {
@@ -69,7 +74,23 @@ export function AppProvider({ children }) {
   useEffect(() => {
     if (!authenticatedUser || !community) return undefined;
     const socket = io(SOCKET_URL, { auth: { token: getAuthToken() } });
-    socket.on('connect', () => socket.emit('community:join', community.id));
+    const refreshMembers = () => {
+      apiRequest(`/communities/${community.id}`)
+        .then(data => {
+          if (socket.connected && localStorage.getItem(ACTIVE_COMMUNITY_KEY) === community.id) setPlayers(data.members);
+        })
+        .catch(() => {});
+    };
+    socket.on('connect', () => {
+      socket.emit('community:join', community.id, joined => {
+        if (!joined) return;
+        refreshMembers();
+        apiRequest(`/fixtures/community/${community.id}`)
+          .then(data => { if (socket.connected) data.fixtures.forEach(applyFixture); })
+          .catch(() => {});
+      });
+    });
+    socket.on('community:members-updated', refreshMembers);
     socket.on('fixture:updated', applyFixture);
     socket.on('notification:new', applyNotification);
     return () => socket.disconnect();
@@ -152,11 +173,14 @@ export function AppProvider({ children }) {
       applyFixture(fixture); return fixture.id;
     } catch { return null; }
   }, [applyFixture, community]);
-  const toggleRsvp = useCallback(async (fixtureId) => {
-    const current = getFixture(fixtureId);
-    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/rsvp`, { method: 'PATCH', body: JSON.stringify({ remove: current.rsvpIds.includes(currentUser.id) }) });
+  const setFixtureRsvp = useCallback(async (fixtureId, response) => {
+    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/rsvp`, { method: 'PATCH', body: JSON.stringify({ response }) });
     applyFixture(fixture);
-  }, [applyFixture, currentUser, getFixture]);
+  }, [applyFixture]);
+  const setFixtureCapacity = useCallback(async (fixtureId, capacity) => {
+    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/capacity`, { method: 'PATCH', body: JSON.stringify({ capacity }) });
+    applyFixture(fixture);
+  }, [applyFixture]);
   const assignTeam = useCallback(async (fixtureId, playerId, team) => {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/teams`, { method: 'PATCH', body: JSON.stringify({ playerId, team }) }); applyFixture(fixture);
   }, [applyFixture]);
@@ -188,6 +212,6 @@ export function AppProvider({ children }) {
   }, []);
   const loadPlayerProfile = useCallback(async (playerId) => apiRequest(`/users/${playerId}/profile`), []);
 
-  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, notifications, theme, toggleTheme, adminMode, setAdminMode, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, toggleRsvp, assignTeam, updateStat, setTimerPaused, addMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, notifications, theme, toggleTheme, adminMode, setAdminMode, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

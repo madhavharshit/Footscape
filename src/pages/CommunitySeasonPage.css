@@ -1,0 +1,37 @@
+.season-content { max-width: 1130px; }
+.season-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: clamp(16px, 3.5vw, 30px);
+  background: linear-gradient(125deg, var(--green-light), var(--surface));
+}
+.season-heading h2 { font-size: clamp(23px, 5vw, 34px); font-weight: 800; line-height: 1.15; letter-spacing: -.04em; }
+.season-kicker { display: block; margin-bottom: 4px; color: var(--green); font-size: 13px; font-weight: 800; }
+.season-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(7px, 2vw, 16px); }
+.season-totals > div { padding: clamp(9px, 2vw, 16px); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.season-totals dd { order: -1; color: var(--green); font-size: clamp(21px, 4vw, 32px); font-weight: 800; }
+.season-totals dt { color: var(--text-secondary); font-size: 12px; font-weight: 650; }
+.season-columns { display: grid; gap: 16px; align-items: start; }
+.season-panel { min-width: 0; padding: clamp(12px, 2vw, 20px); }
+.season-panel-heading h3 { display: flex; gap: 8px; align-items: center; font-weight: 800; }
+.season-panel-heading svg { color: var(--green); flex: none; }
+.season-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 12px 0 4px; }
+.season-metrics .btn { padding: 7px 3px; font-size: 12px; min-height: 40px; }
+.season-metrics [aria-pressed=true] { color: var(--green); background: var(--green-light); }
+.season-rankings, .season-results { padding: 0; margin: 8px 0 0; list-style: none; }
+.season-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 7px 2px; border-bottom: 1px solid var(--border-light); }
+.season-rankings > li:last-child, .season-results > li:last-child > a { border-bottom: 0; }
+.season-rank { width: 26px; flex: none; text-align: center; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.season-player { color: var(--text-primary); font-size: 14px; font-weight: 700; flex: 1; min-width: 0; }
+a.season-player:hover, .season-result:hover { color: var(--green); }
+.season-score { color: var(--green); font-variant-numeric: tabular-nums; }
+.season-result { color: var(--text-primary); }
+.season-result > span { flex: 1; min-width: 0; }
+.season-result small { display: block; color: var(--text-muted); margin-top: 2px; }
+.season-result svg { flex: none; color: var(--text-muted); }
+.season-empty { margin-top: 13px; color: var(--text-secondary); }
+.community-content > .community-season-link { width: fit-content; max-width: 100%; justify-content: flex-start; }
+@media (min-width: 740px) { .season-columns { grid-template-columns: 1fr 1fr; } }

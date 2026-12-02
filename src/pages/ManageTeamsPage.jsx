@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ArrowLeft, Check, Info } from 'lucide-react';
+import { ArrowLeft, Info } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export function ManageTeamsPage({ params, navigate }) {
   const { getFixture, assignTeam, getPlayer } = useApp();
   const fixture = getFixture(params.fixtureId);
-  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   if (!fixture) return null;
 
@@ -23,19 +24,15 @@ export function ManageTeamsPage({ params, navigate }) {
   const teamA = rsvpPlayers.filter(p => getTeam(p.id) === 'A');
   const teamB = rsvpPlayers.filter(p => getTeam(p.id) === 'B');
 
-  const handleAssign = (playerId, team) => {
-    setSaved(false);
-    if (getTeam(playerId) === team) {
-      assignTeam(fixture.id, playerId, null); // remove
-    } else {
-      assignTeam(fixture.id, playerId, team);
-    }
+  const handleAssign = async (playerId, team) => {
+    setSaving(true);
+    setError('');
+    try { await assignTeam(fixture.id, playerId, getTeam(playerId) === team ? null : team); }
+    catch (failure) { setError(failure.message); }
+    finally { setSaving(false); }
   };
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => navigate('fixture', { fixtureId: fixture.id }), 800);
-  };
+  const handleDone = () => navigate('fixture', { fixtureId: fixture.id });
 
   const PlayerCard = ({ player }) => {
     const team = getTeam(player.id);
@@ -50,7 +47,7 @@ export function ManageTeamsPage({ params, navigate }) {
       }}>
         {/* ← A button */}
         <button
-          aria-label={`Team A for ${player.name}`} aria-pressed={team === 'A'} onClick={() => handleAssign(player.id, 'A')}
+          aria-label={`Team A for ${player.name}`} disabled={saving || fixture.status !== 'scheduled'} aria-pressed={team === 'A'} onClick={() => handleAssign(player.id, 'A')}
           style={{
             width: 32, height: 32, borderRadius: 8,
             border: `1.5px solid ${team === 'A' ? 'var(--blue)' : 'var(--border)'}`,
@@ -74,7 +71,7 @@ export function ManageTeamsPage({ params, navigate }) {
 
         {/* B → button */}
         <button
-          aria-label={`Team B for ${player.name}`} aria-pressed={team === 'B'} onClick={() => handleAssign(player.id, 'B')}
+          aria-label={`Team B for ${player.name}`} disabled={saving || fixture.status !== 'scheduled'} aria-pressed={team === 'B'} onClick={() => handleAssign(player.id, 'B')}
           style={{
             width: 32, height: 32, borderRadius: 8,
             border: `1.5px solid ${team === 'B' ? 'var(--red)' : 'var(--border)'}`,
@@ -95,13 +92,13 @@ export function ManageTeamsPage({ params, navigate }) {
         </button>
         <h2 style={{ fontSize: 16 }}>Manage Teams</h2>
         <button
-          onClick={handleSave}
+          onClick={handleDone} disabled={saving}
           style={{
             background: 'none', border: 'none', cursor: 'pointer',
             color: 'var(--green)', fontWeight: 700, fontSize: 15,
           }}
         >
-          {saved ? <><Check size={15} /> Saved</> : 'Save'}
+          Done
         </button>
       </div>
 
@@ -163,14 +160,14 @@ export function ManageTeamsPage({ params, navigate }) {
           }}>
             <Info className="info-icon" size={17} />
             <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              Tap A or B next to each player to assign them. Tap again to unassign.
+              Tap A or B to assign a confirmed player. Tap again to unassign. Changes save automatically.
             </p>
           </div>
         )}
 
-        {/* Save button */}
-        <button className="btn btn-primary" onClick={handleSave}>
-          {saved ? <><Check size={17} /> Teams Saved!</> : 'Save Teams'}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="btn btn-primary" onClick={handleDone} disabled={saving}>
+          {saving ? 'Saving…' : 'Done'}
         </button>
       </div>
     </>

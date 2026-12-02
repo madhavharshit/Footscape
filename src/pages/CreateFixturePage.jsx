@@ -18,6 +18,7 @@ export function CreateFixturePage({ navigate }) {
     venue: '',
     description: '',
     duration: '90',
+    capacity: '',
   });
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,7 +33,7 @@ export function CreateFixturePage({ navigate }) {
     if (!form.time) { setError('Start time is required'); return; }
     setError('');
     setIsSubmitting(true);
-    const id = await createFixture(form);
+    const id = await createFixture({ ...form, capacity: form.capacity === '' ? null : Number(form.capacity) });
     setIsSubmitting(false);
     if (!id) { setError('Could not create this fixture. Please try again.'); return; }
     navigate('fixture', { fixtureId: id });
@@ -100,6 +101,13 @@ export function CreateFixturePage({ navigate }) {
             <label htmlFor="field-duration">Match Duration</label>
             <Dropdown id="field-duration" value={form.duration} onChange={value => updateField('duration', value)}
               options={durationOptions} />
+          </div>
+
+          <div className="input-group">
+            <label htmlFor="field-capacity">Player limit (optional)</label>
+            <input id="field-capacity" type="number" min={1} max={100} className="input-field"
+              value={form.capacity} onChange={set('capacity')} placeholder="Unlimited" aria-describedby="capacity-hint" />
+            <p id="capacity-hint" style={{ color: 'var(--text-secondary)' }}>When the match fills up, new Going responses join the waitlist.</p>
           </div>
 
           {/* Description */}

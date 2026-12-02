@@ -3,7 +3,8 @@ const Fixture = require("../models/Fixture");
 const Membership = require("../models/Membership");
 const User = require("../models/User");
 const authenticate = require("../middleware/authenticate");
-const { populateFixture, serializeFixture } = require("../utils/fixture");
+const { idOf, populateFixture, serializeFixture } = require("../utils/fixture");
+const { changeRoster, validCapacity } = require("../utils/roster");
 const { createNotifications } = require("../utils/notifications");
 const { outcomeForScore, scoreForFixture } = require("../utils/playerStatistics");
 
@@ -16,6 +17,50 @@ async function membershipFor(userId, communityId) {
 
 function emitFixture(req, fixture) {
   req.app.get("io").to(`community:${fixture.communityId}`).emit("fixture:updated", fixture);
+}
+
+const rosterVersion = fixture => fixture.__v ?? { $exists: false };
+
+function rosterConflict(res) {
+  return res.status(409).json({ message: "The match changed while saving. Please try again." });
+}
+
+async function updateRoster(req, res, change, adminOnly = false) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const fixture = await Fixture.findById(req.params.fixtureId);
+    if (!fixture) return res.status(404).json({ message: "Fixture not found" });
+
+    const membership = await membershipFor(req.user._id, fixture.community);
+    if (!membership || (adminOnly && membership.role !== "admin")) {
+      return res.status(403).json({ message: adminOnly ? "Only community admins can change the player limit" : "You are not a member of this community" });
+    }
+    if (fixture.status !== "scheduled" || fixture.dateTime <= new Date()) {
+      return res.status(409).json({ message: "RSVPs close at kickoff." });
+    }
+    if (change.capacity != null && change.capacity < fixture.rsvp.length) {
+      return res.status(400).json({ message: "The player limit can’t be below the current number of confirmed players." });
+    }
+
+    const { roster, promoted } = changeRoster(fixture, change);
+    // Both RSVP and team writes claim the same version so one cannot undo the other.
+    const updated = await Fixture.findOneAndUpdate({
+      _id: fixture._id, __v: rosterVersion(fixture), status: "scheduled", dateTime: { $gt: new Date() },
+    }, { $set: roster, $inc: { __v: 1 } }, { new: true });
+    if (!updated) continue;
+
+    const result = serializeFixture(updated);
+    emitFixture(req, result);
+    if (promoted.length) {
+      await createNotifications({
+        userIds: promoted, communityId: fixture.community, fixtureId: fixture._id,
+        type: "waitlist-promoted", title: "You’re in!",
+        message: `A spot opened up for ${fixture.title}. You’re now confirmed.`,
+        io: req.app.get("io"),
+      }).catch(error => console.error("Could not notify promoted players:", error.message));
+    }
+    return res.json({ fixture: result });
+  }
+  return rosterConflict(res);
 }
 
 function elapsedSeconds(fixture) {
@@ -54,9 +99,10 @@ router.post("/community/:communityId", async (req, res, next) => {
   try {
     const membership = await membershipFor(req.user._id, req.params.communityId);
     if (!membership || membership.role !== "admin") return res.status(403).json({ message: "Only community admins can create fixtures" });
-    const { title, dateTime, duration, venue, description } = req.body;
+    const { title, dateTime, duration, venue, description, capacity = null } = req.body;
     if (!title?.trim() || !dateTime) return res.status(400).json({ message: "Match name and date/time are required" });
-    const fixture = await Fixture.create({ community: req.params.communityId, createdBy: req.user._id, title, dateTime, duration, venue, description });
+    if (!validCapacity(capacity)) return res.status(400).json({ message: "Enter a player limit from 1 to 100, or leave it unlimited." });
+    const fixture = await Fixture.create({ community: req.params.communityId, createdBy: req.user._id, title, dateTime, duration, venue, description, capacity });
     const result = serializeFixture(await populateFixture(Fixture.findById(fixture._id)));
     emitFixture(req, result);
     const members = await Membership.find({ community: req.params.communityId, user: { $ne: req.user._id } }).select("user");
@@ -82,40 +128,50 @@ router.get("/:fixtureId", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-router.patch("/:fixtureId/rsvp", async (req, res, next) => {
-  try {
-    const fixture = await Fixture.findById(req.params.fixtureId);
-    if (!fixture) return res.status(404).json({ message: "Fixture not found" });
-    if (!ensureEditable(res, fixture)) return;
-    if (!await membershipFor(req.user._id, fixture.community)) return res.status(403).json({ message: "You are not a member of this community" });
-    const userId = req.user._id.toString();
-    fixture.rsvp = fixture.rsvp.filter((id) => id.toString() !== userId);
-    if (!req.body.remove) fixture.rsvp.push(req.user._id);
-    await fixture.save();
-    const result = serializeFixture(await populateFixture(Fixture.findById(fixture._id)));
-    emitFixture(req, result);
-    return res.json({ fixture: result });
-  } catch (error) { return next(error); }
+router.patch("/:fixtureId/rsvp", (req, res) => {
+  const { response, remove } = req.body || {};
+  const attendance = response ?? (typeof remove === "boolean" ? (remove ? "out" : "going") : null);
+  if (!["going", "maybe", "out", "clear"].includes(attendance)) {
+    return res.status(400).json({ message: "Choose Going, Maybe, or Out." });
+  }
+  return updateRoster(req, res, { player: req.user._id, response: attendance });
 });
 
-router.patch("/:fixtureId/teams", async (req, res, next) => {
-  try {
+router.patch("/:fixtureId/capacity", (req, res) => {
+  const capacity = req.body?.capacity;
+  if (!validCapacity(capacity)) return res.status(400).json({ message: "Enter a player limit from 1 to 100, or leave it unlimited." });
+  return updateRoster(req, res, { capacity }, true);
+});
+
+router.patch("/:fixtureId/teams", async (req, res) => {
+  const { playerId, team } = req.body || {};
+  if (typeof playerId !== "string" || ![null, "A", "B"].includes(team)) return res.status(400).json({ message: "Choose a player and team A, B, or no team" });
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     const fixture = await Fixture.findById(req.params.fixtureId);
     if (!fixture) return res.status(404).json({ message: "Fixture not found" });
-    if (!ensureEditable(res, fixture)) return;
     const membership = await membershipFor(req.user._id, fixture.community);
     if (!membership || membership.role !== "admin") return res.status(403).json({ message: "Only community admins can edit teams" });
-    const { playerId, team } = req.body;
-    if (!playerId || ![null, "A", "B"].includes(team)) return res.status(400).json({ message: "Choose a player and team A, B, or no team" });
-    if (!fixture.rsvp.some((id) => id.toString() === playerId)) return res.status(400).json({ message: "Only players who joined the match can be assigned" });
-    fixture.teams.A = fixture.teams.A.filter((id) => id.toString() !== playerId);
-    fixture.teams.B = fixture.teams.B.filter((id) => id.toString() !== playerId);
-    if (team) fixture.teams[team].push(playerId);
-    await fixture.save();
-    const result = serializeFixture(await populateFixture(Fixture.findById(fixture._id)));
+    if (!ensureEditable(res, fixture)) return;
+    if (!fixture.rsvp.some(id => idOf(id) === playerId)) return res.status(400).json({ message: "Only confirmed players can be assigned" });
+
+    const teams = {
+      A: fixture.teams.A.filter(id => idOf(id) !== playerId),
+      B: fixture.teams.B.filter(id => idOf(id) !== playerId),
+    };
+    if (team) teams[team].push(playerId);
+    const updated = await Fixture.findOneAndUpdate(
+      { _id: fixture._id, __v: rosterVersion(fixture), status: "scheduled" },
+      { $set: { teams }, $inc: { __v: 1 } },
+      { new: true },
+    );
+    if (!updated) continue;
+
+    const result = serializeFixture(updated);
     emitFixture(req, result);
     return res.json({ fixture: result });
-  } catch (error) { return next(error); }
+  }
+  return rosterConflict(res);
 });
 
 router.patch("/:fixtureId/stats", async (req, res, next) => {

@@ -38,6 +38,7 @@ router.post("/join", async (req, res, next) => {
     const community = await Community.findOne({ inviteCode }).populate("admin", "name username");
     if (!community) return res.status(404).json({ message: "No community found for that invite code" });
     const membership = await Membership.findOneAndUpdate({ community: community._id, user: req.user._id }, { $setOnInsert: { role: "member" } }, { upsert: true, new: true });
+    req.app.get("io")?.to(`community:${community.id}`).emit("community:members-updated");
     return res.json({ community: serializeCommunity(community, membership.role) });
   } catch (error) { return next(error); }
 });

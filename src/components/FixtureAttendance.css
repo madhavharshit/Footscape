@@ -1,0 +1,26 @@
+.fixture-attendance { padding: clamp(16px, 3vw, 25px); display: grid; gap: 12px; }
+.attendance-heading { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.attendance-heading h3 { font-weight: 800; }
+.attendance-status, .attendance-hint { color: var(--text-secondary); }
+.attendance-hint { font-size: 13px; }
+.attendance-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.attendance-options .btn { padding: 9px 6px; gap: 5px; font-size: 13px; min-width: 0; }
+.attendance-option[aria-pressed=true] { border-color: var(--green); background: var(--green-light); color: var(--green); }
+.attendance-option svg { flex: none; }
+.attendance-clear { justify-self: start; color: var(--text-secondary); padding: 5px 0; }
+.roster-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.roster-group { border: 1px solid var(--border-light); border-radius: 11px; background: var(--bg); min-width: 0; }
+.roster-group summary { padding: 10px 12px; font-size: 13px; min-height: 42px; cursor: pointer; }
+.roster-group summary::marker { color: var(--text-muted); }
+.roster-group summary strong { float: right; padding-left: 2px; color: var(--green); font-variant-numeric: tabular-nums; }
+.roster-players { margin: 0 12px 12px; padding: 0; display: grid; gap: 7px; list-style: none; }
+.roster-players li { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.roster-players:is(ol) { counter-reset: place; }
+ol.roster-players li::before { counter-increment: place; content: counter(place) '.'; color: var(--text-muted); }
+.roster-empty { padding: 0 12px 10px; font-size: 12px; color: var(--text-muted); }
+.limit-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; padding: 0 12px 12px; }
+.limit-form .input-group > span { font-size: 13px; color: var(--text-secondary); }
+.limit-form p { grid-column: 1 / -1; }
+@media (max-width: 400px) {
+  .attendance-options .btn { flex-direction: column; }
+}

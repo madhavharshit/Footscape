@@ -42,8 +42,14 @@ io.use(async (socket, next) => {
 
 io.on("connection", (socket) => {
   socket.join(`user:${socket.userId}`);
-  socket.on("community:join", async (communityId) => {
-    if (await Membership.exists({ user: socket.userId, community: communityId })) socket.join(`community:${communityId}`);
+  socket.on("community:join", async (communityId, acknowledge) => {
+    try {
+      const member = await Membership.exists({ user: socket.userId, community: communityId });
+      if (member) await socket.join(`community:${communityId}`);
+      if (typeof acknowledge === "function") acknowledge(Boolean(member));
+    } catch {
+      if (typeof acknowledge === "function") acknowledge(false);
+    }
   });
 });
 

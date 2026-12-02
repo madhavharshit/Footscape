@@ -35,6 +35,10 @@ const fixtureSchema = new mongoose.Schema({
     pausedAt: { type: Date, default: null },
     pausedDurationSeconds: { type: Number, default: 0, min: 0 },
   },
+  capacity: { type: Number, min: 1, max: 100, default: null },
+  maybe: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  declined: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  waitlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   rsvp: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   teams: {
     A: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
