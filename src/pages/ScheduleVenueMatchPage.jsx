@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, MapPin } from 'lucide-react';
+import { Dropdown } from '../components/Dropdown';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 
 const defaultDateTime = () => { const value = new Date(Date.now() + 86400000); value.setMinutes(0, 0, 0); return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+
+const formats = ['5v5', '6v6', '7v7', '9v9', '11v11'].map(format => ({ value: format, label: format }));
+const durationOptions = [45, 60, 75, 90, 120].map(minutes => ({ value: String(minutes), label: minutes + ' min' }));
 
 export function ScheduleVenueMatchPage({ navigate }) {
   const { currentUser } = useApp();
@@ -11,7 +15,8 @@ export function ScheduleVenueMatchPage({ navigate }) {
   const [form, setForm] = useState({ title: 'Open Turf Match', venueName: '', address: '', city: 'Gurugram', dateTime: defaultDateTime(), duration: '60', format: '5v5', sideCapacity: '5', price: '0', description: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
+  const updateField = (field, value) => setForm(previous => ({ ...previous, [field]: value }));
+  const set = field => event => updateField(field, event.target.value);
 
   useEffect(() => {
     let active = true;
@@ -45,7 +50,16 @@ export function ScheduleVenueMatchPage({ navigate }) {
           <div className="input-group"><label htmlFor="field-city">City</label><input id="field-city" className="input-field" required maxLength="80" value={form.city} onChange={set('city')} placeholder="Gurugram" /></div>
           <div className="schedule-form-divider">MATCH DETAILS</div>
           <div className="input-group"><label htmlFor="field-dateTime">Date and start time</label><input id="field-dateTime" className="input-field" type="datetime-local" required min={defaultDateTime()} value={form.dateTime} onChange={set('dateTime')} /></div>
-          <div className="schedule-two-col"><div className="input-group"><label htmlFor="field-format">Format</label><select id="field-format" className="input-field" value={form.format} onChange={set('format')}><option>5v5</option><option>6v6</option><option>7v7</option><option>9v9</option><option>11v11</option></select></div><div className="input-group"><label htmlFor="field-duration">Duration</label><select id="field-duration" className="input-field" value={form.duration} onChange={set('duration')}><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option><option value="90">90 min</option><option value="120">120 min</option></select></div></div>
+          <div className="schedule-two-col">
+            <div className="input-group">
+              <label htmlFor="field-format">Format</label>
+              <Dropdown id="field-format" value={form.format} onChange={value => updateField('format', value)} options={formats} />
+            </div>
+            <div className="input-group">
+              <label htmlFor="field-duration">Duration</label>
+              <Dropdown id="field-duration" value={form.duration} onChange={value => updateField('duration', value)} options={durationOptions} />
+            </div>
+          </div>
           <div className="schedule-two-col"><div className="input-group"><label htmlFor="field-sideCapacity">Players per side</label><input id="field-sideCapacity" className="input-field" type="number" required min="1" max="22" value={form.sideCapacity} onChange={set('sideCapacity')} /></div><div className="input-group"><label htmlFor="field-price">Price per player (₹)</label><input id="field-price" className="input-field" type="number" required min="0" max="100000" value={form.price} onChange={set('price')} /></div></div>
           <div className="input-group"><label htmlFor="field-description">Match notes (optional)</label><textarea id="field-description" className="input-field" rows="3" maxLength="500" value={form.description} onChange={set('description')} placeholder="What should players bring? Any skill level welcome?" /></div>
           <div className="venue-payment-note">Choose ₹0 for a free game. Paid places require an active Razorpay checkout.</div>

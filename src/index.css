@@ -524,7 +524,6 @@ body::before {
 }
 .input-field:focus { border-color: var(--green); background: rgba(5,32,17,0.9); }
 .input-group label { color: #c9d8cd; font-size: 12px; }
-select.input-field option { background: #0a2115; color: #f4fff6; }
 .auth-panel {
   background: linear-gradient(145deg, rgba(13,43,28,0.96), rgba(3,20,11,0.98));
   border: 1px solid rgba(161,217,175,0.2);
@@ -749,7 +748,6 @@ select.input-field option { background: #0a2115; color: #f4fff6; }
 :root[data-theme="light"] .back-btn { color: #315340; }
 :root[data-theme="light"] .input-field { background: #ffffff; color: var(--text-primary); border-color: #c7dccd; }
 :root[data-theme="light"] .input-field:focus { background: #ffffff; }
-:root[data-theme="light"] select.input-field option { background: #ffffff; color: #142219; }
 :root[data-theme="light"] .section-label { color: #607b6c; }
 :root[data-theme="light"] .eyebrow { color: #397850; }
 :root[data-theme="light"] .community-action-button { color: #0f6c32; background: linear-gradient(115deg, #e8f8ed, #f9fffa); border-color: #b8dfc5; }
@@ -843,9 +841,6 @@ select.input-field option { background: #0a2115; color: #f4fff6; }
 .admin-avatar { width: 39px; height: 39px; flex: 0 0 auto; font-size: 12px; }
 .admin-you-label { display: inline-block; margin-left: 6px; color: var(--green); font-size: 9px; }
 .admin-role-pill { flex: 0 0 auto; border: 1px solid rgba(40,230,120,.25); border-radius: 999px; padding: 6px 9px; color: var(--green); background: var(--green-light); font-size: 9px; font-weight: 900; }
-.admin-role-select-wrap { position: relative; flex: 0 0 auto; }
-.admin-role-select { width: 98px; min-height: 34px; padding: 6px 21px 6px 9px; appearance: none; font-size: 10px; font-weight: 800; }
-.admin-role-select-wrap > svg { position: absolute; top: 11px; right: 7px; pointer-events: none; color: var(--text-muted); }
 .admin-role-note,.admin-permission-footnote { color: var(--text-muted); font-size: 10px; line-height: 1.5; }
 .admin-empty,.admin-loading { padding: 20px; color: var(--text-secondary); text-align: center; font-size: 12px; }
 .admin-mode-card { border-color: rgba(40,230,120,.18); }
@@ -878,8 +873,6 @@ select.input-field option { background: #0a2115; color: #f4fff6; }
 .venue-search { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text-muted); }
 .venue-search input { width: 100%; border: 0; outline: 0; color: var(--text-primary); background: transparent; font: inherit; font-size: 13px; }
 .venue-search input::placeholder { color: var(--text-muted); }
-.venue-city-select { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--green); background: var(--surface); }
-.venue-city-select select { max-width: 145px; border: 0; outline: 0; color: var(--text-primary); background: transparent; font: inherit; font-weight: 700; }
 .venue-section { display: flex; flex-direction: column; gap: 10px; }
 .venue-section > .section-label { display: flex; align-items: center; justify-content: space-between; letter-spacing: 1px; }
 .venue-section > .section-label span { color: var(--text-muted); }

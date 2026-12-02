@@ -94,7 +94,6 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .input-group label, .form-surface .input-group label { font-weight: 700; color: var(--text-secondary); font-size: 13px; }
 .input-field, .form-surface .input-field { color: var(--text-primary); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; min-height: 46px; font-size: 16px; }
 .input-field:focus, .form-surface .input-field:focus { border-color: var(--green); background: var(--surface); transform: none; }
-select.input-field option, .community-select option { background: var(--surface); color: var(--text-primary); }
 .session-loading { min-height: 100dvh; display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; color: var(--text-secondary); }
 .entry-layout { min-height: 100dvh; background: var(--bg); }
 .entry-image { min-height: clamp(126px, 23svh, 240px); display: flex; align-items: flex-end; padding: 22px var(--gutter); color: white; background: linear-gradient(0deg,#09180edf,transparent 82%), url('/brand/pitch.webp') center 45% / cover; }
@@ -127,9 +126,8 @@ select.input-field option, .community-select option { background: var(--surface)
 .hero-action:hover { background: #c6eca8; }
 .home-toolbar, .venue-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .home-toolbar .btn, .venues-create { width: auto; }
-.community-select { position: relative; display: block; min-width: 0; max-width: 100%; flex: 0 1 auto; }
-.community-select select { appearance: none; width: 100%; max-width: 100%; font-size: 14px; font-weight: 700; border-radius: 10px; min-height: 44px; padding: 8px 36px 8px 13px; border: 1px solid var(--border); color: var(--text-primary); background: var(--surface); }
-.community-select svg { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; }
+.community-select { max-width: min(100%, 20rem); }
+.admin-role-select { flex: 0 0 auto; min-width: 96px; font-size: 12px; }
 .fixture-columns, .venue-columns { display: grid; align-items: start; gap: 24px; }
 .fixture-section, .venue-section { display: grid; gap: 10px; min-width: 0; }
 .fixture-section h2, .venue-section > .section-label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; color: var(--text-primary); font-size: 18px; font-weight: 800; letter-spacing: -.035em; line-height: 1.3; text-transform: none; }
@@ -138,7 +136,6 @@ select.input-field option, .community-select option { background: var(--surface)
 .venue-empty .btn { width: auto; }
 .venue-intro h2 { font-size: clamp(28px, 3vw, 40px); }
 .venue-search { flex: 1 1 200px; }
-.venue-city-select { min-height: 46px; }
 .venue-open-badge { padding: 4px 7px; border-radius: 99px; font-size: 11px; letter-spacing: 0; }
 .venue-match-title-row h3, .venue-directory-info strong { white-space: normal; }
 .venue-match-bottom, .venue-match-meta, .venue-trust-row { flex-wrap: wrap; gap: 8px; }
@@ -222,6 +219,5 @@ select.input-field option, .community-select option { background: var(--surface)
 @media (min-width: 371px) and (max-width: 600px) {
   .home-toolbar { flex-wrap: nowrap; }
   .community-select { flex: 1 1 0; }
-  .community-select select { text-overflow: ellipsis; }
   .home-toolbar .btn { flex: 0 0 auto; }
 }

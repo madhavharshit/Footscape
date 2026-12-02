@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { Dropdown } from '../components/Dropdown';
 import { useApp } from '../context/AppContext';
+
+const durationOptions = [60, 75, 90, 105, 120].map(minutes => ({ value: String(minutes), label: minutes + ' minutes' }));
 
 export function CreateFixturePage({ navigate }) {
   const { createFixture } = useApp();
@@ -19,7 +22,8 @@ export function CreateFixturePage({ navigate }) {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const set = (key) => (e) => setForm(prev => ({ ...prev, [key]: e.target.value }));
+  const updateField = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
+  const set = key => event => updateField(key, event.target.value);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -94,13 +98,8 @@ export function CreateFixturePage({ navigate }) {
           {/* Duration */}
           <div className="input-group">
             <label htmlFor="field-duration">Match Duration</label>
-            <select id="field-duration" className="input-field" value={form.duration} onChange={set('duration')}>
-              <option value="60">60 minutes</option>
-              <option value="75">75 minutes</option>
-              <option value="90">90 minutes</option>
-              <option value="105">105 minutes</option>
-              <option value="120">120 minutes</option>
-            </select>
+            <Dropdown id="field-duration" value={form.duration} onChange={value => updateField('duration', value)}
+              options={durationOptions} />
           </div>
 
           {/* Description */}

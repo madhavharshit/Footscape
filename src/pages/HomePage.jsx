@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CalendarDays, CheckCheck, ChevronDown, MapPin, Plus } from 'lucide-react';
+import { Bell, CalendarDays, CheckCheck, MapPin, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { Dropdown } from '../components/Dropdown';
 import { FixtureTile } from '../components/shared';
 
 function FixtureList({ title, fixtures, empty }) {
@@ -63,9 +64,10 @@ export function HomePage({ navigate }) {
           <Link className="hero-action" to={community ? '/venues' : '/connect'}>{community ? 'Explore venues' : 'Create or join a community'}</Link></>}
       </section>
       {community && <>
-        <div className="home-toolbar"><label className="community-select"><select aria-label="Current community" value={community.id} onChange={e => e.target.value === 'connect' ? navigate('/connect') : selectCommunity(e.target.value)}>
-          {communities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="connect">Create or join a community…</option>
-        </select><ChevronDown size={16} /></label>
+        <div className="home-toolbar">
+        <Dropdown className="community-select" label="Current community" value={community.id}
+          onChange={value => value === 'connect' ? navigate('/connect') : selectCommunity(value)}
+          options={[...communities.map(item => ({ value: item.id, label: item.name })), { value: 'connect', label: 'Create or join a community…' }]} />
         {currentUser.isAdmin && <Link className="btn btn-primary" to="/fixtures/new"><Plus size={17} /> Create fixture</Link>}</div>
         <div className="fixture-columns">
           {otherLive.length > 0 && <FixtureList title="Also live" fixtures={otherLive} />}

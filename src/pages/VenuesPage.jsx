@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, CalendarDays, Clock3, MapPin, Plus, Search, Users } from 'lucide-react';
+import { Dropdown } from '../components/Dropdown';
 import { apiRequest } from '../services/api';
 
 const timeLabel = (date) => new Date(date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -52,7 +53,9 @@ export function VenuesPage({ navigate }) {
       <div className="venue-intro"><h2>Find a game</h2><p>Browse public matches and pitches near you.</p></div>
       <div className="venue-filters">
         <label className="venue-search"><Search size={18} /><input aria-label="Search venues and matches" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search venues or areas" /></label>
-        <label className="venue-city-select"><MapPin size={15} /><select aria-label="Filter by city" value={city} onChange={(event) => setCity(event.target.value)}><option value="">All cities</option>{cities.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+        <Dropdown className="venue-city-select" label="Filter by city" value={city} onChange={setCity}
+          leadingIcon={<MapPin className="dropdown-leading-icon" size={15} aria-hidden="true" />}
+          options={[{ value: '', label: 'All cities' }, ...cities.map(item => ({ value: item, label: item }))]} />
       </div>
       {loading ? <p className="list-empty" role="status">Finding matches and pitches…</p> : error ? <div className="venue-empty" role="alert"><strong>Couldn’t load venues</strong><span>{error}</span><button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div> : <div className="venue-columns">
       <section className="venue-section">

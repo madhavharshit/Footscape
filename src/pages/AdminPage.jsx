@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Building2, Check, ChevronDown, Pencil, Search, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowLeft, Building2, Check, Pencil, Search, ShieldCheck, Users, X } from 'lucide-react';
+import { Dropdown } from '../components/Dropdown';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 
@@ -97,7 +98,13 @@ export function AdminPage({ navigate }) {
           return <article className="card admin-row admin-user-row" key={user.id}>
             <div className="avatar admin-avatar">{user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div>
             <div className="admin-row-main"><strong>{user.name}{isSelf && <small className="admin-you-label">You</small>}</strong><span>{user.email}</span><small>@{user.username.replace(/^@/, '')}</small></div>
-            {isMasterAccount || isSelf ? <span className="admin-role-pill">{roleLabels[user.globalRole] || 'Member'}</span> : <label className="admin-role-select-wrap"><select className="input-field admin-role-select" value={user.globalRole} disabled={saving === user.id} onChange={(event) => updateRole(user, event.target.value)} aria-label={`Access level for ${user.name}`}><option value="member">Member</option><option value="partner">Partner</option>{data.canManageRoles && <option value="admin">Admin</option>}</select><ChevronDown size={13} /></label>}
+            {isMasterAccount || isSelf ? <span className="admin-role-pill">{roleLabels[user.globalRole] || 'Member'}</span> :
+              <Dropdown className="admin-role-select" label={`Access level for ${user.name}`} value={user.globalRole}
+                disabled={saving === user.id} onChange={value => updateRole(user, value)}
+                options={Object.entries(roleLabels).filter(([role]) => role !== 'master_admin' &&
+                  (role !== 'admin' || data.canManageRoles || user.globalRole === 'admin')).map(([value, label]) => ({
+                  value, label, disabled: value === 'admin' && !data.canManageRoles,
+                }))} />}
           </article>;
         })}
       </section>}
