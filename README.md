@@ -20,3 +20,11 @@
 6. Create a paid test match, complete one test checkout, then confirm the booking appears under the selected side. Test mode simulates payment and does not collect real money.
 
 Razorpay references: [generate API keys](https://razorpay.com/docs/api/authentication/), [Standard Checkout integration and signature verification](https://razorpay.com/docs/server-integration/python/test-app/), [webhooks](https://razorpay.com/docs/webhooks/).
+
+## Signup and password recovery
+
+Signup requires a one-time email code before the account is created. Sign-in also offers **Forgot password?**. Both codes expire after 10 minutes. Changing a password ends the account's existing sessions.
+
+For free Render hosting, connect [Brevo transactional email](https://developers.brevo.com/docs/send-a-transactional-email). Verify a sender in Brevo, enable transactional sending, and generate an API key. Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` in the Render backend's environment and redeploy. Keep the API key in the backend environment. Brevo's [free plan](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) includes up to 300 emails a day. For local development, the existing Gmail SMTP configuration works with `EMAIL_USER` and `EMAIL_APP_PASSWORD` when SMTP is reachable. [Render's free tier blocks common SMTP ports](https://render.com/docs/free#other-limitations).
+
+After setting the sender, smoke-test a new signup and a password reset with an inbox you control.

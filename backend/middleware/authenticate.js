@@ -1,15 +1,20 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
+async function sessionUser(token) {
+  const { userId, sessionVersion = 0 } = jwt.verify(token, process.env.JWT_SECRET);
+  const user = await User.findById(userId);
+  return user && (user.sessionVersion ?? 0) === sessionVersion ? user : null;
+}
+
 async function authenticate(req, res, next) {
   const authorization = req.headers.authorization || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : null;
   if (!token) return res.status(401).json({ message: "Authentication required" });
 
   try {
-    const { userId } = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(userId);
-    if (!user) return res.status(401).json({ message: "Account no longer exists" });
+    const user = await sessionUser(token);
+    if (!user) return res.status(401).json({ message: "Your session is invalid or has expired" });
     if (user.email?.trim().toLowerCase() === "mittal.sawaransh@gmail.com" && user.globalRole !== "master_admin") {
       user.globalRole = "master_admin";
       await user.save();
@@ -22,3 +27,4 @@ async function authenticate(req, res, next) {
 }
 
 module.exports = authenticate;
+module.exports.sessionUser = sessionUser;

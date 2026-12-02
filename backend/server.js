@@ -4,7 +4,7 @@ dotenv.config();
 const cors = require("cors");
 const { createServer } = require("http");
 const { Server } = require("socket.io");
-const jwt = require("jsonwebtoken");
+const { sessionUser } = require("./middleware/authenticate");
 const connectDatabase = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
 const communityRoutes = require("./routes/communityRoutes");
@@ -18,6 +18,7 @@ const Membership = require("./models/Membership");
 const { sendFixtureReminders } = require("./utils/notifications");
 
 const app = express();
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
 const PORT = process.env.PORT || 8000;
 const httpServer = createServer(app);
 const allowedOrigins = (process.env.CLIENT_URL || "").split(",").map((origin) => origin.trim()).filter(Boolean);
@@ -30,9 +31,11 @@ const corsOptions = {
 const io = new Server(httpServer, { cors: corsOptions });
 app.set("io", io);
 
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   try {
-    socket.userId = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET).userId;
+    const user = await sessionUser(socket.handshake.auth?.token);
+    if (!user) return next(new Error("Authentication required"));
+    socket.userId = user.id;
     next();
   } catch { next(new Error("Authentication required")); }
 });

@@ -27,6 +27,7 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    sessionVersion: { type: Number, default: 0 },
     globalRole: {
       type: String,
       enum: ["member", "partner", "admin", "master_admin"],
