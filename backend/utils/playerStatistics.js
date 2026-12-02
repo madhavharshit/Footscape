@@ -1,9 +1,11 @@
+const { idOf } = require("./fixture");
+
 function scoreForFixture(fixture) {
   if (fixture.result) return { a: fixture.result.scoreA, b: fixture.result.scoreB };
 
   const goalsFor = (playerIds) => playerIds.reduce((total, playerId) => {
-    const playerKey = playerId.toString();
-    const stat = fixture.stats.find((item) => item.player.toString() === playerKey);
+    const playerKey = idOf(playerId);
+    const stat = fixture.stats.find((item) => idOf(item.player) === playerKey);
     return total + (stat?.goals || 0);
   }, 0);
 
@@ -36,11 +38,11 @@ function calculatePlayerStatistics(fixtures, playerId) {
   fixtures.forEach((fixture) => {
     if (fixture.status !== "completed") return;
 
-    const team = fixture.teams.A.some((id) => id.toString() === playerId) ? "A"
-      : fixture.teams.B.some((id) => id.toString() === playerId) ? "B" : null;
+    const team = fixture.teams.A.some((player) => idOf(player) === playerId) ? "A"
+      : fixture.teams.B.some((player) => idOf(player) === playerId) ? "B" : null;
     if (!team) return;
 
-    const playerStat = fixture.stats.find((item) => item.player.toString() === playerId);
+    const playerStat = fixture.stats.find((item) => idOf(item.player) === playerId);
     const outcome = fixture.result?.outcome || outcomeForScore(scoreForFixture(fixture));
 
     stats.appearances += 1;

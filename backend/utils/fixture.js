@@ -37,4 +37,4 @@ const serializeFixture = (fixture) => ({
   })),
 });
 
-module.exports = { populateFixture, serializeFixture };
+module.exports = { idOf, populateFixture, serializeFixture };
