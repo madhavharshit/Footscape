@@ -2,6 +2,7 @@ import { FixtureLeaderboardSettings } from '../components/FixtureLeaderboardFiel
 import { FixtureAttendance } from '../components/FixtureAttendance';
 import { ShareButton } from '../components/ShareButton';
 import { ArrowLeft, CalendarDays, MapPin, BarChart3 } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { StatusBadge } from '../components/shared';
 
@@ -10,6 +11,7 @@ export function FixtureDetailPage({ params, navigate }) {
   const fixture = getFixture(params.fixtureId);
 
   const status = getStatus(fixture);
+  if (status === 'past') return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
   const score = getScore(fixture);
   const isRsvped = fixture.rsvpIds.includes(currentUser.id);
 
@@ -75,7 +77,7 @@ export function FixtureDetailPage({ params, navigate }) {
           )}
         </div>
 
-        <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />
+        {status === 'upcoming' && <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />}
         {currentUser.isAdmin && <FixtureLeaderboardSettings fixture={fixture} />}
 
         {canViewTeams && (
@@ -102,20 +104,10 @@ export function FixtureDetailPage({ params, navigate }) {
 
         {/* Action buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {status === 'live' && currentUser.isAdmin && (
-            <button className="btn btn-primary" onClick={handleLiveMatch}>
-              <BarChart3 size={17} /> Manage Live Match
-            </button>
-          )}
-          {fixture.status === 'completed' && (
-            <button
-              className="btn"
-              onClick={() => navigate('summary', { fixtureId: fixture.id })}
-              style={{ background: 'var(--green-light)', color: 'var(--green-dark)', fontWeight: 600 }}
-            >
-              View Match Summary
-            </button>
-          )}
+          {status === 'live' && <button className="btn btn-primary" onClick={handleLiveMatch}>
+            <BarChart3 size={17} /> {currentUser.isAdmin ? 'Manage Live Match' : 'View live stats and events'}
+          </button>}
+          {status === 'live' && currentUser.isAdmin && <button className="btn btn-secondary" onClick={handleManageTeams}>Manage Teams</button>}
           <ShareButton title={fixture.title} />
         </div>
       </div>

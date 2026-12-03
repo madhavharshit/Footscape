@@ -195,7 +195,7 @@ export function AppProvider({ children }) {
 
   const currentUser = useMemo(() => authenticatedUser && ({ ...authenticatedUser, isAdmin: community?.isAdmin || false }), [authenticatedUser, community]);
   const getStatus = useCallback((fixture) => {
-    if (fixture.status === 'completed') return 'past';
+    if (fixture.status === 'completed' || fixture.status === 'abandoned') return 'past';
     const now = Date.now(), start = new Date(fixture.dateTime).getTime(), end = start + fixture.duration * 60000;
     return now < start ? 'upcoming' : now < end ? 'live' : 'past';
   }, []);

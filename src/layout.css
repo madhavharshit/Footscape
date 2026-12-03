@@ -227,3 +227,4 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .profile-admin-link:hover { border-color: var(--green); background: var(--surface-2); }
 
 .input-field[aria-invalid="true"] { border-color: var(--red); }
+.fixture-tile-recap { margin-right: auto; color: var(--text-secondary); font-size: 13px; font-weight: 700; }

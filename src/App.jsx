@@ -1,7 +1,8 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigation, Brand } from './components/Navigation';
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
+import { apiRequest } from './services/api';
 import { AuthPage } from './pages/AuthPage';
 import { CreateJoinCommunity } from './pages/CreateJoinCommunity';
 import { HomePage } from './pages/HomePage';
@@ -54,10 +55,34 @@ function FixturePage({ Component }) {
   const params = useParams();
   const navigate = useScreenNavigate();
   const { getFixture } = useApp();
-  if (!getFixture(params.fixtureId)) return <main className="page-content"><section className="venue-empty"><h2>Fixture unavailable</h2><p>Open Home to find a fixture in your current community.</p><button className="btn btn-secondary" onClick={() => navigate('home')}>Back to home</button></section></main>;
+  if (!getFixture(params.fixtureId)) return <OpenSharedFixture key={params.fixtureId} fixtureId={params.fixtureId} />;
   return <Component params={params} navigate={navigate} />;
 }
 
+function OpenSharedFixture({ fixtureId }) {
+  const { selectCommunity } = useApp();
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest(`/fixtures/${fixtureId}`, { signal: controller.signal }).then(async ({ fixture }) => {
+      if (controller.signal.aborted) return;
+      const result = await selectCommunity(fixture.communityId);
+      if (!controller.signal.aborted) setError(result.ok ? 'This fixture is no longer available.' : result.message);
+    }).catch(failure => {
+      if (!controller.signal.aborted) setError(failure.message);
+    });
+    return () => controller.abort();
+  }, [fixtureId, selectCommunity]);
+
+  return <main className="page-content">
+    {error ? <section className="venue-empty">
+      <h2>Fixture unavailable</h2>
+      <p>{error}</p>
+      <Link className="btn btn-secondary" to="/home">Back to home</Link>
+    </section> : <p className="list-empty" role="status">Opening fixture…</p>}
+  </main>;
+}
 function AppRoutes() {
   const { currentUser, authLoading, needsOnboarding } = useApp();
 

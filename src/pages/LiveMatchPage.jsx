@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { StatCounter } from '../components/shared';
 
@@ -18,15 +19,22 @@ function LiveTimer({ fixture, getElapsed, isPaused }) {
 }
 
 export function LiveMatchPage({ params, navigate }) {
-  const { getFixture, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, endMatch } = useApp();
+  const { getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, endMatch } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [tab, setTab] = useState('stats');
   const [customEvent, setCustomEvent] = useState('');
   const [isSavingEvent, setIsSavingEvent] = useState(false);
   const [timerBusy, setTimerBusy] = useState(false);
   const [eventError, setEventError] = useState('');
+  const [ending, setEnding] = useState(false);
+  const [endError, setEndError] = useState('');
 
   if (!fixture) return null;
+  const matchStatus = getStatus(fixture);
+  if (matchStatus === 'upcoming') return <Navigate to={`/fixtures/${fixture.id}`} replace />;
+  if (fixture.status !== 'scheduled' || (matchStatus === 'past' && !currentUser.isAdmin)) {
+    return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
+  }
   const score = getScore(fixture);
   const isPaused = Boolean(fixture.timer?.paused);
   const events = [...(fixture.events || [])].sort((a, b) => b.elapsedSeconds - a.elapsedSeconds);
@@ -46,6 +54,14 @@ export function LiveMatchPage({ params, navigate }) {
     finally { setTimerBusy(false); }
   };
 
+  const finalizeMatch = async () => {
+    setEnding(true);
+    setEndError('');
+    try { await endMatch(fixture.id); }
+    catch (error) { setEndError(error.message || 'Couldn’t finalize this match. Please try again.'); }
+    finally { setEnding(false); }
+  };
+
   const StatRow = ({ playerId, team }) => {
     const player = getPlayer(playerId);
     if (!player) return null;
@@ -59,7 +75,7 @@ export function LiveMatchPage({ params, navigate }) {
 
   return <>
     <div className="live-header">
-      <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button><span className="live-badge">LIVE</span><span className="live-topbar-spacer" /></div>
+      <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button><span className="live-badge">{matchStatus === 'past' ? 'RESULT PENDING' : 'LIVE'}</span><span className="live-topbar-spacer" /></div>
       <div className="live-timer-wrap"><LiveTimer key={`${fixture.id}:${fixture.timer?.pausedAt || ''}:${fixture.timer?.pausedDurationSeconds || 0}`} fixture={fixture} getElapsed={getElapsed} isPaused={isPaused} />{isPaused && <span className="timer-paused">PAUSED</span>}</div>
       {currentUser.isAdmin && <button className={`timer-control ${isPaused ? 'resume' : 'pause'}`} onClick={toggleTimer} disabled={timerBusy}>{isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}{timerBusy ? 'Saving…' : isPaused ? 'Resume timer' : 'Pause timer'}</button>}
       <div className="live-score"><div><small>Team A</small><strong>{score.a}</strong></div><span>–</span><div><small>Team B</small><strong>{score.b}</strong></div></div>
@@ -76,7 +92,8 @@ export function LiveMatchPage({ params, navigate }) {
         {eventError && <p className="live-event-error">{eventError}</p>}
         {events.length === 0 ? <div className="live-empty"><Trophy size={25} /><p>No events yet. Goals and admin updates will appear here.</p></div> : <div className="event-list">{events.map((item) => <div className={`event-item ${item.type}`} key={item.id}><span className="event-time">{formatTime(item.elapsedSeconds)}</span><span><strong>{item.type === 'goal' ? 'GOAL' : 'MATCH UPDATE'}</strong><p>{item.message}</p></span></div>)}</div>}
       </>}
-      {currentUser.isAdmin && <button className="btn btn-primary live-end-button" onClick={async () => { await endMatch(fixture.id); navigate('summary', { fixtureId: fixture.id }); }}>End Match</button>}
+      {endError && <p className="form-error" role="alert">{endError}</p>}
+      {currentUser.isAdmin && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending}>{ending ? 'Finalizing…' : 'End Match'}</button>}
     </div>
   </>;
 }
