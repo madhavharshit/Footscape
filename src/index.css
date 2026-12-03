@@ -622,7 +622,8 @@ body::before {
 .community-member-row:focus-visible { outline: 2px solid rgba(84,232,121,0.6); outline-offset: 2px; border-radius: 8px; }
 .profile-match-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--border-light); background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }
 .profile-match-row:last-child { border-bottom: 0; }
-.profile-match-row:hover { background: rgba(84,232,121,0.06); }
+.profile-public-match { cursor: default; }
+button.profile-match-row:hover { background: rgba(84,232,121,0.06); }
 .profile-match-row strong, .profile-match-row small { display: block; }
 .profile-match-row strong { font-size: 13px; }
 .profile-match-row small { margin-top: 3px; color: var(--text-secondary); font-size: 12px; }

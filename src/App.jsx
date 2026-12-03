@@ -47,10 +47,10 @@ function useScreenNavigate() {
   return useCallback((name, params = {}) => routerNavigate(routeFor(name, params)), [routerNavigate]);
 }
 
-function Page({ Component }) {
+function Page({ Component, ...props }) {
   const navigate = useScreenNavigate();
   const params = useParams();
-  return <Component navigate={navigate} params={params} />;
+  return <Component navigate={navigate} params={params} {...props} />;
 }
 
 function FixturePage({ Component }) {
@@ -100,6 +100,7 @@ function AppRoutes() {
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/leaderboards" element={<LeaderboardsPage />} />
+          <Route path="/players/:playerId/public" element={<Page Component={ProfilePage} publicProfile />} />
           <Route path="*" element={<Navigate to="/auth" replace />} />
         </Routes>
       </div>
@@ -124,6 +125,7 @@ function AppRoutes() {
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/communities/:communityId" element={<AdminPage />} />
           <Route path="/players/:playerId" element={<Page Component={ProfilePage} />} />
+          <Route path="/players/:playerId/public" element={<Page Component={ProfilePage} publicProfile />} />
           <Route path="/connect" element={<Page Component={CreateJoinCommunity} />} />
           <Route path="/fixtures/new" element={<Page Component={CreateFixturePage} />} />
           <Route path="/fixtures/:fixtureId" element={<FixturePage Component={FixtureDetailPage} />} />

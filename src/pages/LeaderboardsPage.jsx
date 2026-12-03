@@ -18,7 +18,8 @@ const metrics = [
 export function LeaderboardsPage() {
   const { currentUser, community, communities, selectCommunity, fixtures, players, getScore } = useApp();
   const [params, setParams] = useSearchParams();
-  const [city, setCity] = useState('');
+  const requestedCity = params.get('city');
+  const city = cityOptions.some(option => option.value === requestedCity) ? requestedCity : '';
   const [metric, setMetric] = useState('goals');
   const [switching, setSwitching] = useState(false);
   const [communityError, setCommunityError] = useState('');
@@ -62,7 +63,7 @@ export function LeaderboardsPage() {
       </section> : <>
         <section className="card season-heading">
           <div><h2>Global standings</h2><p>Results from completed public venue matches.</p></div>
-          <Dropdown label="Filter by city" value={city} onChange={setCity}
+          <Dropdown label="Filter by city" value={city} onChange={value => setParams(value ? { city: value } : {})}
             leadingIcon={<MapPin className="dropdown-leading-icon" size={15} aria-hidden="true" />}
             options={[{ value: '', label: 'All cities' }, ...cityOptions]} />
         </section>
@@ -109,7 +110,7 @@ function GlobalStandings({ city, metric, setMetric }) {
   return <>
     <SeasonTotals stats={[{ label: 'Completed matches', total: data.matches }, { label: 'Ranked players', total: data.players.length }]} />
     {error && <p className="form-error" role="status">Couldn’t refresh the rankings. Showing the last loaded results.</p>}
-    <PlayerStandings players={data.players} metric={metric} setMetric={setMetric}
+    <PlayerStandings players={data.players} metric={metric} setMetric={setMetric} publicCity={city}
       empty={city ? `No public venue results from ${city} yet.` : 'No public venue results have been recorded yet.'} />
   </>;
 }
@@ -120,7 +121,7 @@ function SeasonTotals({ stats }) {
   </dl>;
 }
 
-function PlayerStandings({ players, metric, setMetric, memberIds, empty }) {
+function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, empty }) {
   const ranked = rankPlayers(players, metric);
   const label = metrics.find(item => item.value === metric).label.toLowerCase();
   return <section className="card season-panel" aria-labelledby="season-players">
@@ -133,7 +134,10 @@ function PlayerStandings({ players, metric, setMetric, memberIds, empty }) {
       {ranked.map(({ id, name, initials, rank, [metric]: total }) => <li key={id} className="season-row">
         <span className="season-rank" aria-label={`Rank ${rank}`}>{rank}</span>
         <Avatar initials={initials} />
-        {memberIds?.has(id) ? <Link className="season-player" to={`/players/${id}`}>{name}</Link> : <span className="season-player">{name}</span>}
+        {publicCity !== undefined || memberIds?.has(id) ? <Link className="season-player"
+          to={`/players/${id}${publicCity !== undefined ? '/public' : ''}`}
+          state={{ fromLeaderboard: true, city: publicCity }}>{name}<ArrowRight size={14} aria-hidden="true" /></Link>
+          : <span className="season-player">{name}</span>}
         <strong className="season-score" aria-label={`${total} ${label}`}>{total}</strong>
       </li>)}
     </ol> : <p className="season-empty">{empty}</p>}

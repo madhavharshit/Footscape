@@ -307,7 +307,9 @@ export function AppProvider({ children }) {
     const result = await apiRequest('/notifications/clear-older', { method: 'PATCH' });
     if (token === getAuthToken()) applyNotificationClear(result);
   }, [applyNotificationClear]);
-  const loadPlayerProfile = useCallback(async (playerId) => apiRequest(`/users/${playerId}/profile`), []);
+  const loadPlayerProfile = useCallback(async (playerId, { publicProfile, signal } = {}) => apiRequest(
+    publicProfile ? `/leaderboards/players/${playerId}` : `/users/${playerId}/profile`, { signal },
+  ), []);
 
   return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }

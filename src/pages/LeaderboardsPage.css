@@ -26,6 +26,8 @@
 .season-rankings > li:last-child, .season-results > li:last-child > a { border-bottom: 0; }
 .season-rank { width: 26px; flex: none; text-align: center; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .season-player { color: var(--text-primary); font-size: 14px; font-weight: 700; flex: 1; min-width: 0; }
+a.season-player { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+a.season-player svg { flex: none; color: var(--text-muted); }
 a.season-player:hover, .season-result:hover { color: var(--green); }
 .season-score { color: var(--green); font-variant-numeric: tabular-nums; }
 .season-result { color: var(--text-primary); }

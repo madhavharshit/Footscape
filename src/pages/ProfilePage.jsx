@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
 function calculateLocalStats(fixtures, playerId, getScore) {
@@ -26,13 +26,17 @@ function calculateLocalStats(fixtures, playerId, getScore) {
   return stats;
 }
 
-export function ProfilePage({ navigate, params = {} }) {
+export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   const { currentUser, fixtures: currentFixtures, getPlayer, getScore, logout, loadPlayerProfile, theme, toggleTheme } = useApp();
-  const playerId = params.playerId || currentUser.id;
-  const isOwnProfile = playerId === currentUser.id;
+  const { state } = useLocation();
+  const playerId = params.playerId?.toLowerCase() || currentUser?.id;
+  const isOwnProfile = !publicProfile && playerId === currentUser?.id;
+  const backPath = publicProfile ? `/leaderboards${state?.city ? `?city=${encodeURIComponent(state.city)}` : ''}`
+    : state?.fromLeaderboard ? '/leaderboards?scope=community' : '/community';
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
   const localProfile = useMemo(() => {
+    if (publicProfile) return null;
     const player = isOwnProfile ? currentUser : getPlayer(playerId);
     if (!player) return null;
     const fixtures = currentFixtures.filter((fixture) => fixture.status === 'completed' && (fixture.teams.A.includes(playerId) || fixture.teams.B.includes(playerId)));
@@ -41,24 +45,25 @@ export function ProfilePage({ navigate, params = {} }) {
       fixtures,
       stats: calculateLocalStats(fixtures, playerId, getScore),
     };
-  }, [currentFixtures, currentUser, getPlayer, getScore, isOwnProfile, playerId]);
+  }, [currentFixtures, currentUser, getPlayer, getScore, isOwnProfile, playerId, publicProfile]);
 
   useEffect(() => {
-    let active = true;
-    loadPlayerProfile(playerId).then((data) => {
-      if (active) { setError(''); setProfile(data); }
-    }).catch((requestError) => { if (active) setError(requestError.message); });
-    return () => { active = false; };
-  }, [loadPlayerProfile, playerId]);
+    const controller = new AbortController();
+    loadPlayerProfile(playerId, { publicProfile, signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) { setError(''); setProfile(data); }
+    }).catch(requestError => { if (!controller.signal.aborted) setError(requestError.message); });
+    return () => controller.abort();
+  }, [loadPlayerProfile, playerId, publicProfile]);
 
-  if (error && !localProfile) return <><div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('community')}><ArrowLeft size={18} /> Back</button><h2>Profile</h2><span style={{ width: 48 }} /></div><div className="page-content"><p className="form-error">{error}</p></div></>;
+  const back = <Link className="back-btn" aria-label="Go back" to={backPath}><ArrowLeft size={18} /> Back</Link>;
+  if (error && !localProfile) return <><div className="page-header">{back}<h2>Profile</h2><span style={{ width: 48 }} /></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
   if ((!profile || profile.player.id !== playerId) && !localProfile) return <div className="page-content" style={{ paddingTop: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>Loading profile…</div>;
 
   const { player, stats, fixtures } = profile?.player.id === playerId ? profile : localProfile;
   return (
     <>
       <div className="page-header" style={{ border: 'none' }}>
-        {isOwnProfile ? <span style={{ width: 34 }} /> : <button className="back-btn" aria-label="Go back" onClick={() => navigate('community')}><ArrowLeft size={18} /></button>}
+        {isOwnProfile ? <span style={{ width: 34 }} /> : back}
         <h2 style={{ fontSize: 16 }}>{isOwnProfile ? 'Your profile' : 'Player profile'}</h2>
         {isOwnProfile ? <button className="btn-ghost" onClick={logout} aria-label="Log out"><LogOut size={20} color="var(--text-secondary)" /></button> : <span style={{ width: 34 }} />}
       </div>
@@ -66,7 +71,7 @@ export function ProfilePage({ navigate, params = {} }) {
         <div className="card profile-hero" style={{ padding: '24px 20px', textAlign: 'center' }}>
           <div className="avatar-xl" style={{ margin: '0 auto 12px' }}>{player.initials}</div>
           <h3>{player.name}</h3>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{player.username || '@' + player.name.toLowerCase()}</p>
+          <p style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{publicProfile ? 'Public venue player' : player.username || '@' + player.name.toLowerCase()}</p>
           {isOwnProfile && currentUser.globalRole && currentUser.globalRole !== 'member' && <span className="badge badge-upcoming" style={{ marginTop: 8 }}>{currentUser.globalRole === 'master_admin' ? 'Master admin' : currentUser.globalRole === 'admin' ? 'Admin' : 'Partner'}</span>}
         </div>
         {isOwnProfile && ['admin', 'master_admin'].includes(currentUser.globalRole) && <Link to="/admin" className="card profile-theme-card profile-admin-link">
@@ -86,7 +91,7 @@ export function ProfilePage({ navigate, params = {} }) {
           </button>
         </div>}
         <div className="profile-section">
-          <div className="section-label" style={{ marginBottom: 10 }}>Season Stats</div>
+          <div className="section-label" style={{ marginBottom: 10 }}>{publicProfile ? 'Public Match Stats' : 'Season Stats'}</div>
           <div className="profile-stat-grid profile-stat-grid-primary">
             <div className="stat-box"><div className="stat-value">{stats.appearances}</div><div className="stat-label">Appearances</div></div>
             <div className="stat-box"><div className="stat-value">{stats.goalContributions}</div><div className="stat-label">Goal Contributions</div></div>
@@ -110,7 +115,9 @@ export function ProfilePage({ navigate, params = {} }) {
               const goals = fixture.stats[player.id]?.goals || 0;
               const assists = fixture.stats[player.id]?.assists || 0;
               const date = new Date(fixture.dateTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-              return <button key={fixture.id} className="profile-match-row" onClick={() => navigate('summary', { fixtureId: fixture.id })}><span><strong>{date} · {fixture.title}</strong><small>{score.a} – {score.b} · Final</small></span><span className="profile-match-contribution">{goals}G · {assists}A</span></button>;
+              const match = <><span><strong>{date} · {fixture.title}</strong><small>{score.a} – {score.b} · {publicProfile ? fixture.city : 'Final'}</small></span><span className="profile-match-contribution">{goals}G · {assists}A</span></>;
+              return publicProfile ? <div key={fixture.id} className="profile-match-row profile-public-match">{match}</div>
+                : <button key={fixture.id} className="profile-match-row" onClick={() => navigate('summary', { fixtureId: fixture.id })}>{match}</button>;
             })}
           </div>}
         </div>
