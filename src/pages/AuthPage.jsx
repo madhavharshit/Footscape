@@ -218,7 +218,10 @@ export function AuthPage() {
         </button>
         <button className="otp-resend" type="button" disabled={busy} onClick={requestCode}>Send a new code</button>
       </form>}
-      <Link className="leaderboard-sign-in auth-leaderboards-link" to="/leaderboards">View public leaderboards</Link>
+      <nav className="auth-public-links" aria-label="Explore Footscape">
+        <Link className="leaderboard-sign-in auth-leaderboards-link" to="/leaderboards">View public leaderboards</Link>
+        <Link className="leaderboard-sign-in auth-leaderboards-link" to="/install">Install on your phone</Link>
+      </nav>
     </section>
   </main>;
 }

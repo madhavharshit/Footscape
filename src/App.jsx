@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigation, Brand } from './components/Navigation';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { apiRequest } from './services/api';
 import { AuthPage } from './pages/AuthPage';
@@ -18,6 +18,7 @@ import { VenuesPage } from './pages/VenuesPage';
 import { VenueMatchPage } from './pages/VenueMatchPage';
 import { ScheduleVenueMatchPage } from './pages/ScheduleVenueMatchPage';
 import { AdminPage } from './pages/AdminPage';
+import { InstallPage } from './pages/InstallPage';
 
 const routeFor = (name, params = {}) => {
   if (name.startsWith('/')) return name;
@@ -88,7 +89,9 @@ function AppRoutes() {
   const { currentUser, authLoading, needsOnboarding } = useApp();
 
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const isInstallPage = Boolean(useMatch('/install'));
+  useEffect(() => { if (!isInstallPage) window.scrollTo(0, 0); }, [pathname, isInstallPage]);
+  if (isInstallPage) return <InstallPage />;
   if (authLoading) return <div className="session-loading" role="status"><Brand /><p>Opening Footscape…</p></div>;
 
   if (!currentUser) {

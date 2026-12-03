@@ -3,6 +3,8 @@ import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy } from 
 import { Navigate } from 'react-router-dom';
 import { canHostFixture, useApp } from '../context/AppContext';
 import { StatCounter } from '../components/shared';
+import { CardMark, PlayerCardStatus } from '../components/MatchCard';
+import { cardLabels, playerCards } from '../utils/matchRecap';
 
 const formatTime = (seconds = 0) => [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60].map((value) => String(value).padStart(2, '0')).join(':');
 
@@ -19,7 +21,7 @@ function LiveTimer({ fixture, getElapsed, isPaused }) {
 }
 
 export function LiveMatchPage({ params, navigate }) {
-  const { getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, endMatch } = useApp();
+  const { getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, endMatch } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [tab, setTab] = useState('stats');
   const [customEvent, setCustomEvent] = useState('');
@@ -28,6 +30,8 @@ export function LiveMatchPage({ params, navigate }) {
   const [eventError, setEventError] = useState('');
   const [ending, setEnding] = useState(false);
   const [endError, setEndError] = useState('');
+  const [cardBusy, setCardBusy] = useState(false);
+  const [cardUpdate, setCardUpdate] = useState('');
 
   if (!fixture) return null;
   const matchStatus = getStatus(fixture);
@@ -38,7 +42,8 @@ export function LiveMatchPage({ params, navigate }) {
   const score = getScore(fixture);
   const canHost = canHostFixture(currentUser, fixture);
   const isPaused = Boolean(fixture.timer?.paused);
-  const events = [...(fixture.events || [])].sort((a, b) => b.elapsedSeconds - a.elapsedSeconds);
+  const events = [...(fixture.events || [])].reverse().sort((a, b) => b.elapsedSeconds - a.elapsedSeconds);
+  const cards = playerCards(fixture.events);
 
   const saveCustomEvent = async (event) => {
     event.preventDefault();
@@ -65,14 +70,34 @@ export function LiveMatchPage({ params, navigate }) {
     finally { setEnding(false); }
   };
 
-  const StatRow = ({ playerId, team }) => {
+  const issueCard = async (playerId, card) => {
+    setEndError('');
+    setCardUpdate('');
+    setCardBusy(true);
+    try {
+      setCardUpdate(await issueMatchCard(fixture.id, playerId, card));
+    } catch (failure) { setEndError(failure.message); }
+    finally { setCardBusy(false); }
+  };
+  const renderPlayer = (playerId, team) => {
     const player = getPlayer(playerId);
     if (!player) return null;
     const stats = fixture.stats[playerId] || { goals: 0, assists: 0 };
-    return <div className="live-stat-row">
-      <div className="live-player"><div className="avatar">{player.initials}</div><div><div>{player.name}</div><small className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}</small></div></div>
+    const card = cards.get(playerId);
+    return <div className="live-stat-row" key={playerId}>
+      <div className="live-player"><div className="avatar">{player.initials}</div><div><div>{player.name}</div><small className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}</small><PlayerCardStatus type={card} /></div></div>
       <div className="live-stat"><span>Goals</span>{canHost ? <StatCounter label={`goals for ${player.name}`} value={stats.goals} onDecrement={() => changeStat(playerId, 'goals', -1)} onIncrement={() => changeStat(playerId, 'goals', 1)} /> : <strong>{stats.goals}</strong>}</div>
       <div className="live-stat"><span>Assists</span>{canHost ? <StatCounter label={`assists for ${player.name}`} value={stats.assists} onDecrement={() => changeStat(playerId, 'assists', -1)} onIncrement={() => changeStat(playerId, 'assists', 1)} /> : <strong>{stats.assists}</strong>}</div>
+      {canHost && (!card || card === 'yellow-card') && <div className="live-card-actions">
+        <button type="button" className="btn btn-secondary yellow" disabled={cardBusy}
+          aria-label={`Give ${card ? 'second yellow card' : 'yellow card'} to ${player.name}`} onClick={() => issueCard(playerId, 'yellow')}>
+          <CardMark type="yellow-card" />{card ? 'Second yellow' : 'Yellow card'}
+        </button>
+        <button type="button" className="btn btn-secondary red" disabled={cardBusy}
+          aria-label={`Give red card to ${player.name}`} onClick={() => issueCard(playerId, 'red')}>
+          <CardMark type="red-card" />Red card
+        </button>
+      </div>}
     </div>;
   };
   const changeStat = async (playerId, field, delta) => {
@@ -90,15 +115,27 @@ export function LiveMatchPage({ params, navigate }) {
     </div>
 
     <div className="live-tabs">{['stats', 'events'].map((item) => <button key={item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item === 'stats' ? 'Stats' : `Events${events.length ? ` (${events.length})` : ''}`}</button>)}</div>
-    <div className="page-content live-content">
+    <div className={`page-content live-content${canHost ? ' live-content-host' : ''}`}>
       {tab === 'stats' && <>
-        <div className="live-table-heading"><span>Player</span><span>Goals</span><span>Assists</span></div>
-        {fixture.teams.A.length === 0 && fixture.teams.B.length === 0 ? <p className="live-empty">Teams have not been assigned yet.</p> : <>{fixture.teams.A.map((id) => <StatRow key={id} playerId={id} team="A" />)}{fixture.teams.B.map((id) => <StatRow key={id} playerId={id} team="B" />)}</>}
+        <div className="live-table-heading"><span>Player</span><span>Goals</span><span>Assists</span>
+          {canHost && <span className="live-cards-heading">Cards</span>}
+        </div>
+        {fixture.teams.A.length === 0 && fixture.teams.B.length === 0 ? <p className="live-empty">Teams have not been assigned yet.</p>
+          : ['A', 'B'].flatMap(team => fixture.teams[team].map(id => renderPlayer(id, team)))}
+        {cardUpdate && <p className="attendance-status" role="status">{cardUpdate}</p>}
       </>}
       {tab === 'events' && <>
         {canHost && <form className="event-composer" onSubmit={saveCustomEvent}><MessageSquarePlus size={18} /><input aria-label="Match update" value={customEvent} onChange={(event) => setCustomEvent(event.target.value)} maxLength={240} placeholder="Add a match update…" /><button type="submit" disabled={isSavingEvent || !customEvent.trim()} aria-label="Add event"><Send size={16} /></button></form>}
         {eventError && <p className="live-event-error">{eventError}</p>}
-        {events.length === 0 ? <div className="live-empty"><Trophy size={25} /><p>No events yet. Goals and admin updates will appear here.</p></div> : <div className="event-list">{events.map((item) => <div className={`event-item ${item.type}`} key={item.id}><span className="event-time">{formatTime(item.elapsedSeconds)}</span><span><strong>{item.type === 'goal' ? 'GOAL' : 'MATCH UPDATE'}</strong><p>{item.message}</p></span></div>)}</div>}
+        {events.length === 0 ? <div className="live-empty"><Trophy size={25} /><p>Goals, cards, and match updates will appear here.</p></div> : <div className="event-list">
+          {events.map(item => <div className={`event-item ${item.type}`} key={item.id}>
+            <span className="event-time">{formatTime(item.elapsedSeconds)}</span>
+            <div><strong className="match-card-event-label">{cardLabels[item.type] && <CardMark type={item.type} />}
+              {cardLabels[item.type] || (item.type === 'goal' ? 'GOAL' : 'MATCH UPDATE')}</strong>
+              <p>{item.message}</p>
+            </div>
+          </div>)}
+        </div>}
       </>}
       {endError && <p className="form-error" role="alert">{endError}</p>}
       {canHost && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending}>{ending ? 'Finalizing…' : 'End Match'}</button>}

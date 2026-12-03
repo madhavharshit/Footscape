@@ -120,6 +120,9 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .home-header { justify-content: space-between; }
 .notification-box { position: relative; }
 .notification-panel { top: calc(100% + 8px); left: auto; right: 0; width: min(360px, calc(100vw - 32px)); background: var(--surface); box-shadow: var(--shadow-md); }
+.notification-footer { position: sticky; bottom: 0; display: grid; gap: 6px; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border-light); }
+.notification-footer .btn { min-height: 44px; font-size: 12px; }
+.notification-footer p { font-size: 12px; }
 .matchday-hero, .venue-detail-hero { display: flex; gap: 11px; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: clamp(190px, 30vw, 300px); padding: clamp(21px, 4vw, 45px); border: 0; border-radius: 19px; color: white; background: linear-gradient(95deg,#07190ef5 2%,#0a1b10c7 39%,#07180e42 88%), url('/brand/pitch.webp') center 52% / cover; }
 .hero-label { color: #d1f5a8; font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .matchday-hero h2, .venue-detail-hero h1 { font-size: clamp(29px, 4.8vw, 58px); line-height: 1.04; letter-spacing: -.065em; color: white; max-width: 22ch; }

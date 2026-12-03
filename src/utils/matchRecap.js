@@ -1,3 +1,18 @@
+export const cardLabels = {
+  'yellow-card': 'Yellow card',
+  'second-yellow': 'Second yellow · Red card',
+  'red-card': 'Red card',
+};
+
+export function playerCards(events = []) {
+  const players = new Map();
+  for (const { type, playerId } of events) {
+    if (!Object.hasOwn(cardLabels, type)) continue;
+    players.set(playerId, type === 'red-card' && players.get(playerId) === 'yellow-card' ? 'yellow-and-red' : type);
+  }
+  return players;
+}
+
 export function matchRecap(fixture, getPlayer) {
   const players = new Map();
   for (const team of ['A', 'B']) {

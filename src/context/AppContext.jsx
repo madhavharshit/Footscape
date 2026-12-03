@@ -8,6 +8,9 @@ const ACTIVE_COMMUNITY_KEY = 'footscape.activeCommunityId';
 const THEME_KEY = 'footscape.theme';
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:8000';
 
+const newestNotificationFirst = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
+  (a.id === b.id ? 0 : a.id > b.id ? -1 : 1);
+
 export const canHostFixture = (user, fixture) => Boolean(user && (user.isAdmin || user.id === fixture.createdBy));
 
 export function AppProvider({ children }) {
@@ -18,6 +21,8 @@ export function AppProvider({ children }) {
   const [players, setPlayers] = useState([]);
   const [fixtures, setFixtures] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const notificationCutoff = useRef(null);
+  const notificationLoad = useRef(null);
   const deletedCommunities = useRef(new Set());
   const [adminRevision, setAdminRevision] = useState(0);
   const [authLoading, setAuthLoading] = useState(Boolean(getAuthToken()));
@@ -39,27 +44,43 @@ export function AppProvider({ children }) {
     });
   }, []);
 
+  const visibleNotification = useCallback((item) => !deletedCommunities.current.has(item.communityId) &&
+    (!notificationCutoff.current || newestNotificationFirst(item, notificationCutoff.current) <= 0), []);
+
   const applyNotification = useCallback((notification) => {
-    if (deletedCommunities.current.has(notification.communityId)) return;
-    setNotifications((current) => current.some((item) => item.id === notification.id)
-      ? current.map((item) => item.id === notification.id ? notification : item)
-      : [notification, ...current]);
-  }, []);
+    if (!visibleNotification(notification)) return;
+    notificationLoad.current?.set(notification.id, notification);
+    setNotifications(current => {
+      const existing = current.find(item => item.id === notification.id);
+      return [{ ...notification, read: notification.read || Boolean(existing?.read) },
+        ...current.filter(item => item.id !== notification.id)].sort(newestNotificationFirst).slice(0, 40);
+    });
+  }, [visibleNotification]);
+
+  const applyNotificationClear = useCallback(({ keepFrom }) => {
+    if (!keepFrom || (notificationCutoff.current && newestNotificationFirst(keepFrom, notificationCutoff.current) > 0)) return;
+    notificationCutoff.current = keepFrom;
+    setNotifications(current => current.filter(visibleNotification));
+  }, [visibleNotification]);
 
   const loadNotifications = useCallback(async () => {
     const token = getAuthToken();
-    const { notifications: nextNotifications } = await apiRequest('/notifications');
-    if (!token || getAuthToken() !== token) return;
-    setNotifications(current => {
-      const stored = new Map(nextNotifications.filter(item => !deletedCommunities.current.has(item.communityId)).map(item => [item.id, item]));
-      for (const item of current) {
-        if (deletedCommunities.current.has(item.communityId)) continue;
-        const latest = stored.get(item.id);
-        if (!latest || item.read) stored.set(item.id, item);
-      }
-      return [...stored.values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 40);
-    });
-  }, []);
+    const arrivals = new Map();
+    notificationLoad.current = arrivals;
+    try {
+      const { notifications: nextNotifications } = await apiRequest('/notifications');
+      if (!token || getAuthToken() !== token || notificationLoad.current !== arrivals) return;
+      setNotifications(current => {
+        const readIds = new Set(current.filter(item => item.read).map(item => item.id));
+        const stored = new Map(nextNotifications.map(item => [item.id, item]));
+        for (const [id, item] of arrivals) stored.set(id, item);
+        return [...stored.values()].filter(visibleNotification).sort(newestNotificationFirst).slice(0, 40)
+          .map(item => readIds.has(item.id) ? { ...item, read: true } : item);
+      });
+    } finally {
+      if (notificationLoad.current === arrivals) notificationLoad.current = null;
+    }
+  }, [visibleNotification]);
 
   const loadCommunity = useCallback(async (communityId) => {
     const [communityData, fixtureData] = await Promise.all([apiRequest(`/communities/${communityId}`), apiRequest(`/fixtures/community/${communityId}`)]);
@@ -89,6 +110,8 @@ export function AppProvider({ children }) {
 
   const logout = useCallback(() => {
     clearAuthToken(); localStorage.removeItem(ACTIVE_COMMUNITY_KEY);
+    notificationCutoff.current = null;
+    notificationLoad.current = null;
     setAuthenticatedUser(null); setNeedsOnboarding(false); setCommunities([]); setCommunity(null); setPlayers([]); setFixtures([]); setNotifications([]);
   }, []);
 
@@ -156,9 +179,10 @@ export function AppProvider({ children }) {
     socket.on('community:members-updated', refreshMembers);
     socket.on('fixture:updated', applyFixture);
     socket.on('notification:new', applyNotification);
+    socket.on('notifications:cleared', applyNotificationClear);
     socket.on('admin:changed', () => setAdminRevision(value => value + 1));
     return () => socket.disconnect();
-  }, [applyFixture, applyNotification, authenticatedUser, community?.id, loadCommunities, loadNotifications, logout]);
+  }, [applyFixture, applyNotification, applyNotificationClear, authenticatedUser, community?.id, loadCommunities, loadNotifications, logout]);
 
   const setSignedInUser = useCallback(async ({ user, token, isNewUser }) => {
     setAuthToken(token);
@@ -258,6 +282,11 @@ export function AppProvider({ children }) {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/events`, { method: 'POST', body: JSON.stringify({ message }) });
     applyFixture(fixture);
   }, [applyFixture]);
+  const issueMatchCard = useCallback(async (fixtureId, playerId, card) => {
+    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/cards`, { method: 'POST', body: JSON.stringify({ playerId, card }) });
+    applyFixture(fixture);
+    return fixture.events.at(-1).message;
+  }, [applyFixture]);
   const endMatch = useCallback(async (fixtureId) => {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/end`, { method: 'PATCH' });
     applyFixture(fixture);
@@ -273,8 +302,13 @@ export function AppProvider({ children }) {
     await apiRequest('/notifications/read-all', { method: 'PATCH' });
     setNotifications((current) => current.map((notification) => ({ ...notification, read: true })));
   }, []);
+  const clearOlderNotifications = useCallback(async () => {
+    const token = getAuthToken();
+    const result = await apiRequest('/notifications/clear-older', { method: 'PATCH' });
+    if (token === getAuthToken()) applyNotificationClear(result);
+  }, [applyNotificationClear]);
   const loadPlayerProfile = useCallback(async (playerId) => apiRequest(`/users/${playerId}/profile`), []);
 
-  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

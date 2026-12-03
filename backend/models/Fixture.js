@@ -8,7 +8,7 @@ const statSchema = new mongoose.Schema({
 }, { _id: false });
 
 const eventSchema = new mongoose.Schema({
-  type: { type: String, enum: ["goal", "custom"], required: true },
+  type: { type: String, enum: ["goal", "custom", "yellow-card", "second-yellow", "red-card"], required: true },
   player: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   message: { type: String, required: true, trim: true, maxlength: 240 },
   elapsedSeconds: { type: Number, required: true, min: 0 },

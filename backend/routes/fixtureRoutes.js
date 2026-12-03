@@ -378,6 +378,39 @@ router.post("/:fixtureId/events", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.post("/:fixtureId/cards", async (req, res) => {
+  const { playerId, card } = req.body || {};
+  if (typeof playerId !== "string" || !["yellow", "red"].includes(card)) {
+    return res.status(400).json({ message: "Choose a player and a yellow or red card." });
+  }
+  const fixture = await Fixture.findById(req.params.fixtureId);
+  if (!fixture) return res.status(404).json({ message: "Fixture not found" });
+  const membership = await membershipFor(req.user._id, fixture.community);
+  if (!canHost(fixture, req.user, membership)) {
+    return res.status(403).json({ message: "Only the host or a community admin can issue cards." });
+  }
+  if (!ensureStarted(res, fixture)) return;
+  if (![...fixture.teams.A, ...fixture.teams.B].some(player => idOf(player) === playerId)) {
+    return res.status(400).json({ message: "Choose a player on one of the match teams." });
+  }
+
+  const cards = new Set(fixture.events.filter(event => idOf(event.player) === playerId).map(event => event.type));
+  if (cards.has("red-card") || cards.has("second-yellow")) {
+    return res.status(409).json({ message: "This player has already been sent off." });
+  }
+  const player = await User.findById(playerId).select("name");
+  const name = player?.name || "A player";
+  const elapsed = elapsedSeconds(fixture);
+  const [type, message] = card === "red" ? ["red-card", `${name} received a straight red card and was sent off.`]
+    : cards.has("yellow-card") ? ["second-yellow", `${name} received a second yellow card and was sent off.`]
+    : ["yellow-card", `${name} received a yellow card.`];
+  fixture.events.push({ type, message, player: playerId, elapsedSeconds: elapsed });
+  await fixture.save();
+  const result = serializeFixture(fixture);
+  emitFixture(req, result);
+  return res.status(201).json({ fixture: result });
+});
+
 router.patch("/:fixtureId/end", async (req, res, next) => {
   try {
     const fixture = await Fixture.findById(req.params.fixtureId);

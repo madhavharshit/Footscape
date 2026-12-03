@@ -110,14 +110,17 @@ test("legacy fixtures preserve existing confirmed players and default to unlimit
   assert.deepEqual(promoted, []);
 });
 
-test("hosts can schedule, resize, reschedule, start or call off private fixtures", async (t) => {
+test("hosts can reschedule, start, issue cards, finish or call off private fixtures", async (t) => {
   process.env.JWT_SECRET = "fixture-privacy-test-key";
   const organizer = new User({ name: "Organizer" });
   const player = new User({ name: "Player" });
   const supporter = new User({ name: "Supporter" });
   const community = new Community({ admin: organizer._id });
   const accounts = [organizer, player, supporter];
-  t.mock.method(User, "findById", async id => accounts.find(account => account.id === id));
+  t.mock.method(User, "findById", id => {
+    const account = accounts.find(item => item.id === id);
+    return Object.assign(Promise.resolve(account), { select: async () => account });
+  });
   t.mock.method(Community, "findOneAndUpdate", async () => community);
   t.mock.method(Fixture.db, "transaction", async callback => callback({ test: true }));
   t.mock.method(Membership, "findOne", ({ user }) => {
@@ -194,6 +197,7 @@ test("hosts can schedule, resize, reschedule, start or call off private fixtures
   assert.equal((await request("PATCH", path + "/cancel", {}, player)).status, 403);
   assert.equal((await request("PATCH", path, { venue: "Elsewhere" }, player)).status, 403);
   assert.equal((await request("PATCH", path + "/timer", { pause: false })).status, 409);
+  assert.equal((await request("POST", path + "/cards", { playerId: player.id, card: "yellow" })).status, 409);
   assert.equal((await request("PATCH", path + "/end", {})).status, 409);
 
   for (const [index, account] of accounts.entries()) {
@@ -225,8 +229,27 @@ test("hosts can schedule, resize, reschedule, start or call off private fixtures
   assert.equal((await request("PATCH", path + "/cancel", {})).status, 409);
   assert.equal((await request("PATCH", path, { venue: "Another pitch" })).status, 409);
   assert.equal((await request("PATCH", path + "/rsvp", { response: "out" }, player)).status, 409);
+  const issueCard = (who, card, actor) => request("POST", path + "/cards", { playerId: who.id, card }, actor);
+  assert.equal((await issueCard(organizer, "yellow", player)).status, 403);
+  assert.equal((await issueCard(new User(), "red")).status, 400);
+  const firstBooking = await issueCard(player, "yellow");
+  assert.equal(firstBooking.status, 201);
+  assert.equal((await firstBooking.json()).fixture.events.at(-1).type, "yellow-card");
+  const secondBooking = await issueCard(player, "yellow");
+  assert.equal(secondBooking.status, 201);
+  const dismissal = (await secondBooking.json()).fixture.events.at(-1);
+  assert.equal(dismissal.type, "second-yellow");
+  assert.equal(dismissal.playerId, player.id);
+  assert.match(dismissal.message, /sent off/);
+  assert.ok(dismissal.elapsedSeconds >= 0);
+  assert.equal((await issueCard(player, "red")).status, 409);
+  const directRed = await issueCard(organizer, "red");
+  assert.equal((await directRed.json()).fixture.events.at(-1).type, "red-card");
   assert.equal((await request("PATCH", path + "/timer", { pause: true })).status, 200);
-  assert.equal((await request("PATCH", path + "/end", {})).status, 200);
+  const finished = await request("PATCH", path + "/end", {});
+  assert.equal(finished.status, 200);
+  assert.deepEqual((await finished.json()).fixture.events.map(event => event.type), ["yellow-card", "second-yellow", "red-card"]);
+  assert.equal((await issueCard(supporter, "yellow")).status, 409);
 
   const scheduled = (await (await request("POST", createPath, data)).json()).fixture;
   const cancelled = await request("PATCH", `/${scheduled.id}/cancel`, {});
