@@ -8,8 +8,10 @@ const statSchema = new mongoose.Schema({
 }, { _id: false });
 
 const eventSchema = new mongoose.Schema({
-  type: { type: String, enum: ["goal", "custom", "yellow-card", "second-yellow", "red-card"], required: true },
+  type: { type: String, enum: ["goal", "custom", "yellow-card", "second-yellow", "red-card", "goal-disallowed", "card-revoked"], required: true },
   player: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  overturned: { type: Boolean, default: false },
+  reverses: { type: mongoose.Schema.Types.ObjectId },
   message: { type: String, required: true, trim: true, maxlength: 240 },
   elapsedSeconds: { type: Number, required: true, min: 0 },
 }, { timestamps: true });

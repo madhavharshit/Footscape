@@ -3,14 +3,24 @@ export const cardLabels = {
   'second-yellow': 'Second yellow · Red card',
   'red-card': 'Red card',
 };
+export const refereeLabels = {
+  'goal-disallowed': 'Disallowed goal',
+  'card-revoked': 'Card revoked',
+};
 
 export function playerCards(events = []) {
   const players = new Map();
-  for (const { type, playerId } of events) {
-    if (!Object.hasOwn(cardLabels, type)) continue;
-    players.set(playerId, type === 'red-card' && players.get(playerId) === 'yellow-card' ? 'yellow-and-red' : type);
+  for (const { type, playerId, overturned } of events) {
+    if (overturned || !Object.hasOwn(cardLabels, type)) continue;
+    const cards = players.get(playerId) ?? { yellows: 0, red: false };
+    if (type === 'red-card') cards.red = true;
+    else cards.yellows += 1;
+    players.set(playerId, cards);
   }
-  return players;
+  return new Map([...players].map(([id, cards]) => {
+    const type = cards.red ? cards.yellows ? 'yellow-and-red' : 'red-card' : cards.yellows >= 2 ? 'second-yellow' : 'yellow-card';
+    return [id, type];
+  }));
 }
 
 export function matchRecap(fixture, getPlayer) {

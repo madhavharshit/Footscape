@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy } from 'lucide-react';
+import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy, Undo2 } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { canHostFixture, useApp } from '../context/AppContext';
 import { StatCounter } from '../components/shared';
 import { CardMark, PlayerCardStatus } from '../components/MatchCard';
-import { cardLabels, playerCards } from '../utils/matchRecap';
+import { cardLabels, playerCards, refereeLabels } from '../utils/matchRecap';
 
 const formatTime = (seconds = 0) => [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60].map((value) => String(value).padStart(2, '0')).join(':');
 
@@ -21,7 +21,7 @@ function LiveTimer({ fixture, getElapsed, isPaused }) {
 }
 
 export function LiveMatchPage({ params, navigate }) {
-  const { getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, endMatch } = useApp();
+  const { getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [tab, setTab] = useState('stats');
   const [customEvent, setCustomEvent] = useState('');
@@ -30,8 +30,8 @@ export function LiveMatchPage({ params, navigate }) {
   const [eventError, setEventError] = useState('');
   const [ending, setEnding] = useState(false);
   const [endError, setEndError] = useState('');
-  const [cardBusy, setCardBusy] = useState(false);
-  const [cardUpdate, setCardUpdate] = useState('');
+  const [decisionBusy, setDecisionBusy] = useState(false);
+  const [matchUpdate, setMatchUpdate] = useState('');
 
   if (!fixture) return null;
   const matchStatus = getStatus(fixture);
@@ -70,41 +70,38 @@ export function LiveMatchPage({ params, navigate }) {
     finally { setEnding(false); }
   };
 
-  const issueCard = async (playerId, card) => {
+  const saveDecision = async (action) => {
     setEndError('');
-    setCardUpdate('');
-    setCardBusy(true);
-    try {
-      setCardUpdate(await issueMatchCard(fixture.id, playerId, card));
-    } catch (failure) { setEndError(failure.message); }
-    finally { setCardBusy(false); }
+    setMatchUpdate('');
+    setDecisionBusy(true);
+    try { setMatchUpdate((await action()) || ''); }
+    catch (failure) { setEndError(failure.message); }
+    finally { setDecisionBusy(false); }
   };
   const renderPlayer = (playerId, team) => {
     const player = getPlayer(playerId);
     if (!player) return null;
     const stats = fixture.stats[playerId] || { goals: 0, assists: 0 };
     const card = cards.get(playerId);
+    const yellowLabel = `Give ${card ? 'second yellow card' : 'yellow card'} to ${player.name}`;
+    const redLabel = `Give red card to ${player.name}`;
     return <div className="live-stat-row" key={playerId}>
       <div className="live-player"><div className="avatar">{player.initials}</div><div><div>{player.name}</div><small className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}</small><PlayerCardStatus type={card} /></div></div>
-      <div className="live-stat"><span>Goals</span>{canHost ? <StatCounter label={`goals for ${player.name}`} value={stats.goals} onDecrement={() => changeStat(playerId, 'goals', -1)} onIncrement={() => changeStat(playerId, 'goals', 1)} /> : <strong>{stats.goals}</strong>}</div>
-      <div className="live-stat"><span>Assists</span>{canHost ? <StatCounter label={`assists for ${player.name}`} value={stats.assists} onDecrement={() => changeStat(playerId, 'assists', -1)} onIncrement={() => changeStat(playerId, 'assists', 1)} /> : <strong>{stats.assists}</strong>}</div>
+      <div className="live-stat"><span>Goals</span>{canHost ? <StatCounter label={`goals for ${player.name}`} value={stats.goals} disabled={decisionBusy} onDecrement={() => changeStat(playerId, 'goals', -1)} onIncrement={() => changeStat(playerId, 'goals', 1)} /> : <strong>{stats.goals}</strong>}</div>
+      <div className="live-stat"><span>Assists</span>{canHost ? <StatCounter label={`assists for ${player.name}`} value={stats.assists} disabled={decisionBusy} onDecrement={() => changeStat(playerId, 'assists', -1)} onIncrement={() => changeStat(playerId, 'assists', 1)} /> : <strong>{stats.assists}</strong>}</div>
       {canHost && (!card || card === 'yellow-card') && <div className="live-card-actions">
-        <button type="button" className="btn btn-secondary yellow" disabled={cardBusy}
-          aria-label={`Give ${card ? 'second yellow card' : 'yellow card'} to ${player.name}`} onClick={() => issueCard(playerId, 'yellow')}>
-          <CardMark type="yellow-card" />{card ? 'Second yellow' : 'Yellow card'}
+        <button type="button" className="btn btn-secondary yellow" disabled={decisionBusy}
+          aria-label={yellowLabel} title={yellowLabel} onClick={() => saveDecision(() => issueMatchCard(fixture.id, playerId, 'yellow'))}>
+          <CardMark type="yellow-card" />
         </button>
-        <button type="button" className="btn btn-secondary red" disabled={cardBusy}
-          aria-label={`Give red card to ${player.name}`} onClick={() => issueCard(playerId, 'red')}>
-          <CardMark type="red-card" />Red card
+        <button type="button" className="btn btn-secondary red" disabled={decisionBusy}
+          aria-label={redLabel} title={redLabel} onClick={() => saveDecision(() => issueMatchCard(fixture.id, playerId, 'red'))}>
+          <CardMark type="red-card" />
         </button>
       </div>}
     </div>;
   };
-  const changeStat = async (playerId, field, delta) => {
-    setEndError('');
-    try { await updateStat(fixture.id, playerId, field, delta); }
-    catch (failure) { setEndError(failure.message); }
-  };
+  const changeStat = (playerId, field, delta) => saveDecision(() => updateStat(fixture.id, playerId, field, delta));
 
   return <>
     <div className="live-header">
@@ -122,23 +119,36 @@ export function LiveMatchPage({ params, navigate }) {
         </div>
         {fixture.teams.A.length === 0 && fixture.teams.B.length === 0 ? <p className="live-empty">Teams have not been assigned yet.</p>
           : ['A', 'B'].flatMap(team => fixture.teams[team].map(id => renderPlayer(id, team)))}
-        {cardUpdate && <p className="attendance-status" role="status">{cardUpdate}</p>}
       </>}
       {tab === 'events' && <>
         {canHost && <form className="event-composer" onSubmit={saveCustomEvent}><MessageSquarePlus size={18} /><input aria-label="Match update" value={customEvent} onChange={(event) => setCustomEvent(event.target.value)} maxLength={240} placeholder="Add a match update…" /><button type="submit" disabled={isSavingEvent || !customEvent.trim()} aria-label="Add event"><Send size={16} /></button></form>}
         {eventError && <p className="live-event-error">{eventError}</p>}
         {events.length === 0 ? <div className="live-empty"><Trophy size={25} /><p>Goals, cards, and match updates will appear here.</p></div> : <div className="event-list">
-          {events.map(item => <div className={`event-item ${item.type}`} key={item.id}>
-            <span className="event-time">{formatTime(item.elapsedSeconds)}</span>
-            <div><strong className="match-card-event-label">{cardLabels[item.type] && <CardMark type={item.type} />}
-              {cardLabels[item.type] || (item.type === 'goal' ? 'GOAL' : 'MATCH UPDATE')}</strong>
-              <p>{item.message}</p>
-            </div>
-          </div>)}
+          {events.map(item => {
+            const card = cardLabels[item.type];
+            const decision = refereeLabels[item.type];
+            const goal = item.type === 'goal';
+            const label = card || decision || (goal ? 'Goal' : 'Match update');
+            return <div className={`event-item ${item.type}${item.overturned ? ' event-overturned' : ''}`} key={item.id}>
+              <span className="event-time">{formatTime(item.elapsedSeconds)}</span>
+              <div><strong className="match-card-event-label">
+                {card && <CardMark type={item.type} />}{decision && <Undo2 size={15} aria-hidden="true" />}
+                {label}{item.overturned && (goal ? ' · Overturned' : ' · Revoked')}
+              </strong>
+                <p>{item.message}</p>
+                {canHost && item.playerId && !item.overturned && (goal || card) && <button type="button"
+                  className="btn btn-secondary event-overturn-button" disabled={decisionBusy}
+                  onClick={() => saveDecision(() => overturnMatchEvent(fixture.id, item.id))}>
+                  <Undo2 size={15} aria-hidden="true" />{goal ? 'Disallow goal' : 'Revoke card'}
+                </button>}
+              </div>
+            </div>;
+          })}
         </div>}
       </>}
+      {matchUpdate && <p className="attendance-status" role="status">{matchUpdate}</p>}
       {endError && <p className="form-error" role="alert">{endError}</p>}
-      {canHost && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending}>{ending ? 'Finalizing…' : 'End Match'}</button>}
+      {canHost && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending || decisionBusy}>{ending ? 'Finalizing…' : 'End Match'}</button>}
     </div>
   </>;
 }

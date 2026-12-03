@@ -123,6 +123,38 @@ function goalMessage(playerName, time) {
   return options[Math.floor(Math.random() * options.length)];
 }
 
+const cardNames = {
+  "yellow-card": "yellow card",
+  "second-yellow": "second yellow card",
+  "red-card": "straight red card",
+};
+
+function discipline(fixture, playerId) {
+  const cards = fixture.events.filter(event => !event.overturned && idOf(event.player) === playerId && Object.hasOwn(cardNames, event.type));
+  const yellows = cards.filter(event => event.type !== "red-card").length;
+  return { yellows, sentOff: yellows >= 2 || cards.some(event => event.type === "red-card") };
+}
+
+async function recordOverturn(fixture, playerId, event) {
+  const player = await User.findById(playerId).select("name");
+  const name = player?.name || "the player";
+  const cardName = cardNames[event?.type];
+  const wasSentOff = cardName && discipline(fixture, playerId).sentOff;
+  if (event) event.overturned = true;
+
+  let message = `The referee disallows the goal by ${name}. The score has been corrected.`;
+  if (cardName) {
+    const dismissalLifted = wasSentOff && !discipline(fixture, playerId).sentOff;
+    message = `After review, the referee withdraws the ${cardName} shown to ${name}.`;
+    if (dismissalLifted) message += " The dismissal is lifted.";
+  }
+  fixture.events.push({
+    type: cardName ? "card-revoked" : "goal-disallowed", player: playerId, message,
+    elapsedSeconds: elapsedSeconds(fixture), reverses: event?._id,
+  });
+  return message;
+}
+
 function ensureEditable(res, fixture) {
   if (fixture.status !== "scheduled") {
     res.status(409).json({ message: "This match is closed." });
@@ -314,8 +346,10 @@ router.patch("/:fixtureId/stats", async (req, res, next) => {
     if (![...fixture.teams.A, ...fixture.teams.B].some((id) => id.toString() === playerId)) return res.status(400).json({ message: "Player must be assigned to a team first" });
     if (!fixture.events) fixture.events = [];
     let stat = fixture.stats.find((item) => item.player.toString() === playerId);
+    if (delta === -1 && !stat?.[field]) return res.json({ fixture: serializeFixture(fixture) });
     if (!stat) { stat = { player: playerId, goals: 0, assists: 0 }; fixture.stats.push(stat); stat = fixture.stats.at(-1); }
     stat[field] = Math.max(0, stat[field] + delta);
+    let update;
     if (field === "goals" && delta === 1) {
       const player = await User.findById(playerId).select("name");
       const seconds = elapsedSeconds(fixture);
@@ -323,13 +357,13 @@ router.patch("/:fixtureId/stats", async (req, res, next) => {
       fixture.events.push({ type: "goal", player: playerId, elapsedSeconds: seconds, message: goalMessage(player?.name || "A player", time) });
     }
     if (field === "goals" && delta === -1) {
-      const lastGoal = [...fixture.events].reverse().find((event) => event.type === "goal" && event.player?.toString() === playerId);
-      if (lastGoal) fixture.events.pull(lastGoal._id);
+      const lastGoal = fixture.events.findLast(event => event.type === "goal" && !event.overturned && idOf(event.player) === playerId);
+      update = await recordOverturn(fixture, playerId, lastGoal);
     }
     await fixture.save();
-    const result = serializeFixture(await populateFixture(Fixture.findById(fixture._id)));
+    const result = serializeFixture(fixture);
     emitFixture(req, result);
-    return res.json({ fixture: result });
+    return res.json({ fixture: result, update });
   } catch (error) { return next(error); }
 });
 
@@ -378,6 +412,32 @@ router.post("/:fixtureId/events", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.post("/:fixtureId/events/:eventId/overturn", async (req, res) => {
+  const fixture = await Fixture.findById(req.params.fixtureId);
+  if (!fixture) return res.status(404).json({ message: "Fixture not found" });
+  if (!canHost(fixture, req.user, await membershipFor(req.user._id, fixture.community))) {
+    return res.status(403).json({ message: "Only the host or a community admin can overturn a decision." });
+  }
+  if (!ensureStarted(res, fixture)) return;
+
+  const event = fixture.events.find(item => idOf(item) === req.params.eventId);
+  if (!event?.player || (event.type !== "goal" && !Object.hasOwn(cardNames, event.type))) {
+    return res.status(404).json({ message: "Goal or card not found." });
+  }
+  if (event.overturned) return res.json({ fixture: serializeFixture(fixture) });
+
+  const playerId = idOf(event.player);
+  if (event.type === "goal") {
+    const stat = fixture.stats.find(item => idOf(item.player) === playerId);
+    if (stat?.goals > 0) stat.goals -= 1;
+  }
+  const update = await recordOverturn(fixture, playerId, event);
+  await fixture.save();
+  const result = serializeFixture(fixture);
+  emitFixture(req, result);
+  return res.json({ fixture: result, update });
+});
+
 router.post("/:fixtureId/cards", async (req, res) => {
   const { playerId, card } = req.body || {};
   if (typeof playerId !== "string" || !["yellow", "red"].includes(card)) {
@@ -394,15 +454,15 @@ router.post("/:fixtureId/cards", async (req, res) => {
     return res.status(400).json({ message: "Choose a player on one of the match teams." });
   }
 
-  const cards = new Set(fixture.events.filter(event => idOf(event.player) === playerId).map(event => event.type));
-  if (cards.has("red-card") || cards.has("second-yellow")) {
+  const cards = discipline(fixture, playerId);
+  if (cards.sentOff) {
     return res.status(409).json({ message: "This player has already been sent off." });
   }
   const player = await User.findById(playerId).select("name");
   const name = player?.name || "A player";
   const elapsed = elapsedSeconds(fixture);
   const [type, message] = card === "red" ? ["red-card", `${name} received a straight red card and was sent off.`]
-    : cards.has("yellow-card") ? ["second-yellow", `${name} received a second yellow card and was sent off.`]
+    : cards.yellows ? ["second-yellow", `${name} received a second yellow card and was sent off.`]
     : ["yellow-card", `${name} received a yellow card.`];
   fixture.events.push({ type, message, player: playerId, elapsedSeconds: elapsed });
   await fixture.save();

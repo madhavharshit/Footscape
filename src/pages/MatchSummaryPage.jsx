@@ -1,10 +1,10 @@
-import { ArrowLeft, CalendarDays, Goal, MapPin, MessageSquare, Trophy } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Goal, MapPin, MessageSquare, Trophy, Undo2 } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { Avatar } from '../components/shared';
 import { ShareButton } from '../components/ShareButton';
 import { CardMark, PlayerCardStatus } from '../components/MatchCard';
 import { useApp } from '../context/AppContext';
-import { cardLabels, matchClock, matchRecap, playerCards } from '../utils/matchRecap';
+import { cardLabels, matchClock, matchRecap, playerCards, refereeLabels } from '../utils/matchRecap';
 import './MatchSummaryPage.css';
 
 export function MatchSummaryPage({ params }) {
@@ -54,7 +54,7 @@ export function MatchSummaryPage({ params }) {
             <ul>{awards.map(player => <li key={player.id}>
               <strong>{player.name}</strong><span>{player.goals} {player.goals === 1 ? 'goal' : 'goals'} · {player.assists} {player.assists === 1 ? 'assist' : 'assists'}</span>
             </li>)}</ul>
-            <p>{awards.length > 1 ? 'Shared award · ' : ''}Based on recorded goals and assists.</p>
+            <p>{awards.length > 1 ? 'Shared award · ' : ''}Highest combined goals and assists.</p>
           </> : <p>No award from the recorded stats.</p>}
         </div>
       </section>}
@@ -65,13 +65,15 @@ export function MatchSummaryPage({ params }) {
           {events.length ? <ol className="recap-timeline">
             {events.map((event, index) => {
               const isGoal = event.type === 'goal';
-              const Icon = isGoal ? Goal : MessageSquare;
               const card = cardLabels[event.type];
+              const decision = refereeLabels[event.type];
+              const Icon = decision ? Undo2 : isGoal ? Goal : MessageSquare;
               const iconClass = card ? event.type === 'yellow-card' ? 'recap-booking-icon' : 'recap-dismissal-icon' : '';
-              return <li key={event.id || index} className={isGoal ? 'recap-goal' : undefined}>
+              const label = card || decision || (isGoal ? [event.team && `Team ${event.team}`, 'Goal'].filter(Boolean).join(' · ') : 'Match update');
+              return <li key={event.id || index} className={event.overturned ? 'event-overturned' : isGoal ? 'recap-goal' : undefined}>
                 <span className="recap-clock" aria-label={`Elapsed time ${matchClock(event.elapsedSeconds)}`}>{matchClock(event.elapsedSeconds)}</span>
                 <span className={`recap-event-icon ${iconClass}`}>{card ? <CardMark type={event.type} /> : <Icon size={16} aria-hidden="true" />}</span>
-                <div><strong>{card || (isGoal ? [event.team && `Team ${event.team}`, 'Goal'].filter(Boolean).join(' · ') : 'Match update')}</strong>
+                <div><strong>{label}{event.overturned && (isGoal ? ' · Overturned' : ' · Revoked')}</strong>
                   <p>{isGoal && event.scorer ? event.scorer : event.message}</p></div>
               </li>;
             })}

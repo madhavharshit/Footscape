@@ -272,7 +272,9 @@ export function AppProvider({ children }) {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/teams`, { method: 'PATCH', body: JSON.stringify({ playerId, team }) }); applyFixture(fixture);
   }, [applyFixture]);
   const updateStat = useCallback(async (fixtureId, playerId, field, delta) => {
-    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/stats`, { method: 'PATCH', body: JSON.stringify({ playerId, field, delta }) }); applyFixture(fixture);
+    const { fixture, update } = await apiRequest(`/fixtures/${fixtureId}/stats`, { method: 'PATCH', body: JSON.stringify({ playerId, field, delta }) });
+    applyFixture(fixture);
+    return update;
   }, [applyFixture]);
   const setTimerPaused = useCallback(async (fixtureId, pause) => {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/timer`, { method: 'PATCH', body: JSON.stringify({ pause }) });
@@ -286,6 +288,11 @@ export function AppProvider({ children }) {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/cards`, { method: 'POST', body: JSON.stringify({ playerId, card }) });
     applyFixture(fixture);
     return fixture.events.at(-1).message;
+  }, [applyFixture]);
+  const overturnMatchEvent = useCallback(async (fixtureId, eventId) => {
+    const { fixture, update } = await apiRequest(`/fixtures/${fixtureId}/events/${eventId}/overturn`, { method: 'POST' });
+    applyFixture(fixture);
+    return update;
   }, [applyFixture]);
   const endMatch = useCallback(async (fixtureId) => {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/end`, { method: 'PATCH' });
@@ -311,6 +318,6 @@ export function AppProvider({ children }) {
     publicProfile ? `/leaderboards/players/${playerId}` : `/users/${playerId}/profile`, { signal },
   ), []);
 
-  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

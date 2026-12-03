@@ -53,13 +53,14 @@
   gap: 7px;
   padding-bottom: 3px;
 }
-.live-card-actions .btn { min-height: 44px; padding: 7px 10px; font-size: 12px; gap: 7px; }
+.live-card-actions .btn { width: 44px; min-height: 44px; padding: 0; }
+.live-card-actions .match-card-mark { width: 15px; height: 20px; }
 .live-card-actions .yellow { background: var(--booking-bg); color: var(--booking-ink); }
 .live-card-actions .red { background: var(--team-b-bg); color: var(--red); }
 .live-cards-heading { display: none; }
 @media (min-width: 960px) {
   .live-content-host :is(.live-table-heading, .live-stat-row) {
-    grid-template-columns: minmax(0, 1fr) 90px 90px 220px;
+    grid-template-columns: minmax(0, 1fr) 90px 90px 104px;
   }
   .live-cards-heading { display: block; }
   .live-card-actions { grid-column: auto; padding-bottom: 0; }
@@ -72,3 +73,6 @@
 .event-item.red-card strong, .event-item.second-yellow strong { color: var(--red); }
 .recap-timeline .recap-booking-icon { background: var(--booking-bg); }
 .recap-timeline .recap-dismissal-icon { background: var(--team-b-bg); }
+.event-item.goal-disallowed, .event-item.card-revoked { border-inline-start: 3px solid var(--text-muted); }
+.event-item.goal-disallowed strong, .event-item.card-revoked strong, .event-overturned strong { color: var(--text-secondary); }
+.event-overturn-button { width: auto; min-height: 44px; margin-top: 8px; padding: 6px 10px; font-size: 12px; }

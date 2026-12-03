@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchRecap, matchClock } from '../src/utils/matchRecap.js';
+import { matchRecap, matchClock, playerCards } from '../src/utils/matchRecap.js';
 
 const getPlayer = id => ({ a: { name: 'Asha', initials: 'A' }, b: { name: 'Bela', initials: 'B' } })[id];
 
@@ -32,4 +32,26 @@ test('recap does not award a player before completion or when no contributions w
   assert.equal(matchClock(65), '1:05');
   assert.equal(matchClock(4050), '67:30');
   assert.equal(matchClock(undefined), '—');
+});
+
+test('the highest combined goals and assists wins even when another player scores more goals', () => {
+  const fixture = {
+    status: 'completed', teams: { A: ['a'], B: ['b'] },
+    stats: { a: { goals: 3, assists: 0 }, b: { goals: 1, assists: 3 } },
+  };
+  assert.deepEqual(matchRecap(fixture, getPlayer).awards.map(player => player.id), ['b']);
+  fixture.stats.b.assists -= 1;
+  assert.deepEqual(matchRecap(fixture, getPlayer).awards.map(player => player.id), ['a', 'b']);
+});
+
+test('a revoked booking or red card changes the current discipline without removing its timeline event', () => {
+  const booking = { type: 'yellow-card', playerId: 'a', id: 'first' };
+  const second = { type: 'second-yellow', playerId: 'a', id: 'second' };
+  assert.equal(playerCards([booking, second]).get('a'), 'second-yellow');
+  assert.equal(playerCards([{ ...booking, overturned: true }, second, { type: 'card-revoked', playerId: 'a' }]).get('a'), 'yellow-card');
+  assert.equal(playerCards([booking, { ...second, overturned: true }]).get('a'), 'yellow-card');
+  const straightRed = { type: 'red-card', playerId: 'a' };
+  assert.equal(playerCards([booking, straightRed]).get('a'), 'yellow-and-red');
+  assert.equal(playerCards([booking, { ...straightRed, overturned: true }]).get('a'), 'yellow-card');
+  assert.equal(playerCards([{ ...straightRed, overturned: true }]).has('a'), false);
 });

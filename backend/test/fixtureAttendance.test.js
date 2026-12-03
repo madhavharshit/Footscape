@@ -163,7 +163,8 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   });
 
   const app = express();
-  app.set("io", { to: () => ({ emit: () => {} }) });
+  const broadcasts = [];
+  app.set("io", { to: room => ({ emit: (name, data) => broadcasts.push({ room, name, data }) }) });
   app.use(express.json(), fixtures);
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
@@ -230,11 +231,34 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.equal((await request("PATCH", path, { venue: "Another pitch" })).status, 409);
   assert.equal((await request("PATCH", path + "/rsvp", { response: "out" }, player)).status, 409);
   const issueCard = (who, card, actor) => request("POST", path + "/cards", { playerId: who.id, card }, actor);
+  const updateGoal = delta => request("PATCH", path + "/stats", { playerId: player.id, field: "goals", delta });
+  const overturn = (event, actor) => request("POST", path + "/events/" + event.id + "/overturn", {}, actor);
+  const goal = (await (await updateGoal(1)).json()).fixture.events.at(-1);
+  const corrected = await (await updateGoal(-1)).json();
+  assert.equal(corrected.fixture.stats[player.id].goals, 0);
+  assert.equal(corrected.fixture.events[0].overturned, true);
+  assert.equal(corrected.fixture.events.at(-1).type, "goal-disallowed");
+  assert.equal(corrected.fixture.events.at(-1).reverses, goal.id);
+  assert.match(corrected.update, /referee disallows the goal by Player/);
+  assert.equal((await (await updateGoal(-1)).json()).fixture.events.length, 2);
+  const olderGoal = (await (await updateGoal(1)).json()).fixture.events.at(-1);
+  const newerGoal = (await (await updateGoal(1)).json()).fixture.events.at(-1);
+  assert.equal((await overturn(olderGoal, player)).status, 403);
+  const selectedCorrection = await (await overturn(olderGoal)).json();
+  assert.equal(selectedCorrection.fixture.stats[player.id].goals, 1);
+  assert.equal(selectedCorrection.fixture.events.find(event => event.id === newerGoal.id).overturned, false);
+  const repeated = await (await overturn(olderGoal)).json();
+  assert.equal(repeated.fixture.events.length, selectedCorrection.fixture.events.length);
+  assert.equal(repeated.fixture.stats[player.id].goals, 1);
+  assert.ok(broadcasts.some(item => item.room === `community:${community.id}` &&
+    item.name === "fixture:updated" && item.data.events.at(-1)?.reverses === olderGoal.id));
+
   assert.equal((await issueCard(organizer, "yellow", player)).status, 403);
   assert.equal((await issueCard(new User(), "red")).status, 400);
   const firstBooking = await issueCard(player, "yellow");
   assert.equal(firstBooking.status, 201);
-  assert.equal((await firstBooking.json()).fixture.events.at(-1).type, "yellow-card");
+  const booking = (await firstBooking.json()).fixture.events.at(-1);
+  assert.equal(booking.type, "yellow-card");
   const secondBooking = await issueCard(player, "yellow");
   assert.equal(secondBooking.status, 201);
   const dismissal = (await secondBooking.json()).fixture.events.at(-1);
@@ -243,12 +267,27 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.match(dismissal.message, /sent off/);
   assert.ok(dismissal.elapsedSeconds >= 0);
   assert.equal((await issueCard(player, "red")).status, 409);
+  const revokedFirstBooking = await (await overturn(booking)).json();
+  assert.equal(revokedFirstBooking.fixture.events.at(-1).type, "card-revoked");
+  assert.equal(revokedFirstBooking.fixture.events.at(-1).reverses, booking.id);
+  assert.match(revokedFirstBooking.update, /dismissal is lifted/);
+  const newDismissal = (await (await issueCard(player, "yellow")).json()).fixture.events.at(-1);
+  assert.equal(newDismissal.type, "second-yellow");
+  const revokedDismissal = await (await overturn(newDismissal)).json();
+  assert.match(revokedDismissal.update, /withdraws the second yellow card/);
+  assert.match(revokedDismissal.update, /dismissal is lifted/);
   const directRed = await issueCard(organizer, "red");
-  assert.equal((await directRed.json()).fixture.events.at(-1).type, "red-card");
+  const straightRed = (await directRed.json()).fixture.events.at(-1);
+  assert.equal(straightRed.type, "red-card");
+  assert.match((await (await overturn(straightRed)).json()).update, /withdraws the straight red card/);
   assert.equal((await request("PATCH", path + "/timer", { pause: true })).status, 200);
   const finished = await request("PATCH", path + "/end", {});
   assert.equal(finished.status, 200);
-  assert.deepEqual((await finished.json()).fixture.events.map(event => event.type), ["yellow-card", "second-yellow", "red-card"]);
+  const final = (await finished.json()).fixture;
+  assert.equal(final.result.scoreA + final.result.scoreB, 1);
+  assert.equal(final.events.filter(event => event.type === "goal-disallowed").length, 2);
+  assert.equal(final.events.filter(event => event.type === "card-revoked").length, 3);
+  assert.equal((await overturn(newerGoal)).status, 409);
   assert.equal((await issueCard(supporter, "yellow")).status, 409);
 
   const scheduled = (await (await request("POST", createPath, data)).json()).fixture;

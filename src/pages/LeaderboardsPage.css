@@ -35,7 +35,6 @@ a.season-player:hover, .season-result:hover { color: var(--green); }
 .season-result small { display: block; color: var(--text-muted); margin-top: 2px; }
 .season-result svg { flex: none; color: var(--text-muted); }
 .season-empty { margin-top: 13px; color: var(--text-secondary); }
-.community-content > .community-season-link { width: fit-content; max-width: 100%; justify-content: flex-start; }
 @media (min-width: 740px) { .season-columns { grid-template-columns: 1fr 1fr; } }
 
 .leaderboard-switch { width: 100%; }

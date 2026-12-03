@@ -45,6 +45,7 @@ const serializeFixture = (fixture) => ({
   stats: Object.fromEntries(fixture.stats.map((stat) => [idOf(stat.player), { goals: stat.goals, assists: stat.assists }])),
   events: (fixture.events || []).map((event) => ({
     id: event._id.toString(), type: event.type, playerId: idOf(event.player), message: event.message, elapsedSeconds: event.elapsedSeconds, createdAt: event.createdAt,
+    overturned: Boolean(event.overturned), reverses: idOf(event.reverses),
   })),
 });
 
