@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, ChevronRight, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
@@ -57,7 +58,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
 
   const back = <Link className="back-btn" aria-label="Go back" to={backPath}><ArrowLeft size={18} /> Back</Link>;
   if (error && !localProfile) return <><div className="page-header">{back}<h2>Profile</h2><span style={{ width: 48 }} /></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
-  if ((!profile || profile.player.id !== playerId) && !localProfile) return <div className="page-content" style={{ paddingTop: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>Loading profile…</div>;
+  if ((!profile || profile.player.id !== playerId) && !localProfile) return <div className="page-content"><LoadingState label="Loading profile…" /></div>;
 
   const { player, stats, fixtures } = profile?.player.id === playerId ? profile : localProfile;
   return (

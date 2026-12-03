@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, Building2, Check, ChevronRight, Pencil, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AdminConfirmation } from '../components/AdminConfirmation';
@@ -109,7 +110,7 @@ function AdminWorkspace({ currentUser }) {
       <label className="admin-search"><Search size={17} /><input aria-label="Search workspace" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tab === 'communities' ? 'Search communities' : 'Search people'} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       {(recentAction || state?.communityDeleted) && <p className="admin-success" role="status">{recentAction || state.communityDeleted}</p>}
-      {loading ? <div className="admin-loading">Loading workspace…</div> : tab === 'communities' ? <section className="admin-list" aria-label="All communities">
+      {loading ? <LoadingState label="Loading workspace…" /> : tab === 'communities' ? <section className="admin-list" aria-label="All communities">
         {visibleCommunities.length === 0 ? <div className="card admin-empty">No communities found.</div> : visibleCommunities.map((item) => <article className="card admin-row admin-community-row" key={item.id}>
           <div className="admin-row-icon"><Building2 size={19} /></div>
           <div className="admin-row-main">

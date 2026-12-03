@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, Search, ShieldCheck, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AdminConfirmation } from '../components/AdminConfirmation';
@@ -117,7 +118,7 @@ export function AdminCommunity({ communityId }) {
             <Trash2 size={16} /> Delete community
           </button>
         </section>}
-      </> : !error ? <p className="admin-loading" role="status">Loading members…</p> : <button className="btn btn-secondary"
+      </> : !error ? <LoadingState label="Loading members…" /> : <button className="btn btn-secondary"
         onClick={() => { setError(''); setReload(value => value + 1); }}>Try again</button>}
     </main>
     {selected && <AdminConfirmation

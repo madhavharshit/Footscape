@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
@@ -86,7 +87,7 @@ export function VenueMatchPage({ navigate, params }) {
     finally { setBusy(false); }
   };
 
-  if (loading) return <div className="page-content"><div className="venue-empty">Loading match…</div></div>;
+  if (loading) return <div className="page-content"><LoadingState label="Loading match…" /></div>;
   if (!match) return <><div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('venues')}><ArrowLeft size={18} /> Venues</button></div><main className="page-content"><div className="venue-empty"><strong>Match unavailable</strong><span>{message || 'This public match could not be found.'}</span></div></main></>;
 
   const sideA = match.bookings.filter((booking) => booking.side === 'A');

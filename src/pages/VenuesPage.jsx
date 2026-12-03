@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, CalendarDays, Clock3, MapPin, Plus, Search, Users } from 'lucide-react';
 import { Dropdown } from '../components/Dropdown';
+import { LoadingState } from '../components/LoadingState';
 import { listedCities } from '../utils/cities';
 import { apiRequest } from '../services/api';
 
@@ -14,6 +15,7 @@ export function VenuesPage({ navigate }) {
   const [canSchedule, setCanSchedule] = useState(false);
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
 
@@ -35,6 +37,7 @@ export function VenuesPage({ navigate }) {
           setVenues(venueData.venues);
           setCanSchedule(venueData.canSchedule);
           setMatches(matchData.matches);
+          setHasLoaded(true);
         }
       } catch (loadError) {
         if (active) setError(loadError.message);
@@ -58,7 +61,8 @@ export function VenuesPage({ navigate }) {
           leadingIcon={<MapPin className="dropdown-leading-icon" size={15} aria-hidden="true" />}
           options={[{ value: '', label: 'All cities' }, ...[...new Set([...listedCities, ...cities])].sort().map(item => ({ value: item, label: item }))]} />
       </div>
-      {loading ? <p className="list-empty" role="status">Finding matches and pitches…</p> : error ? <div className="venue-empty" role="alert"><strong>Couldn’t load venues</strong><span>{error}</span><button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div> : <div className="venue-columns">
+      {loading && hasLoaded && <span className="motion-status-only" role="status">Updating venue results…</span>}
+      {loading && !hasLoaded ? <LoadingState label="Finding matches and pitches…" /> : error ? <div className="venue-empty" role="alert"><strong>Couldn’t load venues</strong><span>{error}</span><button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div> : <div className="venue-columns" aria-busy={loading} data-refreshing={loading}>
       <section className="venue-section">
         <h2 className="section-label">Upcoming matches</h2>
         {matches.length ? <div className="venue-match-list">{matches.map((match) => {

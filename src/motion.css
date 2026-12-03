@@ -1,0 +1,133 @@
+:root {
+  --motion-fast: 130ms;
+  --motion-enter: 240ms;
+  --motion-out: cubic-bezier(.2, .75, .25, 1);
+}
+
+/* Animate the surfaces as they mount. Leave their final layout in normal flow. */
+.screen > .page-header,
+.screen > .live-header,
+.entry-shell > .page-header,
+.entry-image,
+.session-loading > *,
+.install-header {
+  animation: footscape-fade var(--motion-enter) var(--motion-out);
+}
+
+.page-content > *,
+.install-content > *,
+.entry-content > .entry-title,
+.entry-content > .entry-actions {
+  animation: footscape-reveal var(--motion-enter) var(--motion-out) backwards;
+}
+.page-content > :nth-child(2), .install-content > :nth-child(2) { animation-delay: 24ms; }
+.page-content > :nth-child(3), .install-content > :nth-child(3) { animation-delay: 40ms; }
+.page-content > :nth-child(4) { animation-delay: 56ms; }
+.page-content > :nth-child(n+5) { animation-delay: 64ms; }
+
+.auth-mode-content,
+.entry-content > .auth-panel,
+.admin-list > .admin-row,
+.fixture-section > .fixture-tile,
+.venue-directory > .venue-directory-card,
+.venue-match-list > .venue-match-card,
+.season-rankings > li,
+.season-results > li,
+.notification-list > .notification-item,
+.live-stat-row,
+.event-list > .event-item,
+.recap-timeline > li,
+.member-list .community-member-row,
+.roster-players > li,
+.form-error {
+  animation: footscape-reveal var(--motion-enter) var(--motion-out);
+}
+.venue-directory > :nth-child(2), .venue-match-list > :nth-child(2), .season-rankings > :nth-child(2) { animation-delay: 18ms; animation-fill-mode: backwards; }
+.venue-directory > :nth-child(3), .venue-match-list > :nth-child(3), .season-rankings > :nth-child(3) { animation-delay: 36ms; animation-fill-mode: backwards; }
+
+@keyframes footscape-reveal {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes footscape-fade {
+  from { opacity: 0; }
+}
+
+:is(.btn, .btn-ghost, .back-btn, .destination, .hero-action, .dropdown-trigger, .fixture-tile,
+  .venue-match-card, .venue-directory-card, .community-member-row, .notification-item,
+  .season-metrics button, .admin-tabs button, .live-tabs button, .admin-icon-button, .live-stat button,
+  button.profile-match-row, .timer-control, a.season-player, .season-result) {
+  transition:
+    background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, filter var(--motion-fast) ease,
+    translate var(--motion-fast) var(--motion-out), scale var(--motion-fast) var(--motion-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.btn, .btn-ghost, .back-btn, .destination, .hero-action, .dropdown-trigger, .fixture-tile,
+    .venue-match-card, .venue-directory-card, .community-member-row, .live-stat button,
+    .admin-icon-button, .timer-control):active:not(:disabled) {
+    scale: .98;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.fixture-tile, .venue-match-card, .venue-directory-card):hover {
+    translate: 0 -2px;
+    box-shadow: var(--shadow-md);
+  }
+}
+.input-field, .venue-search { transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease; }
+.live-tabs button.active, .admin-tabs button.active, .season-metrics button[aria-pressed="true"] {
+  animation: footscape-selected var(--motion-fast) ease-out;
+}
+@keyframes footscape-selected {
+  from { background-color: var(--surface); }
+}
+
+.notification-panel { animation: footscape-pop 170ms var(--motion-out); transform-origin: top right; }
+.admin-confirmation[open] { animation: footscape-pop 190ms var(--motion-out); }
+.admin-confirmation[open]::backdrop { animation: footscape-fade 170ms ease-out; }
+details[open] > :not(summary) { animation: footscape-reveal 160ms var(--motion-out); }
+@keyframes footscape-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.loading-state { display: grid; gap: 10px; width: 100%; min-width: 0; color: var(--text-secondary); font-size: 14px; }
+.loading-state p { margin: 0; }
+.loading-state-bars { display: grid; gap: 8px; }
+.loading-state-bars span { position: relative; height: 38px; overflow: hidden; border-radius: 9px; background: var(--surface-2); }
+.loading-state-bars span:last-child { width: 72%; }
+.loading-state-bars span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  animation: footscape-loading 1.3s .22s ease-in-out infinite;
+  transform: translateX(-100%);
+  opacity: .55;
+}
+@keyframes footscape-loading {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.venue-columns { position: relative; }
+.venue-columns[data-refreshing="true"]::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0 auto;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--green);
+  transform-origin: left;
+  animation: footscape-refresh .9s ease-in-out infinite alternate;
+}
+@keyframes footscape-refresh {
+  from { transform: scaleX(.08); opacity: .25; }
+  to { transform: scaleX(1); opacity: .75; }
+}
+.motion-status-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .avatar:hover, .auth-tabs button:active, .fixture-tile:hover .chevron-icon { transform: none; }
+  .password-toggle:active { transform: translateY(-50%); }
+}

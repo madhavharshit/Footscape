@@ -53,7 +53,6 @@ body::before { content: none; }
 .screen { position: relative; padding-bottom: calc(76px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
 .entry-shell > .screen { padding: 0; }
 .page-content { width: 100%; max-width: 820px; margin: 0 auto; padding: clamp(16px, 2.4vw, 32px) var(--gutter) 32px; gap: clamp(14px, 1.7vw, 22px); overflow: visible; }
-.page-content > * { animation: none; }
 .home-content, .venues-content, .profile-content, .community-content, .admin-content, .venue-detail-content { max-width: 1130px; }
 .create-fixture-content, .schedule-venue-content { max-width: 720px; }
 .page-header {
@@ -106,12 +105,12 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .entry-title { margin-bottom: 22px; }
 .entry-title h1, .venue-intro h2 { font-size: clamp(28px, 3.8vw, 46px); letter-spacing: -.06em; line-height: 1.08; }
 .entry-title p, .venue-intro p { margin-top: 10px; color: var(--text-secondary); font-size: 15px; max-width: 42ch; }
-.auth-panel { gap: 20px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; animation: none; }
+.auth-panel { gap: 20px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .auth-tabs { background: var(--surface-2); border-color: var(--border); }
 .auth-tabs .auth-tab-indicator { background: var(--surface); }
 .auth-tabs button { color: var(--text-muted); }
 .auth-tabs button.active { color: var(--text-primary); }
-.auth-mode-content { gap: 17px; animation: none; }
+.auth-mode-content { gap: 17px; }
 .entry-actions { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
 .entry-actions button { display: inline-flex; gap: 6px; align-items: center; }
 .otp-copy h2, .otp-copy strong, .password-toggle:hover { color: var(--text-primary); }
@@ -207,9 +206,6 @@ h1, h2, h3, h4 { text-wrap: pretty; }
   .live-table-heading span:not(:first-child), .live-stat { min-width: 80px; }
   .venue-date-block { width: 42px; }
   .entry-content { padding-top: 19px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 .share-control small { display: block; margin-top: 8px; color: var(--text-secondary); text-align: center; }
 

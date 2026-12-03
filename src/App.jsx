@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { LoadingState } from './components/LoadingState';
 import { Navigation, Brand } from './components/Navigation';
 import { Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
@@ -82,7 +83,7 @@ function OpenSharedFixture({ fixtureId }) {
       <h2>Fixture unavailable</h2>
       <p>{error}</p>
       <Link className="btn btn-secondary" to="/home">Back to home</Link>
-    </section> : <p className="list-empty" role="status">Opening fixture…</p>}
+    </section> : <LoadingState label="Opening fixture…" />}
   </main>;
 }
 function AppRoutes() {

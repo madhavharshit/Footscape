@@ -9,6 +9,7 @@ import '@fontsource/manrope/800.css'
 
 import './layout.css'
 import App from './App.jsx'
+import './motion.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

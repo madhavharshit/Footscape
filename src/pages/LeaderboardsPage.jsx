@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../components/LoadingState';
 import { ArrowRight, CalendarDays, Globe2, MapPin, Trophy, UsersRound } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Dropdown } from '../components/Dropdown';
@@ -106,7 +107,7 @@ function GlobalStandings({ city, metric, setMetric }) {
     <strong>Couldn’t load the global standings</strong>
     <button className="btn btn-secondary" onClick={() => setRetry(value => value + 1)}>Try again</button>
   </section>;
-  if (!data) return <p className="list-empty" role="status">Loading global standings…</p>;
+  if (!data) return <LoadingState label="Loading global standings…" />;
   return <>
     <SeasonTotals stats={[{ label: 'Completed matches', total: data.matches }, { label: 'Ranked players', total: data.players.length }]} />
     {error && <p className="form-error" role="status">Couldn’t refresh the rankings. Showing the last loaded results.</p>}
