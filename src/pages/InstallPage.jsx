@@ -48,7 +48,7 @@ export function InstallPage() {
     <main className="install-content">
       <section className="install-hero" aria-labelledby="install-title">
         <div className="install-pitch">
-          <img src="/brand/icon-192.png" alt="" width="96" height="96" />
+          <img src="/brand/icon-192.png?v=2" alt="" width="96" height="96" />
           <span><House size={14} aria-hidden="true" /> Home screen</span>
         </div>
         <div>

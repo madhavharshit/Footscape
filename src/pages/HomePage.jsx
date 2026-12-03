@@ -3,6 +3,7 @@ import { Bell, CalendarDays, CheckCheck, ListMinus, MapPin, Plus } from 'lucide-
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Dropdown } from '../components/Dropdown';
+import { BrandMark } from '../components/Navigation';
 import { FixtureTile } from '../components/shared';
 
 function FixtureList({ title, fixtures, empty }) {
@@ -71,7 +72,7 @@ export function HomePage({ navigate }) {
   };
 
   return <>
-    <header className="page-header home-header"><h1>Matchday</h1>
+    <header className="page-header home-header"><h1><BrandMark />Matchday</h1>
       <div ref={notificationBox} className="notification-box">
         <button ref={trigger} className="btn-ghost notification-trigger" onClick={() => { setClearStatus(''); setClearError(''); setShowNotifications(open => !open); }} aria-label="Notifications" aria-expanded={showNotifications}>
           <Bell size={20} />{unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}

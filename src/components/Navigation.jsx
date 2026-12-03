@@ -10,8 +10,12 @@ const destinations = [
   { path: 'profile', label: 'Profile', icon: UserRound },
 ];
 
+export function BrandMark() {
+  return <img src="/brand/mark.webp?v=2" alt="" width="38" height="38" />;
+}
+
 export function Brand() {
-  return <span className="brand-lockup"><img src="/brand/mark.webp" alt="" width="38" height="38" />Footscape</span>;
+  return <span className="brand-lockup"><BrandMark />Footscape</span>;
 }
 
 export function Navigation() {
