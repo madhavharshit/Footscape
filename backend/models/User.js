@@ -27,6 +27,8 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    deletedAt: { type: Date },
+    emailVerifiedAt: { type: Date },
     sessionVersion: { type: Number, default: 0 },
     globalRole: {
       type: String,

@@ -54,6 +54,8 @@ test("signup and password reset require single-use email codes", async (t) => {
     return query.email ? Promise.resolve(user) : { select: () => user };
   });
   t.mock.method(User, "create", async data => {
+    const conflict = ["email", "username"].find(field => users.some(user => user[field] === data[field]));
+    if (conflict) throw Object.assign(new Error("Duplicate account"), { code: 11000, keyPattern: { [conflict]: 1 } });
     const user = new User(data);
     users.push(user);
     return user;
@@ -96,6 +98,19 @@ test("signup and password reset require single-use email codes", async (t) => {
   assert.deepEqual(signups.map(result => result.status).sort(), [201, 400]);
   const { token } = signups.find(result => result.status === 201).body;
   assert.equal((await request("/me", null, token)).status, 200);
+  assert.ok(users[0].emailVerifiedAt instanceof Date);
+  const duplicate = await request("/signup/request", { ...original, email: "  PLAYER@example.test  " });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.field, "email");
+  assert.match(duplicate.body.message, /account with this email already exists/i);
+  assert.deepEqual((await request("/signup/request", { ...original, email: "player@bad_domain.test" })).body,
+    { field: "email", message: "Enter a valid email address." });
+  assert.equal((await request("/signup/request", { ...original, name: " " })).body.field, "name");
+  assert.equal((await request("/signup/request", { ...original, password: "short" })).body.field, "password");
+  assert.equal((await request("/login", { email: "player@", password: original.password })).body.field, "email");
+  assert.equal((await request("/login", { email: original.email })).body.field, "password");
+  assert.equal((await request("/login", { ...original, email: "player" })).status, 200);
+
 
   const unknown = await request("/password/reset/request", { email: "unknown@example.test" });
   assert.equal(unknown.status, 202);
@@ -113,4 +128,11 @@ test("signup and password reset require single-use email codes", async (t) => {
   assert.equal((await request("/me", null, token)).status, 401);
   assert.equal((await request("/login", original)).status, 401);
   assert.equal((await request("/login", { ...original, password })).status, 200);
+
+  const second = await request("/signup/request", { ...original, email: "player@another.test" });
+  assert.equal(second.status, 202);
+  const secondSignup = await request("/verify-otp", { verificationId: second.body.verificationId, code: codeFromInbox() });
+  assert.equal(secondSignup.status, 201);
+  assert.match(secondSignup.body.user.username, /^@player-[a-f0-9]{10}$/);
+  assert.notEqual(secondSignup.body.user.id, users[0].id);
 });

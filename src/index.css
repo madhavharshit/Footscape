@@ -802,14 +802,7 @@ body::before {
 .profile-theme-icon { width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; color: var(--green); background: var(--green-light); }
 
 /* Admin workspace */
-.admin-page-header { gap: 12px; }
-.admin-page-header > div { flex: 1; text-align: center; }
-.admin-page-header h2 { margin: 2px 0 0; font-size: 16px; }
-.admin-eyebrow { color: var(--green); font-size: 9px; font-weight: 900; letter-spacing: 1.5px; }
-.admin-mode-exit { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); border-radius: 999px; padding: 6px 9px; color: var(--text-secondary); background: var(--surface); font-size: 10px; font-weight: 800; }
-.admin-mode-exit span { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
-.admin-mode-exit.is-on { color: var(--green); border-color: rgba(40,230,120,.35); }
-.admin-mode-exit.is-on span { background: var(--green); box-shadow: 0 0 8px rgba(40,230,120,.65); }
+.admin-page-header { justify-content: flex-start; gap: 12px; }
 .admin-content { display: flex; flex-direction: column; gap: 16px; padding-bottom: 112px; }
 .admin-welcome { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid rgba(48,226,123,.2); border-radius: 16px; background: linear-gradient(120deg,rgba(37,225,121,.1),var(--surface)); }
 .admin-welcome-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 auto; border-radius: 13px; color: var(--green); background: var(--green-light); }
@@ -843,7 +836,7 @@ body::before {
 .admin-role-pill { flex: 0 0 auto; border: 1px solid rgba(40,230,120,.25); border-radius: 999px; padding: 6px 9px; color: var(--green); background: var(--green-light); font-size: 9px; font-weight: 900; }
 .admin-role-note,.admin-permission-footnote { color: var(--text-muted); font-size: 10px; line-height: 1.5; }
 .admin-empty,.admin-loading { padding: 20px; color: var(--text-secondary); text-align: center; font-size: 12px; }
-.admin-mode-card { border-color: rgba(40,230,120,.18); }
+
 :root[data-theme="light"] .admin-welcome { border-color: rgba(20,145,72,.2); }
 .theme-switch { width: 46px; height: 28px; flex: 0 0 auto; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); cursor: pointer; transition: background-color 180ms ease, border-color 180ms ease; }
 .theme-switch span { display: block; width: 20px; height: 20px; border-radius: 50%; background: #8da398; box-shadow: 0 2px 5px rgba(0,0,0,0.18); transition: transform 180ms var(--ease-out), background-color 180ms ease; }

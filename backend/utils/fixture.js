@@ -16,6 +16,8 @@ const serializeFixture = (fixture) => ({
   dateTime: fixture.dateTime,
   duration: fixture.duration,
   venue: fixture.venue,
+  city: fixture.city || "",
+  countsForGlobalLeaderboard: fixture.countsForGlobalLeaderboard === true,
   description: fixture.description,
   status: fixture.status,
   endedAt: fixture.endedAt,

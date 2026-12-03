@@ -46,7 +46,7 @@ export function CommunityPage({ navigate }) {
       </div>
 
       <div className="page-content community-content">
-        <Link className="btn btn-primary community-season-link" to="/community/season">Season and leaderboards <ChevronRight size={17} /></Link>
+        <Link className="btn btn-primary community-season-link" to="/leaderboards?scope=community">Season and leaderboards <ChevronRight size={17} /></Link>
         <Link className="btn community-action-button" to="/connect">
           <Plus size={17} /> Create or Join Another Community
         </Link>

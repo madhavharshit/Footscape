@@ -11,7 +11,7 @@ import { ManageTeamsPage } from './pages/ManageTeamsPage';
 import { LiveMatchPage } from './pages/LiveMatchPage';
 import { MatchSummaryPage } from './pages/MatchSummaryPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { CommunitySeasonPage } from './pages/CommunitySeasonPage';
+import { LeaderboardsPage } from './pages/LeaderboardsPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { VenuesPage } from './pages/VenuesPage';
 import { VenueMatchPage } from './pages/VenueMatchPage';
@@ -59,7 +59,7 @@ function FixturePage({ Component }) {
 }
 
 function AppRoutes() {
-  const { currentUser, authLoading } = useApp();
+  const { currentUser, authLoading, needsOnboarding } = useApp();
 
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -70,6 +70,7 @@ function AppRoutes() {
       <div className="app-shell entry-shell">
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
+          <Route path="/leaderboards" element={<LeaderboardsPage />} />
           <Route path="*" element={<Navigate to="/auth" replace />} />
         </Routes>
       </div>
@@ -82,14 +83,17 @@ function AppRoutes() {
       <div className="screen" key={pathname}>
         <Routes>
           <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/auth" element={<Navigate to={needsOnboarding ? '/connect' : '/home'} replace />} />
           <Route path="/home" element={<Page Component={HomePage} />} />
           <Route path="/community" element={<Page Component={CommunityPage} />} />
-          <Route path="/community/season" element={<CommunitySeasonPage />} />
+          <Route path="/community/season" element={<Navigate to="/leaderboards?scope=community" replace />} />
+          <Route path="/leaderboards" element={<LeaderboardsPage />} />
           <Route path="/venues" element={<Page Component={VenuesPage} />} />
           <Route path="/venues/schedule" element={<Page Component={ScheduleVenueMatchPage} />} />
           <Route path="/venues/matches/:matchId" element={<Page Component={VenueMatchPage} />} />
           <Route path="/profile" element={<Page Component={ProfilePage} />} />
-          <Route path="/admin" element={<Page Component={AdminPage} />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/communities/:communityId" element={<AdminPage />} />
           <Route path="/players/:playerId" element={<Page Component={ProfilePage} />} />
           <Route path="/connect" element={<Page Component={CreateJoinCommunity} />} />
           <Route path="/fixtures/new" element={<Page Component={CreateFixturePage} />} />

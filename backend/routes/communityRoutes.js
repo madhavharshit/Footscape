@@ -3,6 +3,8 @@ const Community = require("../models/Community");
 const Membership = require("../models/Membership");
 const authenticate = require("../middleware/authenticate");
 
+const { validateCommunityName } = require("../utils/communityName");
+
 const router = express.Router();
 const makeInviteCode = (name) => `${name.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase() || "FC"}-${Math.floor(1000 + Math.random() * 9000)}`;
 const serializeUser = (user, role) => ({ id: user._id.toString(), name: user.name, username: user.username, initials: user.initials, role, isAdmin: role === "admin" });
@@ -19,8 +21,8 @@ router.get("/", async (req, res, next) => {
 
 router.post("/", async (req, res, next) => {
   try {
-    const name = req.body.name?.trim();
-    if (!name) return res.status(400).json({ message: "Community name is required" });
+    const { name, error } = validateCommunityName(req.body?.name);
+    if (error) return res.status(400).json({ field: "name", message: error });
     let community;
     for (let attempt = 0; attempt < 5; attempt += 1) {
       try { community = await Community.create({ name, inviteCode: makeInviteCode(name), admin: req.user._id }); break; }

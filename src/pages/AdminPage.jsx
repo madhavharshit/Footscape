@@ -1,13 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Building2, Check, Pencil, Search, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowLeft, Building2, Check, ChevronRight, Pencil, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { AdminConfirmation } from '../components/AdminConfirmation';
+import { AdminCommunity } from './AdminCommunity';
 import { Dropdown } from '../components/Dropdown';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
+import './AdminWorkspace.css';
 
 const roleLabels = { member: 'Member', partner: 'Partner', admin: 'Admin', master_admin: 'Master admin' };
 
-export function AdminPage({ navigate }) {
-  const { currentUser, adminMode, setAdminMode } = useApp();
+export function AdminPage() {
+  const { currentUser } = useApp();
+  const { communityId } = useParams();
+  if (!['admin', 'master_admin'].includes(currentUser.globalRole)) return <Navigate to="/profile" replace />;
+  return communityId ? <AdminCommunity key={communityId} communityId={communityId} /> : <AdminWorkspace currentUser={currentUser} />;
+}
+
+function AdminWorkspace({ currentUser }) {
+  const { adminRevision } = useApp();
   const [tab, setTab] = useState('communities');
   const [query, setQuery] = useState('');
   const [data, setData] = useState({ users: [], communities: [], canManageRoles: false });
@@ -16,6 +27,9 @@ export function AdminPage({ navigate }) {
   const [saving, setSaving] = useState('');
   const [editingCommunity, setEditingCommunity] = useState('');
   const [communityName, setCommunityName] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [recentAction, setRecentAction] = useState('');
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -27,10 +41,7 @@ export function AdminPage({ navigate }) {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, []);
-  useEffect(() => {
-    if (currentUser && !['admin', 'master_admin'].includes(currentUser.globalRole)) navigate('/profile');
-  }, [currentUser, navigate]);
+  }, [adminRevision, reload]);
 
   const visibleUsers = useMemo(() => data.users.filter((user) => `${user.name} ${user.email} ${user.username}`.toLowerCase().includes(query.toLowerCase())), [data.users, query]);
   const visibleCommunities = useMemo(() => data.communities.filter((item) => `${item.name} ${item.inviteCode} ${item.admin?.name || ''}`.toLowerCase().includes(query.toLowerCase())), [data.communities, query]);
@@ -42,8 +53,25 @@ export function AdminPage({ navigate }) {
       const { user: updated } = await apiRequest(`/admin/users/${user.id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) });
       setData((current) => ({ ...current, users: current.users.map((item) => item.id === updated.id ? { ...item, globalRole: updated.globalRole } : item) }));
       setError('');
+      setRecentAction(`${updated.name} is now ${roleLabels[updated.globalRole]}.`);
     } catch (requestError) { setError(requestError.message); }
     finally { setSaving(''); }
+  };
+
+  const deleteAccount = async () => {
+    setSaving(deleteTarget.id);
+    setError('');
+    setRecentAction('');
+    try {
+      await apiRequest(`/admin/users/${deleteTarget.id}`, { method: 'DELETE' });
+      setData(current => ({ ...current, users: current.users.filter(user => user.id !== deleteTarget.id) }));
+      setRecentAction(`${deleteTarget.name}’s account was deleted.`);
+      setReload(value => value + 1);
+    } catch (requestError) { setError(requestError.message); }
+    finally {
+      setDeleteTarget(null);
+      setSaving('');
+    }
   };
 
   const saveCommunity = async (community) => {
@@ -56,14 +84,11 @@ export function AdminPage({ navigate }) {
     finally { setSaving(''); }
   };
 
-  const exitAdminMode = () => { setAdminMode(false); navigate('/profile'); };
-
   return <>
-    <div className="page-header admin-page-header">
-      <button className="back-btn" onClick={() => navigate('/profile')} aria-label="Back to profile"><ArrowLeft size={18} /></button>
-      <div><span className="admin-eyebrow">FOOTSCAPE CONTROL</span><h2>Admin mode</h2></div>
-      <button className={`admin-mode-exit ${adminMode ? 'is-on' : ''}`} onClick={exitAdminMode}>{adminMode ? 'On' : 'Off'}<span /></button>
-    </div>
+    <header className="page-header admin-page-header">
+      <Link className="back-btn" to="/profile" aria-label="Back to profile"><ArrowLeft size={18} /></Link>
+      <h1>Admin settings</h1>
+    </header>
     <main className="page-content admin-content">
       <section className="admin-welcome">
         <div className="admin-welcome-icon"><ShieldCheck size={23} /></div>
@@ -80,11 +105,12 @@ export function AdminPage({ navigate }) {
       </div>
       <label className="admin-search"><Search size={17} /><input aria-label="Search workspace" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tab === 'communities' ? 'Search communities' : 'Search people'} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {recentAction && <p className="admin-success" role="status">{recentAction}</p>}
       {loading ? <div className="admin-loading">Loading workspace…</div> : tab === 'communities' ? <section className="admin-list" aria-label="All communities">
         {visibleCommunities.length === 0 ? <div className="card admin-empty">No communities found.</div> : visibleCommunities.map((item) => <article className="card admin-row admin-community-row" key={item.id}>
           <div className="admin-row-icon"><Building2 size={19} /></div>
           <div className="admin-row-main">
-            {editingCommunity === item.id ? <input className="input-field admin-community-input" value={communityName} onChange={(event) => setCommunityName(event.target.value)} maxLength={100} autoFocus /> : <strong>{item.name}</strong>}
+            {editingCommunity === item.id ? <input className="input-field admin-community-input" value={communityName} onChange={(event) => setCommunityName(event.target.value)} maxLength={100} autoFocus /> : <Link className="admin-community-link" to={`/admin/communities/${item.id}`}>{item.name}<ChevronRight size={14} aria-hidden="true" /></Link>}
             <span>{item.memberCount} {item.memberCount === 1 ? 'member' : 'members'} · Code {item.inviteCode}</span>
             <small>Community lead: {item.admin?.name || 'Unknown'}{item.admin?.email ? ` · ${item.admin.email}` : ''}</small>
           </div>
@@ -94,22 +120,28 @@ export function AdminPage({ navigate }) {
         <div className="admin-role-note">Roles control access across Footscape. Partners can schedule public venue matches.</div>
         {visibleUsers.length === 0 ? <div className="card admin-empty">No people found.</div> : visibleUsers.map((user) => {
           const isSelf = user.id === currentUser.id;
-          const isMasterAccount = user.email.toLowerCase() === 'mittal.sawaransh@gmail.com';
+          const protectedAccount = isSelf || user.globalRole === 'master_admin' || (user.globalRole === 'admin' && !data.canManageRoles);
           return <article className="card admin-row admin-user-row" key={user.id}>
             <div className="avatar admin-avatar">{user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div>
             <div className="admin-row-main"><strong>{user.name}{isSelf && <small className="admin-you-label">You</small>}</strong><span>{user.email}</span><small>@{user.username.replace(/^@/, '')}</small></div>
-            {isMasterAccount || isSelf ? <span className="admin-role-pill">{roleLabels[user.globalRole] || 'Member'}</span> :
-              <Dropdown className="admin-role-select" label={`Access level for ${user.name}`} value={user.globalRole}
+            {protectedAccount ? <span className="admin-role-pill">{roleLabels[user.globalRole] || 'Member'}</span> :
+              <div className="admin-people-actions"><Dropdown className="admin-role-select" label={`Access level for ${user.name}`} value={user.globalRole}
                 disabled={saving === user.id} onChange={value => updateRole(user, value)}
                 options={Object.entries(roleLabels).filter(([role]) => role !== 'master_admin' &&
                   (role !== 'admin' || data.canManageRoles || user.globalRole === 'admin')).map(([value, label]) => ({
                   value, label, disabled: value === 'admin' && !data.canManageRoles,
-                }))} />}
+                }))} />
+                <button type="button" className="admin-icon-button admin-danger-icon" disabled={Boolean(saving)}
+                  onClick={() => setDeleteTarget(user)} aria-label={`Delete ${user.name}’s account`}><Trash2 size={17} /></button>
+              </div>}
           </article>;
         })}
       </section>}
       {!loading && tab === 'users' && !data.canManageRoles && <p className="admin-permission-footnote">Only the master admin can appoint fellow admins.</p>}
     </main>
-
+    {deleteTarget && <AdminConfirmation title={`Delete ${deleteTarget.name}’s account?`}
+      description="This removes their access and community memberships. Completed match records keep their stats under Former player."
+      actionLabel="Delete account" danger busy={Boolean(saving)}
+      onCancel={() => setDeleteTarget(null)} onConfirm={deleteAccount} />}
   </>;
 }

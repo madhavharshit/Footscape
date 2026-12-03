@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowLeft, ChevronRight, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
 function calculateLocalStats(fixtures, playerId, getScore) {
@@ -26,7 +27,7 @@ function calculateLocalStats(fixtures, playerId, getScore) {
 }
 
 export function ProfilePage({ navigate, params = {} }) {
-  const { currentUser, fixtures: currentFixtures, getPlayer, getScore, logout, loadPlayerProfile, theme, toggleTheme, adminMode, setAdminMode } = useApp();
+  const { currentUser, fixtures: currentFixtures, getPlayer, getScore, logout, loadPlayerProfile, theme, toggleTheme } = useApp();
   const playerId = params.playerId || currentUser.id;
   const isOwnProfile = playerId === currentUser.id;
   const [profile, setProfile] = useState(null);
@@ -68,13 +69,13 @@ export function ProfilePage({ navigate, params = {} }) {
           <p style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{player.username || '@' + player.name.toLowerCase()}</p>
           {isOwnProfile && currentUser.globalRole && currentUser.globalRole !== 'member' && <span className="badge badge-upcoming" style={{ marginTop: 8 }}>{currentUser.globalRole === 'master_admin' ? 'Master admin' : currentUser.globalRole === 'admin' ? 'Admin' : 'Partner'}</span>}
         </div>
-        {isOwnProfile && ['admin', 'master_admin'].includes(currentUser.globalRole) && <div className="card profile-theme-card admin-mode-card">
+        {isOwnProfile && ['admin', 'master_admin'].includes(currentUser.globalRole) && <Link to="/admin" className="card profile-theme-card profile-admin-link">
           <div className="profile-theme-copy">
-            <span className="profile-theme-icon"><ShieldCheck size={18} /></span>
-            <span><strong>Admin mode</strong><small>{adminMode ? 'Community and user management is enabled' : 'Manage communities and account access'}</small></span>
+            <span className="profile-theme-icon"><ShieldCheck size={18} aria-hidden="true" /></span>
+            <span><strong>Admin settings</strong><small>Manage communities and account access</small></span>
           </div>
-          <button className={`theme-switch ${adminMode ? 'is-on' : ''}`} type="button" role="switch" aria-checked={adminMode} aria-label="Toggle admin mode" onClick={() => { const enabled = !adminMode; setAdminMode(enabled); if (enabled) navigate('/admin'); }}><span /></button>
-        </div>}
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>}
         {isOwnProfile && <div className="card profile-theme-card">
           <div className="profile-theme-copy">
             <span className="profile-theme-icon">{theme === 'light' ? <Sun size={18} /> : <Moon size={18} />}</span>

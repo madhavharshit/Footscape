@@ -7,6 +7,7 @@ const { Server } = require("socket.io");
 const { sessionUser } = require("./middleware/authenticate");
 const connectDatabase = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
+const leaderboardRoutes = require("./routes/leaderboardRoutes");
 const communityRoutes = require("./routes/communityRoutes");
 const fixtureRoutes = require("./routes/fixtureRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
@@ -36,12 +37,14 @@ io.use(async (socket, next) => {
     const user = await sessionUser(socket.handshake.auth?.token);
     if (!user) return next(new Error("Authentication required"));
     socket.userId = user.id;
+    socket.data.globalRole = user.globalRole;
     next();
   } catch { next(new Error("Authentication required")); }
 });
 
 io.on("connection", (socket) => {
   socket.join(`user:${socket.userId}`);
+  if (["admin", "master_admin"].includes(socket.data.globalRole)) socket.join("admin:workspace");
   socket.on("community:join", async (communityId, acknowledge) => {
     try {
       const member = await Membership.exists({ user: socket.userId, community: communityId });
@@ -67,6 +70,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/leaderboards", leaderboardRoutes);
 app.use("/api/communities", communityRoutes);
 app.use("/api/fixtures", fixtureRoutes);
 app.use("/api/notifications", notificationRoutes);

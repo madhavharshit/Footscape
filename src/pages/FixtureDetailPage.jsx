@@ -1,3 +1,4 @@
+import { FixtureLeaderboardSettings } from '../components/FixtureLeaderboardFields';
 import { FixtureAttendance } from '../components/FixtureAttendance';
 import { ShareButton } from '../components/ShareButton';
 import { ArrowLeft, CalendarDays, MapPin, BarChart3 } from 'lucide-react';
@@ -42,9 +43,9 @@ export function FixtureDetailPage({ params, navigate }) {
             <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
               <CalendarDays className="meta-icon" size={15} /> {dateStr} · {timeStr}
             </span>
-            {fixture.venue && (
+            {(fixture.venue || fixture.city) && (
               <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-                <MapPin className="meta-icon" size={15} /> {fixture.venue}
+                <MapPin className="meta-icon" size={15} /> {[fixture.venue, fixture.city].filter(Boolean).join(' · ')}
               </span>
             )}
             {fixture.description && (
@@ -75,6 +76,7 @@ export function FixtureDetailPage({ params, navigate }) {
         </div>
 
         <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />
+        {currentUser.isAdmin && <FixtureLeaderboardSettings fixture={fixture} />}
 
         {canViewTeams && (
           <div className="card" style={{ padding: '16px 20px' }}>

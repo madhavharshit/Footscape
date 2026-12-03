@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { Dropdown } from '../components/Dropdown';
 import { useApp } from '../context/AppContext';
+import { cityOptions } from '../utils/cities';
 import { apiRequest } from '../services/api';
 
 const defaultDateTime = () => { const value = new Date(Date.now() + 86400000); value.setMinutes(0, 0, 0); return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -13,6 +14,7 @@ export function ScheduleVenueMatchPage({ navigate }) {
   const { currentUser } = useApp();
   const [access, setAccess] = useState('checking');
   const [form, setForm] = useState({ title: 'Open Turf Match', venueName: '', address: '', city: 'Gurugram', dateTime: defaultDateTime(), duration: '60', format: '5v5', sideCapacity: '5', price: '0', description: '' });
+  const [otherCity, setOtherCity] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const updateField = (field, value) => setForm(previous => ({ ...previous, [field]: value }));
@@ -47,7 +49,14 @@ export function ScheduleVenueMatchPage({ navigate }) {
           <div className="schedule-form-divider"><MapPin size={16} /> VENUE DETAILS</div>
           <div className="input-group"><label htmlFor="field-venueName">Venue name</label><input id="field-venueName" className="input-field" required maxLength="120" value={form.venueName} onChange={set('venueName')} placeholder="e.g. Lakeside Turf" /></div>
           <div className="input-group"><label htmlFor="field-address">Street / sector / address</label><input id="field-address" className="input-field" required maxLength="240" value={form.address} onChange={set('address')} placeholder="Sector, street, or nearby landmark" /></div>
-          <div className="input-group"><label htmlFor="field-city">City</label><input id="field-city" className="input-field" required maxLength="80" value={form.city} onChange={set('city')} placeholder="Gurugram" /></div>
+          <div className="input-group">
+            <label htmlFor="field-city">City</label>
+            <Dropdown id="field-city" value={otherCity ? 'other' : form.city}
+              onChange={value => { setOtherCity(value === 'other'); updateField('city', value === 'other' ? '' : value); }}
+              options={[...cityOptions, { value: 'other', label: 'Other city' }]} />
+            {otherCity && <input aria-label="Other city name" className="input-field" required
+              maxLength={80} value={form.city} onChange={set('city')} placeholder="Enter city name" />}
+          </div>
           <div className="schedule-form-divider">MATCH DETAILS</div>
           <div className="input-group"><label htmlFor="field-dateTime">Date and start time</label><input id="field-dateTime" className="input-field" type="datetime-local" required min={defaultDateTime()} value={form.dateTime} onChange={set('dateTime')} /></div>
           <div className="schedule-two-col">

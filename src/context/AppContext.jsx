@@ -6,19 +6,19 @@ import { apiRequest, clearAuthToken, getAuthToken, setAuthToken } from '../servi
 const AppContext = createContext(null);
 const ACTIVE_COMMUNITY_KEY = 'footscape.activeCommunityId';
 const THEME_KEY = 'footscape.theme';
-const ADMIN_MODE_KEY = 'footscape.adminMode';
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:8000';
 
 export function AppProvider({ children }) {
   const [authenticatedUser, setAuthenticatedUser] = useState(null);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [communities, setCommunities] = useState([]);
   const [community, setCommunity] = useState(null);
   const [players, setPlayers] = useState([]);
   const [fixtures, setFixtures] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [adminRevision, setAdminRevision] = useState(0);
   const [authLoading, setAuthLoading] = useState(Boolean(getAuthToken()));
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark');
-  const [adminMode, setAdminModeState] = useState(() => localStorage.getItem(ADMIN_MODE_KEY) === 'true');
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -43,8 +43,17 @@ export function AppProvider({ children }) {
   }, []);
 
   const loadNotifications = useCallback(async () => {
+    const token = getAuthToken();
     const { notifications: nextNotifications } = await apiRequest('/notifications');
-    setNotifications(nextNotifications);
+    if (!token || getAuthToken() !== token) return;
+    setNotifications(current => {
+      const stored = new Map(nextNotifications.map(item => [item.id, item]));
+      for (const item of current) {
+        const latest = stored.get(item.id);
+        if (!latest || item.read) stored.set(item.id, item);
+      }
+      return [...stored.values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 40);
+    });
   }, []);
 
   const loadCommunity = useCallback(async (communityId) => {
@@ -71,63 +80,100 @@ export function AppProvider({ children }) {
     }).catch(clearAuthToken).finally(() => setAuthLoading(false));
   }, [loadCommunities, loadNotifications]);
 
+  const logout = useCallback(() => {
+    clearAuthToken(); localStorage.removeItem(ACTIVE_COMMUNITY_KEY);
+    setAuthenticatedUser(null); setNeedsOnboarding(false); setCommunities([]); setCommunity(null); setPlayers([]); setFixtures([]); setNotifications([]);
+  }, []);
+
   useEffect(() => {
-    if (!authenticatedUser || !community) return undefined;
-    const socket = io(SOCKET_URL, { auth: { token: getAuthToken() } });
+    if (!authenticatedUser) return undefined;
+    const token = getAuthToken();
+    const socket = io(SOCKET_URL, { auth: { token } });
+    const communityId = community?.id;
     const refreshMembers = () => {
-      apiRequest(`/communities/${community.id}`)
+      if (!communityId) return;
+      apiRequest(`/communities/${communityId}`)
         .then(data => {
-          if (socket.connected && localStorage.getItem(ACTIVE_COMMUNITY_KEY) === community.id) setPlayers(data.members);
+          if (socket.connected && localStorage.getItem(ACTIVE_COMMUNITY_KEY) === communityId) setPlayers(data.members);
         })
         .catch(() => {});
     };
+    socket.on('connect_error', error => {
+      if (error.message === 'Authentication required' && getAuthToken() === token) logout();
+    });
     socket.on('connect', () => {
-      socket.emit('community:join', community.id, joined => {
-        if (!joined) return;
+      loadNotifications().catch(() => {});
+      setAdminRevision(value => value + 1);
+      apiRequest('/auth/me').then(({ user }) => {
+        if (socket.connected && getAuthToken() === token && user.globalRole !== authenticatedUser.globalRole) {
+          setAuthenticatedUser(user);
+        }
+      }).catch(() => {});
+      if (!communityId) {
+        loadCommunities().catch(() => {});
+        return;
+      }
+      socket.emit('community:join', communityId, joined => {
+        if (!joined) {
+          loadCommunities().catch(() => {});
+          return;
+        }
         refreshMembers();
-        apiRequest(`/fixtures/community/${community.id}`)
+        apiRequest(`/fixtures/community/${communityId}`)
           .then(data => { if (socket.connected) data.fixtures.forEach(applyFixture); })
           .catch(() => {});
       });
     });
+    socket.on('account:communities-updated', ({ id, removed }) => {
+      if (removed && id === localStorage.getItem(ACTIVE_COMMUNITY_KEY)) {
+        localStorage.removeItem(ACTIVE_COMMUNITY_KEY);
+        setCommunity(null);
+        setPlayers([]);
+        setFixtures([]);
+      }
+      loadCommunities().catch(() => {});
+    });
+    socket.on('community:details-updated', ({ id, name }) => {
+      setCommunity(current => current?.id === id ? { ...current, name } : current);
+      setCommunities(current => current.map(item => item.id === id ? { ...item, name } : item));
+    });
+    socket.on('account:role-updated', globalRole => {
+      setAuthenticatedUser(current => current && ({ ...current, globalRole }));
+    });
+    socket.on('account:deleted', logout);
     socket.on('community:members-updated', refreshMembers);
     socket.on('fixture:updated', applyFixture);
     socket.on('notification:new', applyNotification);
+    socket.on('admin:changed', () => setAdminRevision(value => value + 1));
     return () => socket.disconnect();
-  }, [applyFixture, applyNotification, authenticatedUser, community]);
+  }, [applyFixture, applyNotification, authenticatedUser, community?.id, loadCommunities, loadNotifications, logout]);
 
-  const setSignedInUser = useCallback(async ({ user, token }) => {
-    setAuthToken(token); setAuthenticatedUser(user); await Promise.allSettled([loadCommunities(), loadNotifications()]);
+  const setSignedInUser = useCallback(async ({ user, token, isNewUser }) => {
+    setAuthToken(token);
+    await Promise.allSettled([loadCommunities(), loadNotifications()]);
+    setNeedsOnboarding(Boolean(isNewUser));
+    setAuthenticatedUser(user);
   }, [loadCommunities, loadNotifications]);
 
   const requestSignupOtp = useCallback(async (data) => {
     try { return { ok: true, ...(await apiRequest('/auth/signup/request', { method: 'POST', body: JSON.stringify(data) })) }; }
-    catch (error) { return { ok: false, message: error.message }; }
+    catch (error) { return { ok: false, message: error.message, field: error.field }; }
   }, []);
   const login = useCallback(async (data) => {
     try {
       const result = await apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(data) });
       await setSignedInUser(result);
       return { ok: true, isNewUser: false };
-    } catch (error) { return { ok: false, message: error.message }; }
+    } catch (error) { return { ok: false, message: error.message, field: error.field }; }
   }, [setSignedInUser]);
   const verifyOtp = useCallback(async (verificationId, code) => {
     try {
       const result = await apiRequest('/auth/verify-otp', { method: 'POST', body: JSON.stringify({ verificationId, code }) });
       await setSignedInUser(result);
       return { ok: true, isNewUser: result.isNewUser };
-    } catch (error) { return { ok: false, message: error.message }; }
+    } catch (error) { return { ok: false, message: error.message, field: error.field }; }
   }, [setSignedInUser]);
-  const logout = useCallback(() => {
-    clearAuthToken(); localStorage.removeItem(ACTIVE_COMMUNITY_KEY);
-    setAuthenticatedUser(null); setCommunities([]); setCommunity(null); setPlayers([]); setFixtures([]); setNotifications([]);
-  }, []);
   const toggleTheme = useCallback(() => setTheme((current) => current === 'dark' ? 'light' : 'dark'), []);
-  const setAdminMode = useCallback((enabled) => {
-    setAdminModeState(Boolean(enabled));
-    localStorage.setItem(ADMIN_MODE_KEY, enabled ? 'true' : 'false');
-  }, []);
-
   const createCommunity = useCallback(async (name) => {
     try {
       const { community: created } = await apiRequest('/communities', { method: 'POST', body: JSON.stringify({ name }) });
@@ -177,6 +223,10 @@ export function AppProvider({ children }) {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/rsvp`, { method: 'PATCH', body: JSON.stringify({ response }) });
     applyFixture(fixture);
   }, [applyFixture]);
+  const setFixtureLeaderboard = useCallback(async (fixtureId, settings) => {
+    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/leaderboard`, { method: 'PATCH', body: JSON.stringify(settings) });
+    applyFixture(fixture);
+  }, [applyFixture]);
   const setFixtureCapacity = useCallback(async (fixtureId, capacity) => {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/capacity`, { method: 'PATCH', body: JSON.stringify({ capacity }) });
     applyFixture(fixture);
@@ -212,6 +262,6 @@ export function AppProvider({ children }) {
   }, []);
   const loadPlayerProfile = useCallback(async (playerId) => apiRequest(`/users/${playerId}/profile`), []);
 
-  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, notifications, theme, toggleTheme, adminMode, setAdminMode, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, setFixtureRsvp, setFixtureLeaderboard, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Dropdown } from '../components/Dropdown';
+import { FixtureLeaderboardFields } from '../components/FixtureLeaderboardFields';
 import { useApp } from '../context/AppContext';
 
 const durationOptions = [60, 75, 90, 105, 120].map(minutes => ({ value: String(minutes), label: minutes + ' minutes' }));
@@ -19,6 +20,8 @@ export function CreateFixturePage({ navigate }) {
     description: '',
     duration: '90',
     capacity: '',
+    city: '',
+    countsForGlobalLeaderboard: false,
   });
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -31,6 +34,7 @@ export function CreateFixturePage({ navigate }) {
     if (!form.title.trim()) { setError('Match name is required'); return; }
     if (!form.date) { setError('Date is required'); return; }
     if (!form.time) { setError('Start time is required'); return; }
+    if (form.countsForGlobalLeaderboard && !form.city) { setError('Choose a city to include this fixture in the global leaderboard.'); return; }
     setError('');
     setIsSubmitting(true);
     const id = await createFixture({ ...form, capacity: form.capacity === '' ? null : Number(form.capacity) });
@@ -95,6 +99,10 @@ export function CreateFixturePage({ navigate }) {
               onChange={set('venue')}
             />
           </div>
+
+          <FixtureLeaderboardFields city={form.city} isPublic={form.countsForGlobalLeaderboard}
+            onCityChange={value => updateField('city', value)}
+            onVisibilityChange={value => updateField('countsForGlobalLeaderboard', value)} />
 
           {/* Duration */}
           <div className="input-group">

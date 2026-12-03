@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const cities = require("../config/cities.json");
 
 const statSchema = new mongoose.Schema({
   player: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -26,6 +27,8 @@ const fixtureSchema = new mongoose.Schema({
   dateTime: { type: Date, required: true },
   duration: { type: Number, default: 90, min: 1, max: 360 },
   venue: { type: String, trim: true, default: "" },
+  city: { type: String, enum: ["", ...cities], default: "" },
+  countsForGlobalLeaderboard: { type: Boolean, default: false },
   description: { type: String, trim: true, default: "" },
   status: { type: String, enum: ["scheduled", "completed", "abandoned"], default: "scheduled" },
   endedAt: { type: Date },
@@ -47,5 +50,7 @@ const fixtureSchema = new mongoose.Schema({
   stats: [statSchema],
   events: [eventSchema],
 }, { timestamps: true });
+
+fixtureSchema.index({ status: 1, countsForGlobalLeaderboard: 1, city: 1 });
 
 module.exports = mongoose.model("Fixture", fixtureSchema);

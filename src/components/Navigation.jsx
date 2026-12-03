@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
-import { House, UsersRound, MapPin, UserRound } from 'lucide-react';
+import { House, UsersRound, MapPin, Trophy, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 const destinations = [
   { path: 'home', label: 'Home', icon: House },
   { path: 'community', label: 'Community', icon: UsersRound },
   { path: 'venues', label: 'Venues', icon: MapPin },
+  { path: 'leaderboards', label: 'Leaderboards', icon: Trophy },
   { path: 'profile', label: 'Profile', icon: UserRound },
 ];
 

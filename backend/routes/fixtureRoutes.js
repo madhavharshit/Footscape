@@ -4,6 +4,7 @@ const Membership = require("../models/Membership");
 const User = require("../models/User");
 const authenticate = require("../middleware/authenticate");
 const { idOf, populateFixture, serializeFixture } = require("../utils/fixture");
+const { parseLeaderboardSettings } = require("../utils/leaderboards");
 const { changeRoster, validCapacity } = require("../utils/roster");
 const { createNotifications } = require("../utils/notifications");
 const { outcomeForScore, scoreForFixture } = require("../utils/playerStatistics");
@@ -102,7 +103,9 @@ router.post("/community/:communityId", async (req, res, next) => {
     const { title, dateTime, duration, venue, description, capacity = null } = req.body;
     if (!title?.trim() || !dateTime) return res.status(400).json({ message: "Match name and date/time are required" });
     if (!validCapacity(capacity)) return res.status(400).json({ message: "Enter a player limit from 1 to 100, or leave it unlimited." });
-    const fixture = await Fixture.create({ community: req.params.communityId, createdBy: req.user._id, title, dateTime, duration, venue, description, capacity });
+    const leaderboard = parseLeaderboardSettings(req.body);
+    if (leaderboard.error) return res.status(400).json({ message: leaderboard.error });
+    const fixture = await Fixture.create({ community: req.params.communityId, createdBy: req.user._id, title, dateTime, duration, venue, description, capacity, ...leaderboard });
     const result = serializeFixture(await populateFixture(Fixture.findById(fixture._id)));
     emitFixture(req, result);
     const members = await Membership.find({ community: req.params.communityId, user: { $ne: req.user._id } }).select("user");
@@ -126,6 +129,21 @@ router.get("/:fixtureId", async (req, res, next) => {
     if (!await membershipFor(req.user._id, fixture.community)) return res.status(403).json({ message: "You are not a member of this community" });
     return res.json({ fixture: serializeFixture(fixture) });
   } catch (error) { return next(error); }
+});
+
+router.patch("/:fixtureId/leaderboard", async (req, res) => {
+  const fixture = await Fixture.findById(req.params.fixtureId);
+  if (!fixture) return res.status(404).json({ message: "Fixture not found" });
+  const membership = await membershipFor(req.user._id, fixture.community);
+  if (membership?.role !== "admin") return res.status(403).json({ message: "Only community admins can change where this match is ranked." });
+
+  const leaderboard = parseLeaderboardSettings(req.body || {});
+  if (leaderboard.error) return res.status(400).json({ message: leaderboard.error });
+  const updated = await Fixture.findByIdAndUpdate(fixture.id, { $set: leaderboard, $inc: { __v: 1 } }, { new: true });
+  if (!updated) return res.status(404).json({ message: "Fixture not found" });
+  const result = serializeFixture(updated);
+  emitFixture(req, result);
+  return res.json({ fixture: result });
 });
 
 router.patch("/:fixtureId/rsvp", (req, res) => {

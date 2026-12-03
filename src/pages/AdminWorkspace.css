@@ -1,0 +1,33 @@
+.admin-community-link { display: flex; align-items: center; gap: 6px; min-height: 30px; color: var(--text-primary); font-size: 13px; font-weight: 800; }
+.admin-community-link svg { flex: none; color: var(--green); }
+.admin-community-link:hover { color: var(--green); }
+.admin-people-actions, .admin-member-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.admin-people-actions .admin-icon-button, .admin-member-actions .admin-icon-button { width: 44px; height: 44px; cursor: pointer; }
+.admin-danger-icon { color: var(--red); }
+.admin-danger-icon:hover:not(:disabled) { background: var(--surface-2); border-color: var(--red); }
+.admin-success { color: var(--green); font-size: 14px; }
+.admin-add-member { padding: 16px; display: grid; gap: 12px; }
+.admin-add-member h2, .admin-members-title { font-size: 18px; font-weight: 800; }
+.admin-add-member label span { color: var(--text-secondary); font-size: 13px; font-weight: 700; }
+.admin-members-title { margin-bottom: 10px; }
+.admin-members { list-style: none; margin-top: 10px; }
+.admin-confirmation {
+  margin: auto;
+  width: min(420px, calc(100vw - 32px));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 20px;
+}
+.admin-confirmation::backdrop { background: #0009; }
+.admin-confirmation h2 { margin-bottom: 8px; }
+.admin-confirmation p { color: var(--text-secondary); }
+.admin-confirmation-actions { display: flex; gap: 8px; margin-top: 16px; }
+.admin-confirmation-actions > button { flex: 1; }
+.admin-danger-button { border: 1px solid var(--red); color: var(--red); background: var(--surface-2); }
+.admin-danger-button:hover:not(:disabled) { background: var(--team-b-bg); }
+@media (max-width: 430px) {
+  .admin-user-row { flex-wrap: wrap; }
+  .admin-people-actions { justify-content: flex-end; width: 100%; }
+}

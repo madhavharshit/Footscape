@@ -42,14 +42,14 @@ export function CreateJoinCommunity({ navigate }) {
             <span className="auth-tab-indicator" aria-hidden="true" />
             <button
               type="button"
-              aria-pressed={mode === 'create'} className={mode === 'create' ? 'active' : ''}
+              disabled={isSubmitting} aria-pressed={mode === 'create'} className={mode === 'create' ? 'active' : ''}
               onClick={() => { setMode('create'); setError(''); }}
             >
               Create
             </button>
             <button
               type="button"
-              aria-pressed={mode === 'join'} className={mode === 'join' ? 'active' : ''}
+              disabled={isSubmitting} aria-pressed={mode === 'join'} className={mode === 'join' ? 'active' : ''}
               onClick={() => { setMode('join'); setError(''); }}
             >
               Join
@@ -59,21 +59,21 @@ export function CreateJoinCommunity({ navigate }) {
           {mode === 'create' ? (
             <input
               className="input-field"
-              aria-label="Community name" required value={communityName}
+              aria-label="Community name" aria-invalid={error ? true : undefined} aria-describedby={error ? 'community-entry-error' : undefined} required maxLength={100} disabled={isSubmitting} value={communityName}
               onChange={(event) => { setError(''); setCommunityName(event.target.value); }}
               placeholder="Community name"
             />
           ) : (
             <input
               className="input-field"
-              aria-label="Invite code" required value={inviteCode}
+              aria-label="Invite code" aria-invalid={error ? true : undefined} aria-describedby={error ? 'community-entry-error' : undefined} required disabled={isSubmitting} value={inviteCode}
               onChange={(event) => { setError(''); setInviteCode(event.target.value); }}
               placeholder="Invite code, e.g. SFC-2024"
               style={{ textTransform: 'uppercase' }}
             />
           )}
 
-          {error && <p className="form-error" role="alert">{error}</p>}
+          {error && <p id="community-entry-error" className="form-error" role="alert">{error}</p>}
 
           <button
             className="btn btn-primary"
