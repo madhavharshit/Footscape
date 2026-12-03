@@ -4,7 +4,10 @@ const Community = require("../models/Community");
 const Membership = require("../models/Membership");
 const User = require("../models/User");
 const AuthOtp = require("../models/AuthOtp");
+const Fixture = require("../models/Fixture");
+const Notification = require("../models/Notification");
 const authenticate = require("../middleware/authenticate");
+const { lockCommunity } = require("../utils/communityWrite");
 const { validateCommunityName } = require("../utils/communityName");
 const { removeUpcomingAttendance, publishAdminChange } = require("../utils/adminChanges");
 
@@ -65,7 +68,35 @@ router.get("/communities/:communityId", async (req, res) => {
   const members = roster.filter(row => row.user).map(row => ({
     ...person(row.user), role: row.role, isLead: id(row.user) === id(community.admin),
   })).sort((a, b) => Number(b.isLead) - Number(a.isLead) || a.name.localeCompare(b.name));
-  return res.json({ community: serializeCommunity(community, members.length), members });
+  return res.json({ community: serializeCommunity(community, members.length), members, canDeleteCommunity: isMasterAdmin(req.user) });
+});
+
+router.delete("/communities/:communityId", async (req, res) => {
+  if (!isMasterAdmin(req.user)) return res.status(403).json({ message: "Only the master admin can delete a community." });
+
+  const result = await Community.db.transaction(async session => {
+    const community = await Community.findOneAndDelete({ _id: req.params.communityId }, { session });
+    if (!community) return null;
+    const filter = { community: community._id };
+    const members = await Membership.find(filter).select("user").session(session);
+    await Membership.deleteMany(filter, { session });
+    await Fixture.deleteMany(filter, { session });
+    await Notification.deleteMany(filter, { session });
+    return { community, recipients: [...new Set([req.user.id, id(community.admin), ...members.map(row => id(row.user))])] };
+  });
+  if (!result) return res.status(404).json({ message: "Community not found." });
+
+  const { community, recipients } = result;
+  const io = req.app.get("io");
+  const room = `community:${community.id}`;
+  io?.in(room).socketsLeave(room);
+  io?.to(recipients.map(userId => `user:${userId}`)).emit("account:communities-updated", { id: community.id, removed: true, deleted: true });
+  await publishAdminChange(req, { notices: [{
+    userIds: recipients,
+    title: "Community deleted",
+    message: `${community.name} and its match history were deleted.`,
+  }] });
+  return res.json({ ok: true });
 });
 
 router.patch("/users/:userId/role", async (req, res) => {
@@ -97,7 +128,7 @@ router.post("/communities/:communityId/members", async (req, res) => {
   const username = identifier.startsWith("@") ? identifier : `@${identifier}`;
 
   const result = await User.db.transaction(async session => {
-    const community = await Community.findById(req.params.communityId).session(session);
+    const community = await lockCommunity({ _id: req.params.communityId }, session);
     if (!community) return { status: 404, message: "Community not found." };
     // Claim a write on the account so concurrent account deletion also checks this membership.
     const user = await User.findOneAndUpdate(
@@ -187,8 +218,11 @@ router.delete("/users/:userId", async (req, res) => {
     const user = await User.findById(req.params.userId).session(session);
     const error = targetError(req.user, user);
     if (error) return error;
-    if (await Community.exists({ admin: user.id }).session(session)) {
-      return { status: 409, message: "This account leads a community. Assign another lead before deleting it." };
+    const leads = await Community.find({ admin: user.id }).select("name").session(session);
+    if (leads.length) {
+      return { status: 409, code: "COMMUNITY_LEAD",
+        message: "Assign a new lead in each community below before deleting this account.",
+        details: { communities: leads.map(community => ({ id: id(community), name: community.name })) } };
     }
 
     const memberships = await Membership.find({ user: user.id }).select("community").session(session);
@@ -203,7 +237,10 @@ router.delete("/users/:userId", async (req, res) => {
     const fixtures = await removeUpcomingAttendance(user.id, communityIds, session);
     return { user, communityIds, fixtures };
   });
-  if (result.status) return res.status(result.status).json({ message: result.message });
+  if (result.status) {
+    const { status, message, code, details } = result;
+    return res.status(status).json({ message, code, details });
+  }
   await publishAdminChange(req, {
     userId: result.user.id, deleted: result.communityIds, fixtures: result.fixtures, notices: [
       notice(req.user.id, "User account deleted", `${result.user.name}’s account was deleted. Completed match records were kept.`),

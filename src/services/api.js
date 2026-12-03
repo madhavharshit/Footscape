@@ -20,6 +20,9 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) {
     const error = new Error(body.message || 'Something went wrong. Please try again.');
     error.field = body.field;
+    error.status = response.status;
+    error.code = body.code;
+    error.details = body.details;
     throw error;
   }
   return body;

@@ -11,9 +11,15 @@
 .admin-add-member label span { color: var(--text-secondary); font-size: 13px; font-weight: 700; }
 .admin-members-title { margin-bottom: 10px; }
 .admin-members { list-style: none; margin-top: 10px; }
+.admin-delete-community { display: grid; gap: 10px; padding: 16px; }
+.admin-delete-community h2 { font-size: 18px; }
+.admin-delete-community p { color: var(--text-secondary); font-size: 14px; }
+.admin-delete-community .btn { justify-self: start; min-height: 44px; }
 .admin-confirmation {
   margin: auto;
   width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
@@ -23,6 +29,9 @@
 .admin-confirmation::backdrop { background: #0009; }
 .admin-confirmation h2 { margin-bottom: 8px; }
 .admin-confirmation p { color: var(--text-secondary); }
+.admin-dialog-links { list-style: none; margin-top: 12px; }
+.admin-dialog-links a { min-height: 44px; }
+.admin-dialog-error { margin-top: 12px; }
 .admin-confirmation-actions { display: flex; gap: 8px; margin-top: 16px; }
 .admin-confirmation-actions > button { flex: 1; }
 .admin-danger-button { border: 1px solid var(--red); color: var(--red); background: var(--surface-2); }

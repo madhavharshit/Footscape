@@ -37,6 +37,8 @@ export function StatusBadge({ status }) {
     upcoming:  { cls: 'badge-upcoming', label: 'Upcoming' },
     past:      { cls: 'badge-past',     label: 'Past' },
     completed: { cls: 'badge-completed',label: 'Completed' },
+    cancelled: { cls: 'badge-past', label: 'Cancelled' },
+    abandoned: { cls: 'badge-past', label: 'Abandoned' },
   };
   const { cls, label, icon: Icon } = map[status] || map.past;
   return <span className={`badge ${cls}`}>{Icon && <Icon className="status-icon" size={8} fill="currentColor" />} {label}</span>;
@@ -60,7 +62,7 @@ export function FixtureTile({ fixture }) {
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
-          <StatusBadge status={fixture.status === 'completed' ? 'completed' : status} />
+          <StatusBadge status={status === 'past' ? fixture.status : status} />
           <h4 style={{ marginTop: 6, marginBottom: 4 }}>{fixture.title}</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <span style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -88,11 +90,11 @@ export function FixtureTile({ fixture }) {
           {status === 'upcoming' && <AvatarStack playerIds={fixture.rsvpIds} max={5} />}
           {status === 'upcoming' && (fixture.rsvpIds.length > 0 || fixture.capacity != null) && (
             <span style={{ fontSize: 13, color: 'var(--green)', fontWeight: 600 }}>
-              {fixture.rsvpIds.length}{status === 'upcoming' && fixture.capacity != null && `/${fixture.capacity}`} going{status === 'upcoming' && fixture.waitlistIds?.length ? ` · ${fixture.waitlistIds.length} waiting` : ''}
+              {fixture.rsvpIds.length}{fixture.capacity != null && `/${fixture.capacity}`} playing{fixture.waitlistIds?.length ? ` · ${fixture.waitlistIds.length} waiting` : ''}
             </span>
           )}
         </div>
-        {status === 'past' && <span className="fixture-tile-recap">{fixture.status === 'completed' ? 'Match recap' : fixture.status === 'abandoned' ? 'Abandoned' : 'Result pending'}</span>}
+        {fixture.status === 'completed' && <span className="fixture-tile-recap">Match recap</span>}
         <ChevronRight className="chevron-icon" size={17} />
       </div>
     </Link>

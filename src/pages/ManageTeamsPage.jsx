@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import { ArrowLeft, Info } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { Navigate } from 'react-router-dom';
+import { canHostFixture, useApp } from '../context/AppContext';
 
 export function ManageTeamsPage({ params, navigate }) {
-  const { getFixture, assignTeam, getPlayer } = useApp();
+  const { getFixture, assignTeam, getPlayer, currentUser } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   if (!fixture) return null;
+  if (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled') {
+    return <Navigate to={`/fixtures/${fixture.id}`} replace />;
+  }
 
   // Players who RSVPed
   const rsvpPlayers = fixture.rsvpIds.map(id => getPlayer(id)).filter(Boolean);
+  const teamCapacity = fixture.teamCapacity ?? fixture.playersPerSide;
 
   // Categorise each
   const getTeam = (id) => {
@@ -47,7 +52,7 @@ export function ManageTeamsPage({ params, navigate }) {
       }}>
         {/* ← A button */}
         <button
-          aria-label={`Team A for ${player.name}`} disabled={saving || fixture.status !== 'scheduled'} aria-pressed={team === 'A'} onClick={() => handleAssign(player.id, 'A')}
+          aria-label={`Team A for ${player.name}`} disabled={saving || (team !== 'A' && teamCapacity != null && teamA.length >= teamCapacity)} aria-pressed={team === 'A'} onClick={() => handleAssign(player.id, 'A')}
           style={{
             width: 32, height: 32, borderRadius: 8,
             border: `1.5px solid ${team === 'A' ? 'var(--blue)' : 'var(--border)'}`,
@@ -71,7 +76,7 @@ export function ManageTeamsPage({ params, navigate }) {
 
         {/* B → button */}
         <button
-          aria-label={`Team B for ${player.name}`} disabled={saving || fixture.status !== 'scheduled'} aria-pressed={team === 'B'} onClick={() => handleAssign(player.id, 'B')}
+          aria-label={`Team B for ${player.name}`} disabled={saving || (team !== 'B' && teamCapacity != null && teamB.length >= teamCapacity)} aria-pressed={team === 'B'} onClick={() => handleAssign(player.id, 'B')}
           style={{
             width: 32, height: 32, borderRadius: 8,
             border: `1.5px solid ${team === 'B' ? 'var(--red)' : 'var(--border)'}`,
@@ -110,7 +115,7 @@ export function ManageTeamsPage({ params, navigate }) {
             padding: '12px', textAlign: 'center',
             border: '1.5px solid var(--border)',
           }}>
-            <div style={{ color: 'var(--blue)', fontWeight: 800, fontSize: 22 }}>{teamA.length}</div>
+            <div style={{ color: 'var(--blue)', fontWeight: 800, fontSize: 22 }}>{teamA.length}{teamCapacity != null && ` / ${teamCapacity}`}</div>
             <div style={{ color: 'var(--blue)', fontSize: 12, fontWeight: 600 }}>Team A</div>
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, textAlign: 'center' }}>
@@ -121,7 +126,7 @@ export function ManageTeamsPage({ params, navigate }) {
             padding: '12px', textAlign: 'center',
             border: '1.5px solid var(--border)',
           }}>
-            <div style={{ color: 'var(--red)', fontWeight: 800, fontSize: 22 }}>{teamB.length}</div>
+            <div style={{ color: 'var(--red)', fontWeight: 800, fontSize: 22 }}>{teamB.length}{teamCapacity != null && ` / ${teamCapacity}`}</div>
             <div style={{ color: 'var(--red)', fontSize: 12, fontWeight: 600 }}>Team B</div>
           </div>
         </div>

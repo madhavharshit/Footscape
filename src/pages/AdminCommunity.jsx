@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Search, ShieldCheck, UserMinus, UserPlus } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowLeft, Search, ShieldCheck, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { AdminConfirmation } from '../components/AdminConfirmation';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 
 export function AdminCommunity({ communityId }) {
   const { adminRevision } = useApp();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [identifier, setIdentifier] = useState('');
   const [query, setQuery] = useState('');
@@ -14,13 +15,17 @@ export function AdminCommunity({ communityId }) {
   const [success, setSuccess] = useState('');
   const [pending, setPending] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const [reload, setReload] = useState(0);
   const path = `/admin/communities/${communityId}`;
 
   useEffect(() => {
     const controller = new AbortController();
     apiRequest(path, { signal: controller.signal }).then(setData).catch(failure => {
-      if (!controller.signal.aborted) setError(failure.message);
+      if (!controller.signal.aborted) {
+        if (failure.status === 404) setData(null);
+        setError(failure.message);
+      }
     });
     return () => controller.abort();
   }, [path, adminRevision, reload]);
@@ -45,6 +50,19 @@ export function AdminCommunity({ communityId }) {
     } catch (failure) { setError(failure.message); }
     finally {
       setConfirmation(null);
+      setPending(false);
+    }
+  }
+
+  async function deleteCommunity() {
+    setPending(true);
+    setDeleteError('');
+    try {
+      await apiRequest(path, { method: 'DELETE' });
+      navigate('/admin', { replace: true, state: { communityDeleted: `${confirmation.name} was deleted. User accounts were kept.` } });
+    } catch (failure) {
+      setDeleteError(failure.message);
+    } finally {
       setPending(false);
     }
   }
@@ -91,6 +109,14 @@ export function AdminCommunity({ communityId }) {
           </ul>
           {!members.length && <p className="list-empty">No matching members.</p>}
         </section>
+        {data.canDeleteCommunity && <section className="card admin-delete-community" aria-labelledby="admin-delete-community-heading">
+          <h2 id="admin-delete-community-heading">Delete community</h2>
+          <p>Permanently delete this community, its memberships, and all of its matches and results. Everyone keeps their Footscape account.</p>
+          <button type="button" className="btn admin-danger-button" disabled={pending}
+            onClick={() => { setDeleteError(''); setConfirmation({ type: 'delete', name: data.community.name }); }}>
+            <Trash2 size={16} /> Delete community
+          </button>
+        </section>}
       </> : !error ? <p className="admin-loading" role="status">Loading members…</p> : <button className="btn btn-secondary"
         onClick={() => { setError(''); setReload(value => value + 1); }}>Try again</button>}
     </main>
@@ -99,5 +125,10 @@ export function AdminCommunity({ communityId }) {
       description={remove ? 'They’ll lose access to this community and any confirmed spots in upcoming community matches.' : 'They’ll manage this community. The current lead will become a regular member.'}
       actionLabel={remove ? 'Remove member' : 'Transfer leadership'} danger={remove} busy={pending}
       onCancel={() => setConfirmation(null)} onConfirm={() => perform(confirmation)} />}
+    {confirmation?.type === 'delete' && <AdminConfirmation
+      title={`Delete ${confirmation.name}?`}
+      description="This permanently removes the community, its memberships, and all of its matches and results. Everyone keeps their Footscape account."
+      actionLabel="Delete community" danger busy={pending} error={deleteError}
+      onCancel={() => setConfirmation(null)} onConfirm={deleteCommunity} />}
   </>;
 }

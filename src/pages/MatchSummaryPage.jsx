@@ -1,37 +1,36 @@
 import { ArrowLeft, CalendarDays, Goal, MapPin, MessageSquare, Trophy } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { Avatar } from '../components/shared';
-import { FixtureLeaderboardSettings } from '../components/FixtureLeaderboardFields';
 import { ShareButton } from '../components/ShareButton';
 import { useApp } from '../context/AppContext';
 import { matchClock, matchRecap } from '../utils/matchRecap';
 import './MatchSummaryPage.css';
 
 export function MatchSummaryPage({ params }) {
-  const { getFixture, getStatus, getScore, getPlayer, currentUser } = useApp();
+  const { getFixture, getStatus, getScore, getPlayer } = useApp();
   const fixture = getFixture(params.fixtureId);
   if (!fixture) return null;
-  if (getStatus(fixture) !== 'past' && fixture.status !== 'abandoned') {
+  if (getStatus(fixture) !== 'past') {
     return <Navigate to={`/fixtures/${fixture.id}`} replace />;
   }
 
   const completed = fixture.status === 'completed';
-  const abandoned = fixture.status === 'abandoned';
+  const cancelled = fixture.status === 'cancelled';
   const score = getScore(fixture);
   const { performances, awards, events } = matchRecap(fixture, getPlayer);
   const date = new Date(fixture.dateTime);
   const place = [fixture.venue, fixture.city].filter(Boolean).join(' · ');
-  const hasScore = completed || Boolean(fixture.result) || performances.some(player => player.goals > 0);
+  const hasScore = !cancelled && (completed || Boolean(fixture.result) || performances.some(player => player.goals > 0));
   const outcome = score.a === score.b ? 'Draw' : `Team ${score.a > score.b ? 'A' : 'B'} wins`;
 
   return <>
     <header className="page-header recap-header">
       <Link className="back-btn" to="/home" aria-label="Back to Home"><ArrowLeft size={18} /></Link>
-      <h1>Match recap</h1>
+      <h1>{cancelled ? 'Fixture details' : 'Match recap'}</h1>
     </header>
     <main className="page-content recap-content">
       <section className="card recap-scoreboard" aria-labelledby="recap-title">
-        <span className={`badge ${completed ? 'badge-completed' : 'badge-past'}`}>{completed ? 'Full time' : abandoned ? 'Abandoned' : 'Result pending'}</span>
+        <span className={`badge ${completed ? 'badge-completed' : 'badge-past'}`}>{completed ? 'Full time' : cancelled ? 'Cancelled' : 'Abandoned'}</span>
         <h2 id="recap-title">{fixture.title}</h2>
         <div className="recap-meta">
           <span><CalendarDays size={15} aria-hidden="true" />{date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
@@ -42,7 +41,7 @@ export function MatchSummaryPage({ params }) {
           <span aria-hidden="true">–</span>
           <div><span className="team-b-text">Team B</span><strong>{score.b}</strong></div>
         </div>}
-        <p className="recap-result">{completed ? outcome : hasScore ? 'Last recorded score' : 'No score has been recorded yet.'}</p>
+        <p className="recap-result">{cancelled ? 'The host called off this match before kickoff.' : completed ? outcome : hasScore ? 'Last recorded score' : 'No score has been recorded yet.'}</p>
       </section>
 
       {completed && <section className="card recap-award" aria-labelledby="recap-award-heading">
@@ -58,7 +57,7 @@ export function MatchSummaryPage({ params }) {
         </div>
       </section>}
 
-      <div className="recap-columns">
+      {!cancelled && <div className="recap-columns">
         <section className="card recap-panel" aria-labelledby="recap-timeline-heading">
           <h3 id="recap-timeline-heading">Match timeline</h3>
           {events.length ? <ol className="recap-timeline">
@@ -87,11 +86,9 @@ export function MatchSummaryPage({ params }) {
             </tr>)}</tbody>
           </table> : <p className="recap-empty">No player stats were recorded for this match.</p>}
         </section>
-      </div>
+      </div>}
 
-      {currentUser.isAdmin && fixture.status === 'scheduled' && <Link className="btn btn-primary" to={`/fixtures/${fixture.id}/live`}>Finalize match result</Link>}
-      {currentUser.isAdmin && <FixtureLeaderboardSettings fixture={fixture} />}
-      <ShareButton title={fixture.title} label="Share match recap" />
+      <ShareButton title={fixture.title} label={cancelled ? 'Share fixture' : 'Share match recap'} />
     </main>
   </>;
 }

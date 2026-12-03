@@ -61,7 +61,7 @@ export function LeaderboardsPage() {
         <Link to={currentUser ? '/connect' : '/auth'} className="btn btn-secondary">{currentUser ? 'Create or join a community' : 'Sign in'}</Link>
       </section> : <>
         <section className="card season-heading">
-          <div><h2>Global standings</h2><p>Completed matches shared on the public leaderboard.</p></div>
+          <div><h2>Global standings</h2><p>Results from completed public venue matches.</p></div>
           <Dropdown label="Filter by city" value={city} onChange={setCity}
             leadingIcon={<MapPin className="dropdown-leading-icon" size={15} aria-hidden="true" />}
             options={[{ value: '', label: 'All cities' }, ...cityOptions]} />
@@ -110,7 +110,7 @@ function GlobalStandings({ city, metric, setMetric }) {
     <SeasonTotals stats={[{ label: 'Completed matches', total: data.matches }, { label: 'Ranked players', total: data.players.length }]} />
     {error && <p className="form-error" role="status">Couldn’t refresh the rankings. Showing the last loaded results.</p>}
     <PlayerStandings players={data.players} metric={metric} setMetric={setMetric}
-      empty={city ? `No results have been shared from ${city} yet.` : 'No matches have been shared on the global leaderboard yet.'} />
+      empty={city ? `No public venue results from ${city} yet.` : 'No public venue results have been recorded yet.'} />
   </>;
 }
 

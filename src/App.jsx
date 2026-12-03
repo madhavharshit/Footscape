@@ -6,7 +6,7 @@ import { apiRequest } from './services/api';
 import { AuthPage } from './pages/AuthPage';
 import { CreateJoinCommunity } from './pages/CreateJoinCommunity';
 import { HomePage } from './pages/HomePage';
-import { CreateFixturePage } from './pages/CreateFixturePage';
+import { CreateFixturePage, EditFixturePage } from './pages/CreateFixturePage';
 import { FixtureDetailPage } from './pages/FixtureDetailPage';
 import { ManageTeamsPage } from './pages/ManageTeamsPage';
 import { LiveMatchPage } from './pages/LiveMatchPage';
@@ -31,6 +31,7 @@ const routeFor = (name, params = {}) => {
     'player-profile': `/players/${params.playerId}`,
     'create-fixture': '/fixtures/new',
     fixture: `/fixtures/${params.fixtureId}`,
+    'edit-fixture': `/fixtures/${params.fixtureId}/edit`,
     'manage-teams': `/fixtures/${params.fixtureId}/teams`,
     live: `/fixtures/${params.fixtureId}/live`,
     summary: `/fixtures/${params.fixtureId}/summary`,
@@ -123,6 +124,7 @@ function AppRoutes() {
           <Route path="/connect" element={<Page Component={CreateJoinCommunity} />} />
           <Route path="/fixtures/new" element={<Page Component={CreateFixturePage} />} />
           <Route path="/fixtures/:fixtureId" element={<FixturePage Component={FixtureDetailPage} />} />
+          <Route path="/fixtures/:fixtureId/edit" element={<FixturePage Component={EditFixturePage} />} />
           <Route path="/fixtures/:fixtureId/teams" element={<FixturePage Component={ManageTeamsPage} />} />
           <Route path="/fixtures/:fixtureId/live" element={<FixturePage Component={LiveMatchPage} />} />
           <Route path="/fixtures/:fixtureId/summary" element={<FixturePage Component={MatchSummaryPage} />} />

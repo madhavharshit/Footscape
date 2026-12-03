@@ -5,11 +5,12 @@ const express = require("express");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const Fixture = require("../models/Fixture");
+const Community = require("../models/Community");
 const Membership = require("../models/Membership");
 const Notification = require("../models/Notification");
 const fixtures = require("../routes/fixtureRoutes");
 
-test("RSVP requests keep the last spot atomic and promote the first waiting player", async (t) => {
+test("competing team selections respect each side’s capacity and promote the shared waitlist in order", async (t) => {
   process.env.JWT_SECRET = "fixture-test-key";
   const organizer = new User({ name: "Organizer" });
   const first = new User({ name: "First" });
@@ -19,7 +20,7 @@ test("RSVP requests keep the last spot atomic and promote the first waiting play
   const accounts = [organizer, first, second, third, outsider];
   let snapshot = new Fixture({
     community: organizer._id, createdBy: organizer._id, title: "Friday football",
-    dateTime: new Date(Date.now() + 3600000), capacity: 1, __v: 0,
+    dateTime: new Date(Date.now() + 3600000), capacity: 2, playersPerSide: 1, __v: 0,
   }).toObject();
 
   t.mock.method(User, "findById", async id => accounts.find(account => account.id === id));
@@ -60,39 +61,42 @@ test("RSVP requests keep the last spot atomic and promote the first waiting play
     return { status: response.status, body: await response.json() };
   }
 
-  const concurrent = await Promise.all([first, second].map(account => patch(account, "rsvp", { response: "going" })));
-  assert.deepEqual(concurrent.map(result => result.status), [200, 200]);
-  const confirmed = accounts.find(account => account.id === String(snapshot.rsvp[0]));
-  const waiting = accounts.find(account => account.id === String(snapshot.waitlist[0]));
-  assert.ok(confirmed && waiting);
+  const concurrent = await Promise.all([first, second].map(account => patch(account, "rsvp", { response: "A" })));
+  assert.deepEqual(concurrent.map(result => result.status).sort(), [200, 409]);
+  const confirmed = accounts.find(account => account.id === String(snapshot.teams.A[0]));
+  const waiting = [first, second].find(account => account !== confirmed);
   assert.equal(snapshot.rsvp.length, 1);
-  assert.equal(snapshot.waitlist.length, 1);
+  assert.equal(snapshot.waitlist.length, 0);
   assert.equal(notices.length, 0);
-  await patch(third, "rsvp", { response: "going" });
-  await patch(waiting, "rsvp", { response: "going" });
+  await patch(waiting, "rsvp", { response: "waitlist" });
+  await patch(third, "rsvp", { response: "waitlist" });
+  await patch(waiting, "rsvp", { response: "waitlist" });
   assert.deepEqual(snapshot.waitlist.map(String), [waiting.id, third.id]);
 
-  assert.equal((await patch(outsider, "rsvp", { response: "going" })).status, 403);
+  assert.equal((await patch(outsider, "rsvp", { response: "B" })).status, 403);
   assert.equal((await patch(waiting, "capacity", { capacity: 2 })).status, 403);
   assert.equal((await patch(organizer, "teams", { playerId: waiting.id, team: "A" })).status, 400);
-  assert.equal((await patch(organizer, "teams", { playerId: confirmed.id, team: "A" })).status, 200);
-  const dropped = await patch(confirmed, "rsvp", { response: "maybe" });
+  assert.equal((await patch(confirmed, "rsvp", { response: "waitlist" })).status, 409);
+  const dropped = await patch(confirmed, "rsvp", { response: "clear" });
   assert.deepEqual(dropped.body.fixture.rsvpIds, [waiting.id]);
-  assert.deepEqual(dropped.body.fixture.maybeIds, [confirmed.id]);
-  assert.deepEqual(dropped.body.fixture.teams.A, []);
+  assert.deepEqual(dropped.body.fixture.teams.A, [waiting.id]);
+  assert.deepEqual(dropped.body.fixture.teams.B, []);
   assert.deepEqual(dropped.body.fixture.waitlistIds, [third.id]);
   assert.equal(String(notices[0].user), waiting.id);
 
-  const expanded = await patch(organizer, "capacity", { capacity: 2 });
-  assert.deepEqual(expanded.body.fixture.rsvpIds, [waiting.id, third.id]);
+  const switched = await patch(waiting, "rsvp", { response: "B" });
+  assert.deepEqual(switched.body.fixture.teams.A, [third.id]);
+  assert.deepEqual(switched.body.fixture.teams.B, [waiting.id]);
   assert.equal(String(notices[1].user), third.id);
-  assert.equal((await patch(organizer, "capacity", { capacity: 1 })).status, 400);
-  assert.equal((await patch(third, "rsvp", { response: "out" })).body.fixture.declinedIds[0], third.id);
-  assert.deepEqual((await patch(third, "rsvp", { response: "clear" })).body.fixture.declinedIds, []);
+  assert.equal((await patch(waiting, "rsvp", { response: "A" })).status, 409);
+  assert.deepEqual(snapshot.teams.B.map(String), [waiting.id]);
+  assert.equal((await patch(third, "rsvp", { response: "clear" })).status, 200);
   assert.ok(emitted.some(event => event.name === "fixture:updated"));
 
   snapshot.dateTime = new Date(Date.now() - 60000);
-  assert.equal((await patch(waiting, "rsvp", { response: "out" })).status, 409);
+  assert.equal((await patch(third, "rsvp", { response: "A" })).status, 200);
+  snapshot.startedAt = new Date();
+  assert.equal((await patch(waiting, "rsvp", { response: "clear" })).status, 409);
 });
 
 test("legacy fixtures preserve existing confirmed players and default to unlimited", () => {
@@ -101,6 +105,135 @@ test("legacy fixtures preserve existing confirmed players and default to unlimit
   const { roster, promoted } = changeRoster(legacy, { player: "new-player", response: "going" });
   assert.equal(roster.capacity, null);
   assert.deepEqual(roster.rsvp, ["old-player", "new-player"]);
+  assert.deepEqual(roster.teams.B, ["new-player"]);
   assert.deepEqual(roster.teams.A, ["old-player"]);
   assert.deepEqual(promoted, []);
+});
+
+test("hosts can schedule, resize, reschedule, start or call off private fixtures", async (t) => {
+  process.env.JWT_SECRET = "fixture-privacy-test-key";
+  const organizer = new User({ name: "Organizer" });
+  const player = new User({ name: "Player" });
+  const supporter = new User({ name: "Supporter" });
+  const community = new Community({ admin: organizer._id });
+  const accounts = [organizer, player, supporter];
+  t.mock.method(User, "findById", async id => accounts.find(account => account.id === id));
+  t.mock.method(Community, "findOneAndUpdate", async () => community);
+  t.mock.method(Fixture.db, "transaction", async callback => callback({ test: true }));
+  t.mock.method(Membership, "findOne", ({ user }) => {
+    const membership = { role: String(user) === organizer.id ? "admin" : "member" };
+    return Object.assign(Promise.resolve(membership), { session: async () => membership });
+  });
+  t.mock.method(Membership, "find", filter => ({
+    select: async () => accounts.filter(account => account.id !== String(filter.user.$ne)).map(account => ({ user: account._id })),
+  }));
+  const stored = new Map();
+  const notices = [];
+  const create = t.mock.method(Fixture, "create", async ([data]) => {
+    const fixture = new Fixture({ ...data, __v: 0 });
+    stored.set(fixture.id, fixture.toObject());
+    return [fixture];
+  });
+  t.mock.method(Fixture, "findById", id => {
+    const snapshot = stored.get(String(id));
+    const fixture = snapshot ? Fixture.hydrate(snapshot) : null;
+    if (fixture) t.mock.method(fixture, "save", async () => {
+      fixture.__v += 1;
+      stored.set(fixture.id, fixture.toObject());
+      return fixture;
+    });
+    return Object.assign(Promise.resolve(fixture), { populate: async () => fixture });
+  });
+  t.mock.method(Fixture, "findOneAndUpdate", async (filter, update) => {
+    const snapshot = stored.get(String(filter._id));
+    if (!snapshot || snapshot.status !== filter.status || ("__v" in filter && snapshot.__v !== filter.__v) ||
+      ("startedAt" in filter && snapshot.startedAt !== filter.startedAt)) return null;
+    const next = { ...snapshot, ...update.$set, __v: snapshot.__v + update.$inc.__v };
+    stored.set(String(filter._id), next);
+    return Fixture.hydrate(next);
+  });
+  t.mock.method(Notification, "create", async data => {
+    const notice = new Notification(data);
+    await notice.validate();
+    notices.push(notice);
+    return notice;
+  });
+
+  const app = express();
+  app.set("io", { to: () => ({ emit: () => {} }) });
+  app.use(express.json(), fixtures);
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const request = (method, path, data, as = organizer) => fetch(base + path, {
+    method,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt.sign({ userId: as.id }, process.env.JWT_SECRET)}` },
+    body: JSON.stringify(data),
+  });
+  const createPath = `/community/${community.id}`;
+  const data = {
+    title: "Private fixture", venue: "Club pitch", dateTime: new Date(Date.now() + 3600000).toISOString(),
+    city: "Delhi", countsForGlobalLeaderboard: true, playersPerSide: 1,
+  };
+  assert.equal((await request("POST", createPath, { ...data, dateTime: new Date(Date.now() - 60000).toISOString() })).status, 400);
+  assert.equal((await request("POST", createPath, { ...data, playersPerSide: 1.5 })).status, 400);
+  const response = await request("POST", createPath, data);
+  assert.equal(response.status, 201);
+  const [[saved]] = create.mock.calls[0].arguments;
+  assert.equal(saved.venue, "Club pitch");
+  assert.ok(!Object.hasOwn(saved, "city"));
+  assert.ok(!Object.hasOwn(saved, "countsForGlobalLeaderboard"));
+  const { fixture } = await response.json();
+  assert.equal(fixture.playersPerSide, 1);
+  assert.equal(fixture.capacity, 2);
+  assert.equal(fixture.startedAt, null);
+  const path = `/${fixture.id}`;
+  assert.equal((await request("PATCH", path + "/leaderboard", {})).status, 404);
+  assert.equal((await request("PATCH", path + "/start", {}, player)).status, 403);
+  assert.equal((await request("PATCH", path + "/cancel", {}, player)).status, 403);
+  assert.equal((await request("PATCH", path, { venue: "Elsewhere" }, player)).status, 403);
+  assert.equal((await request("PATCH", path + "/timer", { pause: false })).status, 409);
+  assert.equal((await request("PATCH", path + "/end", {})).status, 409);
+
+  for (const [index, account] of accounts.entries()) {
+    assert.equal((await request("PATCH", path + "/rsvp", { response: ["A", "B", "waitlist"][index] }, account)).status, 200);
+  }
+  assert.equal((await request("PATCH", path + "/teams", { playerId: organizer.id, team: "A" })).status, 200);
+  assert.equal((await request("PATCH", path + "/teams", { playerId: player.id, team: "A" })).status, 400);
+  assert.equal((await request("PATCH", path + "/capacity", { capacity: 3 })).status, 409);
+  const nextTime = new Date(Date.now() + 7200000).toISOString();
+  const edit = await request("PATCH", path, { dateTime: nextTime, playersPerSide: 2 });
+  assert.equal(edit.status, 200);
+  const { fixture: edited } = await edit.json();
+  assert.equal(edited.dateTime, nextTime);
+  assert.equal(edited.capacity, 4);
+  assert.deepEqual(edited.rsvpIds, accounts.map(account => account.id));
+  assert.deepEqual(edited.waitlistIds, []);
+  assert.equal((await request("PATCH", path, { playersPerSide: 1 })).status, 400);
+  const updates = notices.filter(item => item.type === "fixture-updated");
+  assert.deepEqual(updates.map(item => String(item.user)).sort(), [player.id, supporter.id].sort());
+  assert.ok(updates[0].message.includes("IST"));
+  assert.ok(notices.some(item => item.type === "waitlist-promoted" && String(item.user) === supporter.id));
+
+  const started = await request("PATCH", path + "/start", {});
+  assert.equal(started.status, 200);
+  const live = (await started.json()).fixture;
+  assert.ok(Math.abs(Date.now() - Date.parse(live.startedAt)) < 5000);
+  assert.equal(live.dateTime, nextTime);
+  assert.equal((await (await request("PATCH", path + "/start", {})).json()).fixture.startedAt, live.startedAt);
+  assert.equal((await request("PATCH", path + "/cancel", {})).status, 409);
+  assert.equal((await request("PATCH", path, { venue: "Another pitch" })).status, 409);
+  assert.equal((await request("PATCH", path + "/rsvp", { response: "out" }, player)).status, 409);
+  assert.equal((await request("PATCH", path + "/timer", { pause: true })).status, 200);
+  assert.equal((await request("PATCH", path + "/end", {})).status, 200);
+
+  const scheduled = (await (await request("POST", createPath, data)).json()).fixture;
+  const cancelled = await request("PATCH", `/${scheduled.id}/cancel`, {});
+  assert.equal(cancelled.status, 200);
+  assert.equal((await cancelled.json()).fixture.status, "cancelled");
+  assert.equal((await request("PATCH", `/${scheduled.id}/cancel`, {})).status, 200);
+  assert.equal((await request("PATCH", `/${scheduled.id}/start`, {})).status, 409);
+  assert.deepEqual(notices.filter(item => item.type === "fixture-cancelled").map(item => String(item.user)).sort(),
+    [player.id, supporter.id].sort());
 });

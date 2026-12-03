@@ -3,33 +3,24 @@ const { once } = require("node:events");
 const { test } = require("node:test");
 const express = require("express");
 const Fixture = require("../models/Fixture");
+const VenueMatch = require("../models/VenueMatch");
 const User = require("../models/User");
 const leaderboards = require("../routes/leaderboardRoutes");
-const { cities, parseLeaderboardSettings } = require("../utils/leaderboards");
-
-test("public ranking settings require a supported city and explicit publication", () => {
-  assert.deepEqual(cities, ["Chandigarh", "Delhi", "Gurugram", "Noida", "Patiala"]);
-  assert.deepEqual(parseLeaderboardSettings({}), { city: "", countsForGlobalLeaderboard: false });
-  assert.ok(parseLeaderboardSettings({ countsForGlobalLeaderboard: true }).error);
-  assert.ok(parseLeaderboardSettings({ city: "Unknown" }).error);
-  assert.ok(parseLeaderboardSettings({ city: "Delhi", countsForGlobalLeaderboard: "true" }).error);
-  assert.deepEqual(parseLeaderboardSettings({ city: "Delhi", countsForGlobalLeaderboard: true }),
-    { city: "Delhi", countsForGlobalLeaderboard: true });
-});
-
-test("global standings expose only public completed results and filter by the fixture city", async (t) => {
+test("global standings read completed venue results only and filter by the venue city", async (t) => {
   const player = new User({ name: "Test Player", email: "private@example.test", username: "@private" });
   const played = { teams: { A: [player._id, player._id], B: [] }, stats: [{ player: player._id, goals: 2, assists: 1 }] };
-  const fixtures = [
-    { ...played, city: "Delhi", status: "completed", countsForGlobalLeaderboard: true },
-    { ...played, city: "Patiala", status: "completed", countsForGlobalLeaderboard: true },
-    { ...played, city: "Delhi", status: "completed", countsForGlobalLeaderboard: false },
-    { ...played, city: "Delhi", status: "scheduled", countsForGlobalLeaderboard: true },
+  const matches = [
+    new VenueMatch({ result: played, city: "Delhi", status: "completed" }).toObject(),
+    new VenueMatch({ result: played, city: "Patiala", status: "completed" }).toObject(),
+    new VenueMatch({ city: "Delhi", status: "completed", bookings: [{ user: player._id, status: "confirmed" }] }).toObject(),
+    new VenueMatch({ result: played, city: "Delhi", status: "open" }).toObject(),
   ];
-  t.mock.method(Fixture, "find", filter => ({
-    select: () => ({ lean: async () => fixtures.filter(fixture =>
-      Object.entries(filter).every(([key, value]) => fixture[key] === value)) }),
-  }));
+  const communityQuery = t.mock.method(Fixture, "find", () => { throw new Error("Global standings queried private fixtures"); });
+  t.mock.method(VenueMatch, "find", ({ status, city, result }) => {
+    assert.equal(status, "completed");
+    assert.deepEqual(result, { $ne: null });
+    return { select: () => ({ lean: async () => matches.filter(match => match.status === status && match.result && (!city || match.city === city)) }) };
+  });
   t.mock.method(User, "find", filter => ({
     select: async () => filter._id.$in.includes(player.id) ? [player] : [],
   }));
@@ -53,4 +44,5 @@ test("global standings expose only public completed results and filter by the fi
   assert.deepEqual(await (await request("?city=Chandigarh")).json(), { matches: 0, players: [] });
   assert.equal((await request("?city=Unknown")).status, 400);
   assert.equal((await request("?city=Delhi&city=Noida")).status, 400);
+  assert.equal(communityQuery.mock.callCount(), 0);
 });

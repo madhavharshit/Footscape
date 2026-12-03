@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Building2, Check, ChevronRight, Pencil, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AdminConfirmation } from '../components/AdminConfirmation';
 import { AdminCommunity } from './AdminCommunity';
 import { Dropdown } from '../components/Dropdown';
@@ -19,6 +19,7 @@ export function AdminPage() {
 
 function AdminWorkspace({ currentUser }) {
   const { adminRevision } = useApp();
+  const { state } = useLocation();
   const [tab, setTab] = useState('communities');
   const [query, setQuery] = useState('');
   const [data, setData] = useState({ users: [], communities: [], canManageRoles: false });
@@ -28,6 +29,7 @@ function AdminWorkspace({ currentUser }) {
   const [editingCommunity, setEditingCommunity] = useState('');
   const [communityName, setCommunityName] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteFailure, setDeleteFailure] = useState(null);
   const [recentAction, setRecentAction] = useState('');
   const [reload, setReload] = useState(0);
 
@@ -67,8 +69,9 @@ function AdminWorkspace({ currentUser }) {
       setData(current => ({ ...current, users: current.users.filter(user => user.id !== deleteTarget.id) }));
       setRecentAction(`${deleteTarget.name}’s account was deleted.`);
       setReload(value => value + 1);
-    } catch (requestError) { setError(requestError.message); }
-    finally {
+    } catch (requestError) {
+      setDeleteFailure(requestError);
+    } finally {
       setDeleteTarget(null);
       setSaving('');
     }
@@ -105,7 +108,7 @@ function AdminWorkspace({ currentUser }) {
       </div>
       <label className="admin-search"><Search size={17} /><input aria-label="Search workspace" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tab === 'communities' ? 'Search communities' : 'Search people'} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {recentAction && <p className="admin-success" role="status">{recentAction}</p>}
+      {(recentAction || state?.communityDeleted) && <p className="admin-success" role="status">{recentAction || state.communityDeleted}</p>}
       {loading ? <div className="admin-loading">Loading workspace…</div> : tab === 'communities' ? <section className="admin-list" aria-label="All communities">
         {visibleCommunities.length === 0 ? <div className="card admin-empty">No communities found.</div> : visibleCommunities.map((item) => <article className="card admin-row admin-community-row" key={item.id}>
           <div className="admin-row-icon"><Building2 size={19} /></div>
@@ -143,5 +146,14 @@ function AdminWorkspace({ currentUser }) {
       description="This removes their access and community memberships. Completed match records keep their stats under Former player."
       actionLabel="Delete account" danger busy={Boolean(saving)}
       onCancel={() => setDeleteTarget(null)} onConfirm={deleteAccount} />}
+    {deleteFailure && <AdminConfirmation
+      title={deleteFailure.code === 'COMMUNITY_LEAD' ? 'This account leads a community' : 'Couldn’t delete the account'}
+      description={deleteFailure.message} onCancel={() => setDeleteFailure(null)}>
+      {deleteFailure.details?.communities?.length > 0 && <ul className="admin-dialog-links">
+        {deleteFailure.details.communities.map(community => <li key={community.id}>
+          <Link className="admin-community-link" to={`/admin/communities/${community.id}`}>{community.name}<ChevronRight size={14} aria-hidden="true" /></Link>
+        </li>)}
+      </ul>}
+    </AdminConfirmation>}
   </>;
 }

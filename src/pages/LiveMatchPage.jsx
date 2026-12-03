@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
-import { useApp } from '../context/AppContext';
+import { canHostFixture, useApp } from '../context/AppContext';
 import { StatCounter } from '../components/shared';
 
 const formatTime = (seconds = 0) => [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60].map((value) => String(value).padStart(2, '0')).join(':');
@@ -32,10 +32,11 @@ export function LiveMatchPage({ params, navigate }) {
   if (!fixture) return null;
   const matchStatus = getStatus(fixture);
   if (matchStatus === 'upcoming') return <Navigate to={`/fixtures/${fixture.id}`} replace />;
-  if (fixture.status !== 'scheduled' || (matchStatus === 'past' && !currentUser.isAdmin)) {
+  if (matchStatus === 'past') {
     return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
   }
   const score = getScore(fixture);
+  const canHost = canHostFixture(currentUser, fixture);
   const isPaused = Boolean(fixture.timer?.paused);
   const events = [...(fixture.events || [])].sort((a, b) => b.elapsedSeconds - a.elapsedSeconds);
 
@@ -50,7 +51,9 @@ export function LiveMatchPage({ params, navigate }) {
   };
   const toggleTimer = async () => {
     setTimerBusy(true);
+    setEndError('');
     try { await setTimerPaused(fixture.id, !isPaused); }
+    catch (failure) { setEndError(failure.message); }
     finally { setTimerBusy(false); }
   };
 
@@ -68,16 +71,21 @@ export function LiveMatchPage({ params, navigate }) {
     const stats = fixture.stats[playerId] || { goals: 0, assists: 0 };
     return <div className="live-stat-row">
       <div className="live-player"><div className="avatar">{player.initials}</div><div><div>{player.name}</div><small className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}</small></div></div>
-      <div className="live-stat"><span>Goals</span>{currentUser.isAdmin ? <StatCounter label={`goals for ${player.name}`} value={stats.goals} onDecrement={() => updateStat(fixture.id, playerId, 'goals', -1)} onIncrement={() => updateStat(fixture.id, playerId, 'goals', 1)} /> : <strong>{stats.goals}</strong>}</div>
-      <div className="live-stat"><span>Assists</span>{currentUser.isAdmin ? <StatCounter label={`assists for ${player.name}`} value={stats.assists} onDecrement={() => updateStat(fixture.id, playerId, 'assists', -1)} onIncrement={() => updateStat(fixture.id, playerId, 'assists', 1)} /> : <strong>{stats.assists}</strong>}</div>
+      <div className="live-stat"><span>Goals</span>{canHost ? <StatCounter label={`goals for ${player.name}`} value={stats.goals} onDecrement={() => changeStat(playerId, 'goals', -1)} onIncrement={() => changeStat(playerId, 'goals', 1)} /> : <strong>{stats.goals}</strong>}</div>
+      <div className="live-stat"><span>Assists</span>{canHost ? <StatCounter label={`assists for ${player.name}`} value={stats.assists} onDecrement={() => changeStat(playerId, 'assists', -1)} onIncrement={() => changeStat(playerId, 'assists', 1)} /> : <strong>{stats.assists}</strong>}</div>
     </div>;
+  };
+  const changeStat = async (playerId, field, delta) => {
+    setEndError('');
+    try { await updateStat(fixture.id, playerId, field, delta); }
+    catch (failure) { setEndError(failure.message); }
   };
 
   return <>
     <div className="live-header">
-      <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button><span className="live-badge">{matchStatus === 'past' ? 'RESULT PENDING' : 'LIVE'}</span><span className="live-topbar-spacer" /></div>
+      <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button><span className="live-badge">LIVE</span><span className="live-topbar-spacer" /></div>
       <div className="live-timer-wrap"><LiveTimer key={`${fixture.id}:${fixture.timer?.pausedAt || ''}:${fixture.timer?.pausedDurationSeconds || 0}`} fixture={fixture} getElapsed={getElapsed} isPaused={isPaused} />{isPaused && <span className="timer-paused">PAUSED</span>}</div>
-      {currentUser.isAdmin && <button className={`timer-control ${isPaused ? 'resume' : 'pause'}`} onClick={toggleTimer} disabled={timerBusy}>{isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}{timerBusy ? 'Saving…' : isPaused ? 'Resume timer' : 'Pause timer'}</button>}
+      {canHost && <button className={`timer-control ${isPaused ? 'resume' : 'pause'}`} onClick={toggleTimer} disabled={timerBusy}>{isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}{timerBusy ? 'Saving…' : isPaused ? 'Resume timer' : 'Pause timer'}</button>}
       <div className="live-score"><div><small>Team A</small><strong>{score.a}</strong></div><span>–</span><div><small>Team B</small><strong>{score.b}</strong></div></div>
     </div>
 
@@ -88,12 +96,12 @@ export function LiveMatchPage({ params, navigate }) {
         {fixture.teams.A.length === 0 && fixture.teams.B.length === 0 ? <p className="live-empty">Teams have not been assigned yet.</p> : <>{fixture.teams.A.map((id) => <StatRow key={id} playerId={id} team="A" />)}{fixture.teams.B.map((id) => <StatRow key={id} playerId={id} team="B" />)}</>}
       </>}
       {tab === 'events' && <>
-        {currentUser.isAdmin && <form className="event-composer" onSubmit={saveCustomEvent}><MessageSquarePlus size={18} /><input aria-label="Match update" value={customEvent} onChange={(event) => setCustomEvent(event.target.value)} maxLength={240} placeholder="Add a match update…" /><button type="submit" disabled={isSavingEvent || !customEvent.trim()} aria-label="Add event"><Send size={16} /></button></form>}
+        {canHost && <form className="event-composer" onSubmit={saveCustomEvent}><MessageSquarePlus size={18} /><input aria-label="Match update" value={customEvent} onChange={(event) => setCustomEvent(event.target.value)} maxLength={240} placeholder="Add a match update…" /><button type="submit" disabled={isSavingEvent || !customEvent.trim()} aria-label="Add event"><Send size={16} /></button></form>}
         {eventError && <p className="live-event-error">{eventError}</p>}
         {events.length === 0 ? <div className="live-empty"><Trophy size={25} /><p>No events yet. Goals and admin updates will appear here.</p></div> : <div className="event-list">{events.map((item) => <div className={`event-item ${item.type}`} key={item.id}><span className="event-time">{formatTime(item.elapsedSeconds)}</span><span><strong>{item.type === 'goal' ? 'GOAL' : 'MATCH UPDATE'}</strong><p>{item.message}</p></span></div>)}</div>}
       </>}
       {endError && <p className="form-error" role="alert">{endError}</p>}
-      {currentUser.isAdmin && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending}>{ending ? 'Finalizing…' : 'End Match'}</button>}
+      {canHost && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending}>{ending ? 'Finalizing…' : 'End Match'}</button>}
     </div>
   </>;
 }

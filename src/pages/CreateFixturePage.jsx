@@ -1,28 +1,44 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import { Dropdown } from '../components/Dropdown';
-import { FixtureLeaderboardFields } from '../components/FixtureLeaderboardFields';
-import { useApp } from '../context/AppContext';
+import { canHostFixture, useApp } from '../context/AppContext';
 
 const durationOptions = [60, 75, 90, 105, 120].map(minutes => ({ value: String(minutes), label: minutes + ' minutes' }));
+const localDateTime = date => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString();
 
 export function CreateFixturePage({ navigate }) {
-  const { createFixture } = useApp();
+  const { community, currentUser } = useApp();
+  if (!community || !currentUser.isAdmin) return <Navigate to="/home" replace />;
+  return <FixtureForm navigate={navigate} />;
+}
 
-  const now = new Date();
-  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+export function EditFixturePage({ params, navigate }) {
+  const { currentUser, getFixture } = useApp();
+  const fixture = getFixture(params.fixtureId);
+  if (!fixture) return null;
+  if (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || fixture.startedAt) {
+    return <Navigate to={`/fixtures/${fixture.id}`} replace />;
+  }
+  return <FixtureForm navigate={navigate} fixture={fixture} />;
+}
 
-  const [form, setForm] = useState({
-    title: '',
-    date: today,
-    time: '19:00',
-    venue: '',
-    description: '',
-    duration: '90',
-    capacity: '',
-    city: '',
-    countsForGlobalLeaderboard: false,
+function FixtureForm({ navigate, fixture }) {
+  const { createFixture, changeFixture } = useApp();
+  const [initial] = useState(() => {
+    const nextHour = Math.ceil((Date.now() + 3600000) / 60000) * 60000;
+    const when = localDateTime(new Date(fixture?.dateTime ?? nextHour));
+    return {
+      title: fixture?.title ?? '',
+      date: when.slice(0, 10),
+      time: when.slice(11, 16),
+      venue: fixture?.venue ?? '',
+      description: fixture?.description ?? '',
+      duration: String(fixture?.duration ?? 90),
+      playersPerSide: fixture ? String(fixture.playersPerSide ?? '') : '5',
+    };
   });
+  const [form, setForm] = useState(initial);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -34,22 +50,41 @@ export function CreateFixturePage({ navigate }) {
     if (!form.title.trim()) { setError('Match name is required'); return; }
     if (!form.date) { setError('Date is required'); return; }
     if (!form.time) { setError('Start time is required'); return; }
-    if (form.countsForGlobalLeaderboard && !form.city) { setError('Choose a city to include this fixture in the global leaderboard.'); return; }
+    const dateChanged = !fixture || form.date !== initial.date || form.time !== initial.time;
+    const dateTime = new Date(`${form.date}T${form.time}`);
+    if (dateChanged && (Number.isNaN(dateTime.getTime()) || dateTime <= new Date())) {
+      setError('Choose a start time in the future.');
+      return;
+    }
+    const data = {};
+    for (const field of ['title', 'venue', 'description']) {
+      if (!fixture || form[field] !== initial[field]) data[field] = form[field];
+    }
+    if (!fixture || form.duration !== initial.duration) data.duration = Number(form.duration);
+    if (dateChanged) data.dateTime = dateTime.toISOString();
+    if (form.playersPerSide && (!fixture || form.playersPerSide !== initial.playersPerSide)) {
+      data.playersPerSide = Number(form.playersPerSide);
+    }
     setError('');
     setIsSubmitting(true);
-    const id = await createFixture({ ...form, capacity: form.capacity === '' ? null : Number(form.capacity) });
-    setIsSubmitting(false);
-    if (!id) { setError('Could not create this fixture. Please try again.'); return; }
-    navigate('fixture', { fixtureId: id });
+    try {
+      const id = fixture ? (await changeFixture(fixture.id, '', data)).id : await createFixture(data);
+      navigate('fixture', { fixtureId: id });
+    } catch (failure) {
+      setError(failure.message || 'Could not save this fixture. Please try again.');
+    } finally { setIsSubmitting(false); }
   };
+  const goBack = () => fixture ? navigate('fixture', { fixtureId: fixture.id }) : navigate('home');
+  const durations = durationOptions.some(option => option.value === initial.duration)
+    ? durationOptions : [{ value: initial.duration, label: initial.duration + ' minutes' }, ...durationOptions];
 
   return (
     <>
       <div className="page-header">
-        <button className="back-btn" aria-label="Go back" onClick={() => navigate('home')}>
+        <button className="back-btn" aria-label="Go back" onClick={goBack}>
           <ArrowLeft size={18} /> Back
         </button>
-        <h2>Create Fixture</h2>
+        <h2>{fixture ? 'Edit fixture' : 'Create Fixture'}</h2>
         <div style={{ width: 60 }} />
       </div>
 
@@ -58,7 +93,7 @@ export function CreateFixturePage({ navigate }) {
           {/* Match name */}
           <div className="input-group">
             <label htmlFor="field-title">Match Name</label>
-            <input id="field-title" required
+            <input id="field-title" required maxLength={120}
               className="input-field"
               placeholder="e.g. Sunday League Match"
               value={form.title}
@@ -74,7 +109,7 @@ export function CreateFixturePage({ navigate }) {
                 className="input-field"
                 type="date"
                 value={form.date}
-                min={today}
+                min={fixture ? undefined : localDateTime(new Date()).slice(0, 10)}
                 onChange={set('date')}
               />
             </div>
@@ -100,22 +135,22 @@ export function CreateFixturePage({ navigate }) {
             />
           </div>
 
-          <FixtureLeaderboardFields city={form.city} isPublic={form.countsForGlobalLeaderboard}
-            onCityChange={value => updateField('city', value)}
-            onVisibilityChange={value => updateField('countsForGlobalLeaderboard', value)} />
-
           {/* Duration */}
           <div className="input-group">
             <label htmlFor="field-duration">Match Duration</label>
             <Dropdown id="field-duration" value={form.duration} onChange={value => updateField('duration', value)}
-              options={durationOptions} />
+              options={durations} />
           </div>
 
           <div className="input-group">
-            <label htmlFor="field-capacity">Player limit (optional)</label>
-            <input id="field-capacity" type="number" min={1} max={100} className="input-field"
-              value={form.capacity} onChange={set('capacity')} placeholder="Unlimited" aria-describedby="capacity-hint" />
-            <p id="capacity-hint" style={{ color: 'var(--text-secondary)' }}>When the match fills up, new Going responses join the waitlist.</p>
+            <label htmlFor="field-side-size">Players per side</label>
+            <input id="field-side-size" type="number" min={1} max={50} step={1} required={!fixture || fixture.playersPerSide != null}
+              className="input-field" value={form.playersPerSide} onChange={set('playersPerSide')} aria-describedby="format-hint" />
+            <p id="format-hint" style={{ color: 'var(--text-secondary)' }}>
+              {form.playersPerSide > 0
+                ? `${form.playersPerSide} vs ${form.playersPerSide} · ${2 * Number(form.playersPerSide)} spots before the waitlist.`
+                : 'Set a team size or leave this blank to keep the current player limit.'}
+            </p>
           </div>
 
           {/* Description */}
@@ -136,7 +171,7 @@ export function CreateFixturePage({ navigate }) {
 
           <button className="btn btn-primary form-submit-button" type="submit" disabled={isSubmitting}
             style={{ marginTop: 4, padding: '16px' }}>
-            {isSubmitting ? 'Creating Fixture…' : 'Create Fixture'}
+            {isSubmitting ? 'Saving…' : fixture ? 'Save changes' : 'Create Fixture'}
           </button>
         </form>
       </div>

@@ -34,18 +34,19 @@ async function sendFixtureReminders(io) {
   const windowEnd = new Date(now.getTime() + 30 * 60 * 1000);
   const fixtures = await Fixture.find({
     status: "scheduled",
+    startedAt: null,
     dateTime: { $gte: now, $lte: windowEnd },
     rsvp: { $exists: true, $ne: [] },
   }).populate("community", "name");
 
-  await Promise.all(fixtures.map((fixture) => createNotifications({
+  await Promise.all(fixtures.filter(fixture => fixture.community).map((fixture) => createNotifications({
     userIds: fixture.rsvp,
     communityId: fixture.community._id,
     fixtureId: fixture._id,
     type: "fixture-reminder",
-    title: "Match starts in 30 minutes",
-    message: `${fixture.title} begins soon${fixture.community?.name ? ` · ${fixture.community.name}` : ""}.`,
-    dedupePrefix: `fixture-reminder:${fixture._id}`,
+    title: "Match scheduled within 30 minutes",
+    message: `${fixture.title} is coming up · ${fixture.community.name}.`,
+    dedupePrefix: `fixture-reminder:${fixture._id}:${fixture.dateTime.toISOString()}`,
     io,
   })));
 }

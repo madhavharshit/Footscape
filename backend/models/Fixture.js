@@ -28,9 +28,9 @@ const fixtureSchema = new mongoose.Schema({
   duration: { type: Number, default: 90, min: 1, max: 360 },
   venue: { type: String, trim: true, default: "" },
   city: { type: String, enum: ["", ...cities], default: "" },
-  countsForGlobalLeaderboard: { type: Boolean, default: false },
   description: { type: String, trim: true, default: "" },
-  status: { type: String, enum: ["scheduled", "completed", "abandoned"], default: "scheduled" },
+  status: { type: String, enum: ["scheduled", "completed", "abandoned", "cancelled"], default: "scheduled" },
+  startedAt: { type: Date, default: null },
   endedAt: { type: Date },
   result: { type: resultSchema, default: null },
   timer: {
@@ -39,6 +39,7 @@ const fixtureSchema = new mongoose.Schema({
     pausedDurationSeconds: { type: Number, default: 0, min: 0 },
   },
   capacity: { type: Number, min: 1, max: 100, default: null },
+  playersPerSide: { type: Number, min: 1, max: 50, default: null },
   maybe: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   declined: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   waitlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
@@ -49,8 +50,6 @@ const fixtureSchema = new mongoose.Schema({
   },
   stats: [statSchema],
   events: [eventSchema],
-}, { timestamps: true });
-
-fixtureSchema.index({ status: 1, countsForGlobalLeaderboard: 1, city: 1 });
+}, { timestamps: true, optimisticConcurrency: true });
 
 module.exports = mongoose.model("Fixture", fixtureSchema);

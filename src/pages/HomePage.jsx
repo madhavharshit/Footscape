@@ -13,6 +13,11 @@ function FixtureList({ title, fixtures, empty }) {
 }
 
 export function HomePage({ navigate }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const { fixtures, currentUser, community, communities, selectCommunity, getStatus, notifications, markNotificationRead, markAllNotificationsRead } = useApp();
   const [showNotifications, setShowNotifications] = useState(false);
   const notificationBox = useRef(null);
@@ -28,7 +33,12 @@ export function HomePage({ navigate }) {
     return () => { document.removeEventListener('keydown', dismiss); document.removeEventListener('pointerdown', dismiss); };
   }, [showNotifications]);
   const unreadCount = notifications.filter(item => !item.read).length;
-  const upcoming = fixtures.filter(f => getStatus(f) === 'upcoming').sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+  const awaitingKickoff = fixtures.filter(fixture => getStatus(fixture) === 'upcoming');
+  const future = awaitingKickoff.filter(fixture => Date.parse(fixture.dateTime) >= now)
+    .sort((a, b) => Date.parse(a.dateTime) - Date.parse(b.dateTime));
+  const overdue = awaitingKickoff.filter(fixture => Date.parse(fixture.dateTime) < now)
+    .sort((a, b) => Date.parse(b.dateTime) - Date.parse(a.dateTime));
+  const upcoming = [...future, ...overdue];
   const live = fixtures.filter(f => getStatus(f) === 'live');
   const past = fixtures.filter(f => getStatus(f) === 'past').sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
   const next = live[0] || upcoming[0];
@@ -56,7 +66,7 @@ export function HomePage({ navigate }) {
     </header>
     <main className="page-content home-content">
       <section className="matchday-hero">
-        <span className="hero-label">{next ? (live.length ? 'Live now' : 'Next fixture') : 'Your community'}</span>
+        <span className="hero-label">{next ? (live.length ? 'Live now' : future.length ? 'Next fixture' : 'Awaiting kickoff') : 'Your community'}</span>
         <h2>{next?.title || community?.name || 'Find your crew.'}</h2>
         {next ? <><p><CalendarDays size={16} />{new Date(next.dateTime).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{next.venue && <span><MapPin size={15} />{next.venue}</span>}</p>
           <Link className="hero-action" to={'/fixtures/' + next.id}>View fixture</Link></> :

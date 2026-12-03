@@ -10,6 +10,19 @@ const bookingSchema = new mongoose.Schema({
   expiresAt: { type: Date, default: null },
 }, { timestamps: true });
 
+const resultSchema = new mongoose.Schema({
+  teams: {
+    A: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    B: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  },
+  stats: [{
+    _id: false,
+    player: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    goals: { type: Number, default: 0, min: 0 },
+    assists: { type: Number, default: 0, min: 0 },
+  }],
+}, { _id: false });
+
 const venueMatchSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true, maxlength: 100 },
   venueName: { type: String, required: true, trim: true, maxlength: 120 },
@@ -23,7 +36,10 @@ const venueMatchSchema = new mongoose.Schema({
   description: { type: String, default: "", trim: true, maxlength: 500 },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   bookings: [bookingSchema],
+  result: { type: resultSchema, default: null },
   status: { type: String, enum: ["open", "cancelled", "completed"], default: "open" },
 }, { timestamps: true });
+
+venueMatchSchema.index({ status: 1, city: 1 });
 
 module.exports = mongoose.model("VenueMatch", venueMatchSchema);

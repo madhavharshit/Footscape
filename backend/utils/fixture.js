@@ -7,6 +7,7 @@ const populateFixture = (query) => query.populate([
 ]);
 
 const idOf = (value) => value?._id?.toString() || value?.toString();
+const teamLimit = ({ playersPerSide, capacity }) => playersPerSide ?? (capacity == null ? Infinity : Math.ceil(capacity / 2));
 
 const serializeFixture = (fixture) => ({
   id: fixture._id.toString(),
@@ -17,9 +18,9 @@ const serializeFixture = (fixture) => ({
   duration: fixture.duration,
   venue: fixture.venue,
   city: fixture.city || "",
-  countsForGlobalLeaderboard: fixture.countsForGlobalLeaderboard === true,
   description: fixture.description,
   status: fixture.status,
+  startedAt: fixture.startedAt ?? null,
   endedAt: fixture.endedAt,
   result: fixture.result ? {
     scoreA: fixture.result.scoreA,
@@ -32,6 +33,8 @@ const serializeFixture = (fixture) => ({
     pausedDurationSeconds: fixture.timer?.pausedDurationSeconds || 0,
   },
   capacity: fixture.capacity ?? null,
+  playersPerSide: fixture.playersPerSide ?? null,
+  teamCapacity: Number.isFinite(teamLimit(fixture)) ? teamLimit(fixture) : null,
   updatedAt: fixture.updatedAt,
   revision: fixture.__v ?? 0,
   maybeIds: (fixture.maybe || []).map(idOf),
@@ -45,4 +48,4 @@ const serializeFixture = (fixture) => ({
   })),
 });
 
-module.exports = { idOf, populateFixture, serializeFixture };
+module.exports = { idOf, populateFixture, serializeFixture, teamLimit };

@@ -43,7 +43,10 @@
   --red: #af3946;
 }
 html, body, #root { display: block; height: auto; min-height: 100%; background: var(--bg); }
-body { -webkit-font-smoothing: antialiased; }
+body {
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
 body::before { content: none; }
 .app-shell { display: block; overflow: visible; max-width: none; min-height: 100dvh; background: var(--bg); border: 0; box-shadow: none; }
 .screen, .page-content > *, .input-group { min-width: 0; }

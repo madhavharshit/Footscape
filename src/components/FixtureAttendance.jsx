@@ -1,14 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Check, Clock3, X } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useState } from 'react';
+import { Clock3 } from 'lucide-react';
+import { canHostFixture, useApp } from '../context/AppContext';
 import { Avatar } from './shared';
 import './FixtureAttendance.css';
-
-const choices = [
-  { value: 'going', label: 'Going', icon: Check },
-  { value: 'maybe', label: 'Maybe', icon: Clock3 },
-  { value: 'out', label: 'Out', icon: X },
-];
 
 function RosterGroup({ title, ids, ordered = false, limit }) {
   const { getPlayer } = useApp();
@@ -26,27 +20,21 @@ function RosterGroup({ title, ids, ordered = false, limit }) {
 
 export function FixtureAttendance({ fixture, onManageTeams }) {
   const { currentUser, setFixtureRsvp, setFixtureCapacity } = useApp();
-  const [now, setNow] = useState(Date.now);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const kickoff = new Date(fixture.dateTime).getTime();
-  const open = fixture.status === 'scheduled' && kickoff > now;
-  useEffect(() => {
-    if (!open) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(Math.max(kickoff - Date.now(), 0), 2_147_483_647));
-    return () => clearTimeout(timer);
-  }, [kickoff, now, open]);
+  const open = fixture.status === 'scheduled' && !fixture.startedAt;
+  const canHost = canHostFixture(currentUser, fixture);
 
-  const { capacity, rsvpIds, maybeIds = [], declinedIds = [], waitlistIds = [] } = fixture;
+  const { capacity, rsvpIds, teams, waitlistIds = [] } = fixture;
+  const teamCapacity = fixture.teamCapacity ?? fixture.playersPerSide ?? (capacity == null ? null : Math.ceil(capacity / 2));
+  const side = ['A', 'B'].find(team => teams[team].includes(currentUser.id));
+  const confirmed = rsvpIds.includes(currentUser.id);
   const position = waitlistIds.indexOf(currentUser.id) + 1;
-  const response = rsvpIds.includes(currentUser.id) || position ? 'going'
-    : maybeIds.includes(currentUser.id) ? 'maybe'
-    : declinedIds.includes(currentUser.id) ? 'out' : null;
-  const spots = capacity == null ? null : Math.max(capacity - rsvpIds.length, 0);
-  const status = position ? `You’re #${position} on the waitlist.`
-    : response === 'going' ? 'You have a confirmed spot.'
-    : response === 'maybe' ? 'You’re marked as Maybe.'
-    : response === 'out' ? 'You’re marked as Out.' : 'Choose your availability.';
+  const full = capacity != null && rsvpIds.length >= capacity;
+  const status = side ? `You’re playing for Team ${side}.`
+    : position ? `You’re #${position} on the waitlist.`
+    : confirmed ? 'Your spot is reserved. Choose a side.'
+    : 'Choose a side to play.';
 
   async function save(action) {
     setPending(true);
@@ -62,32 +50,32 @@ export function FixtureAttendance({ fixture, onManageTeams }) {
     save(() => setFixtureCapacity(fixture.id, value === '' ? null : Number(value)));
   }
 
-  return <section className="card fixture-attendance" aria-labelledby="fixture-rsvp-heading">
-    <header className="attendance-heading">
-      <h3 id="fixture-rsvp-heading">Match RSVP</h3>
-      <span className="badge badge-upcoming">{spots == null ? `${rsvpIds.length} confirmed` : spots ? `${spots} ${spots === 1 ? 'spot' : 'spots'} left` : 'Full'}</span>
-    </header>
-    <p className="attendance-status" role="status">{open ? status : 'RSVPs are closed.'}</p>
-    {open && <>
-      <div className="attendance-options" role="group" aria-label="Your RSVP">
-        {choices.map(({ value, label, icon: Icon }) => (
-          <button key={value} className="btn btn-secondary attendance-option" type="button" aria-pressed={response === value} disabled={pending}
-            onClick={() => save(() => setFixtureRsvp(fixture.id, value))}>
-            <Icon size={16} aria-hidden="true" />{value === 'going' && spots === 0 && response !== 'going' ? 'Join waitlist' : label}
-          </button>
-        ))}
-      </div>
-      {spots === 0 && <p className="attendance-hint">When a spot opens, the first player on the waitlist is confirmed automatically.</p>}
-      {response && <button className="btn-ghost attendance-clear" type="button" disabled={pending}
-        onClick={() => save(() => setFixtureRsvp(fixture.id, 'clear'))}>Clear response</button>}
-    </>}
+  return <section className="card fixture-attendance" aria-labelledby="fixture-teams-heading">
+    <header className="attendance-heading"><h3 id="fixture-teams-heading">Join the match</h3></header>
+    <p className="attendance-status" role="status">{open ? status : 'Team selection is closed.'}</p>
+    {open && <div className="attendance-options" role="group" aria-label="Choose a team">
+      {['A', 'B'].map(team => {
+        const teamFull = (full && !confirmed) || (teamCapacity != null && teams[team].length >= teamCapacity);
+        return <button key={team} className={`btn attendance-option attendance-team-${team.toLowerCase()}`} type="button"
+          aria-pressed={team === side} aria-label={`Team ${team}`} disabled={pending || (team !== side && teamFull)}
+          onClick={() => team !== side && save(() => setFixtureRsvp(fixture.id, team))}>
+          <strong>Team {team}</strong>
+          <small>{team === side ? 'Your team' : teamFull ? 'Full' : teamCapacity == null
+            ? `${teams[team].length} joined` : `${teams[team].length} / ${teamCapacity} players`}</small>
+        </button>;
+      })}
+    </div>}
+    {open && !confirmed && !position && <button className="btn btn-secondary" type="button" disabled={pending}
+      onClick={() => save(() => setFixtureRsvp(fixture.id, 'waitlist'))}><Clock3 size={16} /> Join waitlist</button>}
+    {open && (confirmed || position > 0) && <button className="btn btn-secondary attendance-clear" type="button" disabled={pending}
+      onClick={() => save(() => setFixtureRsvp(fixture.id, 'clear'))}>{position ? 'Leave waitlist' : side ? 'Leave team' : 'Release my spot'}</button>}
+    {open && position > 0 && <p className="attendance-hint">Open spots are filled in waitlist order.</p>}
     <div className="roster-grid">
-      <RosterGroup title="Confirmed" ids={rsvpIds} limit={capacity} />
-      {(capacity != null || waitlistIds.length > 0) && <RosterGroup title="Waitlist" ids={waitlistIds} ordered />}
-      <RosterGroup title="Maybe" ids={maybeIds} />
-      <RosterGroup title="Out" ids={declinedIds} />
+      <RosterGroup title="Team A roster" ids={teams.A} limit={teamCapacity} />
+      <RosterGroup title="Team B roster" ids={teams.B} limit={teamCapacity} />
+      {waitlistIds.length > 0 && <RosterGroup title="Waitlist" ids={waitlistIds} ordered />}
     </div>
-    {currentUser.isAdmin && open && <details className="roster-group attendance-limit">
+    {canHost && open && fixture.playersPerSide == null && <details className="roster-group attendance-limit">
       <summary>Change player limit</summary>
       <form className="limit-form" onSubmit={saveCapacity} key={capacity ?? 'unlimited'}>
         <label className="input-group">
@@ -98,7 +86,7 @@ export function FixtureAttendance({ fixture, onManageTeams }) {
         <p className="attendance-hint">Leave blank for unlimited spots.</p>
       </form>
     </details>}
-    {currentUser.isAdmin && fixture.status === 'scheduled' && <button className="btn btn-secondary" type="button" onClick={onManageTeams}>Manage Teams</button>}
+    {canHost && open && <button className="btn btn-secondary" type="button" onClick={onManageTeams}>Manage Teams</button>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </section>;
 }

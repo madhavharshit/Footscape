@@ -1,52 +1,90 @@
-const { idOf } = require("./fixture");
+const { idOf, teamLimit } = require("./fixture");
 
-const removePlayer = (players, playerId) => players.filter(player => idOf(player) !== playerId);
+const sides = ["A", "B"];
+const includes = (players, userId) => players.some(player => idOf(player) === userId);
+const removePlayer = (players, userId) => players.filter(player => idOf(player) !== userId);
 
-function fillOpenSpots(roster) {
-  const promoted = [];
-  while (roster.waitlist.length && (roster.capacity === null || roster.rsvp.length < roster.capacity)) {
-    const player = roster.waitlist.shift();
-    roster.rsvp.push(player);
-    promoted.push(player);
-  }
-  return promoted;
+function openSide(teams, limit, allowed = sides) {
+  const available = allowed.filter(side => teams[side].length < limit);
+  return available.sort((a, b) => teams[a].length - teams[b].length)[0];
 }
 
-function changeRoster(fixture, { player, response, capacity }) {
+function assignConfirmedTeams(fixture) {
+  const teams = { A: [...fixture.teams.A], B: [...fixture.teams.B] };
+  const limit = teamLimit(fixture);
+  for (const player of fixture.rsvp) {
+    const userId = idOf(player);
+    if (sides.some(side => includes(teams[side], userId))) continue;
+    const side = openSide(teams, limit);
+    if (!side) return null;
+    teams[side].push(player);
+  }
+  return teams;
+}
+
+function changeRoster(fixture, { player, response, capacity = fixture.capacity ?? null, playersPerSide = fixture.playersPerSide }) {
   const roster = {
-    capacity: capacity === undefined ? fixture.capacity ?? null : capacity,
+    capacity,
     rsvp: [...fixture.rsvp],
     maybe: [...(fixture.maybe || [])],
     declined: [...(fixture.declined || [])],
     waitlist: [...(fixture.waitlist || [])],
     teams: { A: [...fixture.teams.A], B: [...fixture.teams.B] },
   };
+  const limit = teamLimit({ capacity, playersPerSide });
+  const hasSpace = () => capacity === null || roster.rsvp.length < capacity;
+  const promoted = [];
+  if (limit > teamLimit(fixture) || (capacity ?? Infinity) > (fixture.capacity ?? Infinity)) {
+    let side;
+    while (roster.waitlist.length && hasSpace() && (side = openSide(roster.teams, limit))) promote(side);
+  }
+  if (!player) return { roster, promoted };
 
-  if (player) {
-    const playerId = idOf(player);
-    const alreadyGoing = roster.rsvp.some(id => idOf(id) === playerId);
-    const alreadyWaiting = roster.waitlist.some(id => idOf(id) === playerId);
-    roster.maybe = removePlayer(roster.maybe, playerId);
-    roster.declined = removePlayer(roster.declined, playerId);
-
-    if (response !== "going") {
-      roster.rsvp = removePlayer(roster.rsvp, playerId);
-      roster.waitlist = removePlayer(roster.waitlist, playerId);
-      roster.teams.A = removePlayer(roster.teams.A, playerId);
-      roster.teams.B = removePlayer(roster.teams.B, playerId);
-      if (response === "maybe") roster.maybe.push(player);
-      if (response === "out") roster.declined.push(player);
-    } else if (!alreadyGoing && !alreadyWaiting) {
-      roster.waitlist.push(player);
-    }
+  const userId = idOf(player);
+  const oldSide = sides.find(side => includes(roster.teams[side], userId));
+  const confirmed = includes(roster.rsvp, userId);
+  // Older clients can still join without picking a side.
+  if (response === "going") response = oldSide || ((confirmed || hasSpace()) && openSide(roster.teams, limit)) || "waitlist";
+  if (response === "waitlist" && confirmed) return { error: "Leave your current spot before joining the waitlist." };
+  if (sides.includes(response) && response !== oldSide) {
+    if (roster.teams[response].length >= limit) return { error: `Team ${response} is full. Choose another side or join the waitlist.` };
+    if (!confirmed && !hasSpace()) return { error: "The match is full. Join the waitlist for the next spot." };
   }
 
-  const promoted = fillOpenSpots(roster).filter(id => idOf(id) !== idOf(player));
+  roster.maybe = removePlayer(roster.maybe, userId);
+  roster.declined = removePlayer(roster.declined, userId);
+  if (response === "waitlist") {
+    if (!includes(roster.waitlist, userId)) roster.waitlist.push(player);
+    return { roster, promoted };
+  }
+  roster.waitlist = removePlayer(roster.waitlist, userId);
+
+  if (oldSide && oldSide !== response) roster.teams[oldSide] = removePlayer(roster.teams[oldSide], userId);
+  if (sides.includes(response)) {
+    if (oldSide !== response) roster.teams[response].push(player);
+    if (!confirmed) roster.rsvp.push(player);
+  } else {
+    roster.rsvp = removePlayer(roster.rsvp, userId);
+  }
+
+  if (roster.waitlist.length && hasSpace()) {
+    // An actual departure opens that side. A previously unassigned reservation can free either side.
+    const opening = oldSide !== response && oldSide ? openSide(roster.teams, limit, [oldSide])
+      : !oldSide && confirmed && !sides.includes(response) ? openSide(roster.teams, limit) : undefined;
+    if (opening) promote(opening);
+  }
   return { roster, promoted };
+
+  function promote(side) {
+    const next = roster.waitlist.shift();
+    roster.teams[side].push(next);
+    roster.rsvp.push(next);
+    promoted.push(next);
+  }
 }
 
 function validCapacity(value) {
   return value === null || (Number.isInteger(value) && value >= 1 && value <= 100);
 }
 
-module.exports = { changeRoster, validCapacity };
+module.exports = { assignConfirmedTeams, changeRoster, validCapacity };

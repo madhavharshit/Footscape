@@ -29,14 +29,15 @@ test("both community creation and admin renaming reject an abusive name before s
   const admin = new User({ name: "Test Admin", email: "admin@example.test", globalRole: "admin" });
   t.mock.method(User, "findById", async () => admin);
   t.mock.method(Membership, "create", async () => undefined);
+  t.mock.method(Community.db, "transaction", async callback => callback({ test: true }));
   t.mock.method(Notification, "create", async data => new Notification(data));
   const creations = [];
   const updates = [];
-  t.mock.method(Community, "create", async data => {
+  t.mock.method(Community, "create", async ([data]) => {
     const saved = new Community(data);
     await saved.validate();
     creations.push(saved);
-    return saved;
+    return [saved];
   });
   t.mock.method(Community, "findByIdAndUpdate", (id, data) => ({
     async populate() {

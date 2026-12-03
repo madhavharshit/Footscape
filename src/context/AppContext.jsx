@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { apiRequest, clearAuthToken, getAuthToken, setAuthToken } from '../services/api';
 
@@ -7,6 +7,8 @@ const AppContext = createContext(null);
 const ACTIVE_COMMUNITY_KEY = 'footscape.activeCommunityId';
 const THEME_KEY = 'footscape.theme';
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:8000';
+
+export const canHostFixture = (user, fixture) => Boolean(user && (user.isAdmin || user.id === fixture.createdBy));
 
 export function AppProvider({ children }) {
   const [authenticatedUser, setAuthenticatedUser] = useState(null);
@@ -16,6 +18,7 @@ export function AppProvider({ children }) {
   const [players, setPlayers] = useState([]);
   const [fixtures, setFixtures] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const deletedCommunities = useRef(new Set());
   const [adminRevision, setAdminRevision] = useState(0);
   const [authLoading, setAuthLoading] = useState(Boolean(getAuthToken()));
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark');
@@ -37,6 +40,7 @@ export function AppProvider({ children }) {
   }, []);
 
   const applyNotification = useCallback((notification) => {
+    if (deletedCommunities.current.has(notification.communityId)) return;
     setNotifications((current) => current.some((item) => item.id === notification.id)
       ? current.map((item) => item.id === notification.id ? notification : item)
       : [notification, ...current]);
@@ -47,8 +51,9 @@ export function AppProvider({ children }) {
     const { notifications: nextNotifications } = await apiRequest('/notifications');
     if (!token || getAuthToken() !== token) return;
     setNotifications(current => {
-      const stored = new Map(nextNotifications.map(item => [item.id, item]));
+      const stored = new Map(nextNotifications.filter(item => !deletedCommunities.current.has(item.communityId)).map(item => [item.id, item]));
       for (const item of current) {
+        if (deletedCommunities.current.has(item.communityId)) continue;
         const latest = stored.get(item.id);
         if (!latest || item.read) stored.set(item.id, item);
       }
@@ -58,6 +63,7 @@ export function AppProvider({ children }) {
 
   const loadCommunity = useCallback(async (communityId) => {
     const [communityData, fixtureData] = await Promise.all([apiRequest(`/communities/${communityId}`), apiRequest(`/fixtures/community/${communityId}`)]);
+    if (deletedCommunities.current.has(communityId)) return;
     setCommunity(communityData.community);
     setPlayers(communityData.members);
     setFixtures(fixtureData.fixtures);
@@ -65,7 +71,8 @@ export function AppProvider({ children }) {
   }, []);
 
   const loadCommunities = useCallback(async () => {
-    const { communities: nextCommunities } = await apiRequest('/communities');
+    const { communities: results } = await apiRequest('/communities');
+    const nextCommunities = results.filter(item => !deletedCommunities.current.has(item.id));
     setCommunities(nextCommunities);
     if (!nextCommunities.length) { setCommunity(null); setPlayers([]); setFixtures([]); return; }
     const target = nextCommunities.find((item) => item.id === localStorage.getItem(ACTIVE_COMMUNITY_KEY)) || nextCommunities[0];
@@ -124,7 +131,12 @@ export function AppProvider({ children }) {
           .catch(() => {});
       });
     });
-    socket.on('account:communities-updated', ({ id, removed }) => {
+    socket.on('account:communities-updated', ({ id, removed, deleted }) => {
+      if (deleted) {
+        deletedCommunities.current.add(id);
+        setCommunities(current => current.filter(item => item.id !== id));
+        setNotifications(current => current.filter(item => item.communityId !== id));
+      }
       if (removed && id === localStorage.getItem(ACTIVE_COMMUNITY_KEY)) {
         localStorage.removeItem(ACTIVE_COMMUNITY_KEY);
         setCommunity(null);
@@ -195,14 +207,14 @@ export function AppProvider({ children }) {
 
   const currentUser = useMemo(() => authenticatedUser && ({ ...authenticatedUser, isAdmin: community?.isAdmin || false }), [authenticatedUser, community]);
   const getStatus = useCallback((fixture) => {
-    if (fixture.status === 'completed' || fixture.status === 'abandoned') return 'past';
-    const now = Date.now(), start = new Date(fixture.dateTime).getTime(), end = start + fixture.duration * 60000;
-    return now < start ? 'upcoming' : now < end ? 'live' : 'past';
+    if (['completed', 'abandoned', 'cancelled'].includes(fixture.status)) return 'past';
+    return fixture.startedAt ? 'live' : 'upcoming';
   }, []);
   const getElapsed = useCallback((fixture) => {
+    if (!fixture.startedAt) return 0;
     const timer = fixture.timer || {};
     const end = timer.paused && timer.pausedAt ? new Date(timer.pausedAt).getTime() : Date.now();
-    return Math.max(0, Math.floor((end - new Date(fixture.dateTime).getTime()) / 1000) - (timer.pausedDurationSeconds || 0));
+    return Math.max(0, Math.floor((end - new Date(fixture.startedAt).getTime()) / 1000) - (timer.pausedDurationSeconds || 0));
   }, []);
   const getScore = useCallback((fixture) => fixture.result
     ? { a: fixture.result.scoreA, b: fixture.result.scoreB }
@@ -214,17 +226,18 @@ export function AppProvider({ children }) {
   const getFixture = useCallback((id) => fixtures.find((fixture) => fixture.id === id), [fixtures]);
 
   const createFixture = useCallback(async (data) => {
-    try {
-      const { fixture } = await apiRequest(`/fixtures/community/${community.id}`, { method: 'POST', body: JSON.stringify({ ...data, dateTime: new Date(`${data.date}T${data.time}`).toISOString(), duration: Number(data.duration) || 90 }) });
-      applyFixture(fixture); return fixture.id;
-    } catch { return null; }
+    const { fixture } = await apiRequest(`/fixtures/community/${community.id}`, { method: 'POST', body: JSON.stringify(data) });
+    applyFixture(fixture);
+    return fixture.id;
   }, [applyFixture, community]);
+  const changeFixture = useCallback(async (fixtureId, action, data) => {
+    const path = `/fixtures/${fixtureId}${action ? `/${action}` : ''}`;
+    const { fixture } = await apiRequest(path, { method: 'PATCH', body: JSON.stringify(data) });
+    applyFixture(fixture);
+    return fixture;
+  }, [applyFixture]);
   const setFixtureRsvp = useCallback(async (fixtureId, response) => {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/rsvp`, { method: 'PATCH', body: JSON.stringify({ response }) });
-    applyFixture(fixture);
-  }, [applyFixture]);
-  const setFixtureLeaderboard = useCallback(async (fixtureId, settings) => {
-    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/leaderboard`, { method: 'PATCH', body: JSON.stringify(settings) });
     applyFixture(fixture);
   }, [applyFixture]);
   const setFixtureCapacity = useCallback(async (fixtureId, capacity) => {
@@ -262,6 +275,6 @@ export function AppProvider({ children }) {
   }, []);
   const loadPlayerProfile = useCallback(async (playerId) => apiRequest(`/users/${playerId}/profile`), []);
 
-  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, setFixtureRsvp, setFixtureLeaderboard, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, logout, createCommunity, joinCommunity, selectCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

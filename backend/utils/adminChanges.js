@@ -6,7 +6,7 @@ const { changeRoster } = require("./roster");
 async function removeUpcomingAttendance(userId, communityIds, session) {
   if (!communityIds.length) return [];
   const filter = {
-    community: { $in: communityIds }, status: "scheduled", dateTime: { $gt: new Date() },
+    community: { $in: communityIds }, status: "scheduled", startedAt: null,
     $or: ["rsvp", "waitlist", "maybe", "declined", "teams.A", "teams.B"].map(field => ({ [field]: userId })),
   };
   const fixtures = await Fixture.find(filter).session(session);
@@ -14,7 +14,7 @@ async function removeUpcomingAttendance(userId, communityIds, session) {
   for (const fixture of fixtures) {
     const { roster, promoted } = changeRoster(fixture, { player: userId, response: "clear" });
     const updated = await Fixture.findOneAndUpdate(
-      { _id: fixture.id, status: "scheduled", dateTime: { $gt: new Date() } },
+      { _id: fixture.id, status: "scheduled", startedAt: null },
       { $set: roster, $inc: { __v: 1 } },
       { new: true, session },
     );

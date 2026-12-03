@@ -15,16 +15,19 @@ test("admin actions protect admins and leads, update membership, revoke accounts
   process.env.JWT_SECRET = "admin-test-key";
   const makeUser = (name, globalRole = "member") => new User({ name, email: `${name}@example.test`, username: `@${name}`, globalRole });
   const admin = makeUser("organizer", "admin");
+  const master = makeUser("owner", "master_admin");
   const peer = makeUser("otheradmin", "admin");
   const lead = makeUser("lead");
   const player = makeUser("player");
-  const accounts = [admin, peer, lead, player];
+  const accounts = [admin, master, peer, lead, player];
   const community = new Community({ name: "City FC", admin: lead._id, inviteCode: "CITY-1234" });
   const members = new Map([[lead.id, new Membership({ community: community.id, user: lead.id, role: "admin" })]]);
   const users = id => accounts.find(user => user.id === String(id));
   const withSession = value => Object.assign(Promise.resolve(value), { session: async () => value });
   const notifications = [];
   const events = [];
+  const fixtures = [new Fixture({ community: community.id }), new Fixture()];
+  let communityExists = true;
 
   t.mock.method(User.db, "transaction", async callback => callback({ test: true }));
   t.mock.method(User, "findById", id => withSession(users(id)));
@@ -40,14 +43,23 @@ test("admin actions protect admins and leads, update membership, revoke accounts
     Object.assign(user, update.$set);
     user.sessionVersion += update.$inc.sessionVersion;
   });
-  t.mock.method(Community, "findById", () => Object.assign(withSession(community), {
-    populate: async () => ({ ...community.toObject(), admin: users(community.admin) }),
+  t.mock.method(Community, "findById", () => Object.assign(withSession(communityExists ? community : null), {
+    populate: async () => communityExists ? { ...community.toObject(), admin: users(community.admin) } : null,
   }));
-  t.mock.method(Community, "exists", filter => withSession(String(community.admin) === filter.admin));
+  t.mock.method(Community, "findOneAndUpdate", async () => communityExists ? community : null);
+  t.mock.method(Community, "find", filter => ({
+    select: () => withSession(communityExists && String(community.admin) === filter.admin ? [community] : []),
+  }));
+  t.mock.method(Community, "findOneAndDelete", async () => {
+    if (!communityExists) return null;
+    communityExists = false;
+    return community;
+  });
   t.mock.method(community, "save", async () => community);
   t.mock.method(Membership, "find", filter => ({
     populate: async () => [...members.values()].map(row => ({ ...row.toObject(), user: users(row.user) })),
-    select: () => withSession([...members.values()].filter(row => String(row.user) === filter.user)),
+    select: () => withSession([...members.values()].filter(row => filter.community
+      ? String(row.community) === String(filter.community) : String(row.user) === filter.user)),
   }));
   t.mock.method(Membership, "findOne", filter => withSession(members.get(filter.user)));
   t.mock.method(Membership, "updateOne", async (filter, update) => {
@@ -65,9 +77,23 @@ test("admin actions protect admins and leads, update membership, revoke accounts
       return { user: users(filter.user) };
     },
   }));
-  t.mock.method(Membership, "deleteMany", async filter => members.delete(filter.user));
+  t.mock.method(Membership, "deleteMany", async filter => {
+    for (const [userId, member] of members) {
+      if (userId === filter.user || String(member.community) === String(filter.community)) members.delete(userId);
+    }
+  });
   t.mock.method(Fixture, "find", () => withSession([]));
+  t.mock.method(Fixture, "deleteMany", async filter => {
+    for (let i = fixtures.length - 1; i >= 0; i -= 1) {
+      if (String(fixtures[i].community) === String(filter.community)) fixtures.splice(i, 1);
+    }
+  });
   t.mock.method(AuthOtp, "deleteMany", async () => {});
+  t.mock.method(Notification, "deleteMany", async filter => {
+    for (let i = notifications.length - 1; i >= 0; i -= 1) {
+      if (String(notifications[i].community) === String(filter.community)) notifications.splice(i, 1);
+    }
+  });
   t.mock.method(Notification, "create", async data => {
     const saved = new Notification(data);
     await saved.validate();
@@ -104,12 +130,17 @@ test("admin actions protect admins and leads, update membership, revoke accounts
   assert.equal((await request(player, "GET", detail)).status, 403);
   assert.equal((await request(admin, "PATCH", `/users/${peer.id}/role`, { role: "member" })).status, 403);
   assert.equal((await request(admin, "DELETE", `/users/${admin.id}`)).status, 400);
-  assert.equal((await request(admin, "DELETE", `/users/${lead.id}`)).status, 409);
+  const blocked = await request(admin, "DELETE", `/users/${lead.id}`);
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.code, "COMMUNITY_LEAD");
+  assert.deepEqual(blocked.body.details.communities, [{ id: community.id, name: community.name }]);
   assert.equal((await request(admin, "DELETE", `${detail}/members/${lead.id}`)).status, 400);
 
   assert.equal((await request(admin, "POST", `${detail}/members`, { identifier: player.email })).status, 201);
   assert.equal((await request(admin, "POST", `${detail}/members`, { identifier: player.email })).status, 409);
   const roster = await request(admin, "GET", detail);
+  assert.equal(roster.body.canDeleteCommunity, false);
+  assert.equal((await request(master, "GET", detail)).body.canDeleteCommunity, true);
   assert.deepEqual(roster.body.members.map(member => [member.name, member.isLead]), [["lead", true], ["player", false]]);
   assert.ok(notifications.some(item => String(item.user) === player.id && item.title === "Added to a community"));
 
@@ -133,4 +164,25 @@ test("admin actions protect admins and leads, update membership, revoke accounts
   assert.ok(events.some(item => item.room === `user:${player.id}` && item.event === "disconnect"));
   assert.ok(events.some(item => item.room === "admin:workspace" && item.event === "admin:changed"));
   assert.ok(notifications.some(item => String(item.user) === admin.id && item.title === "User account deleted"));
+
+  assert.equal((await request(admin, "POST", `${detail}/members`, { identifier: peer.email })).status, 201);
+  const leadToken = token(lead);
+  const peerToken = token(peer);
+  assert.equal((await request(admin, "DELETE", detail)).status, 403);
+  assert.equal((await request(master, "GET", detail)).body.members.length, 2);
+  assert.equal((await request(master, "DELETE", detail)).status, 200);
+  assert.equal((await request(master, "DELETE", detail)).status, 404);
+  assert.equal((await request(master, "GET", detail)).status, 404);
+  assert.equal(members.size, 0);
+  assert.equal(fixtures.length, 1);
+  assert.ok(!notifications.some(item => String(item.community) === community.id));
+  assert.ok(notifications.some(item => String(item.user) === lead.id && item.title === "Community deleted"));
+  assert.ok(notifications.some(item => String(item.user) === peer.id && item.title === "Community deleted"));
+  assert.equal((await request(leadToken, "GET", detail)).status, 403);
+  assert.equal((await request(peerToken, "GET", detail)).status, 404);
+  assert.equal(lead.name, "lead");
+  assert.equal(peer.globalRole, "admin");
+  assert.ok(events.some(item => item.room === `community:${community.id}` && item.event === "leave"));
+  assert.ok(events.some(item => item.event === "account:communities-updated" && item.data.deleted &&
+    item.room.includes(`user:${lead.id}`) && item.room.includes(`user:${peer.id}`)));
 });
