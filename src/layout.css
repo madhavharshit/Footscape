@@ -113,6 +113,10 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .auth-tabs button { color: var(--text-muted); }
 .auth-tabs button.active { color: var(--text-primary); }
 .auth-mode-content { gap: 17px; }
+.google-auth { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.google-auth-pending { position: absolute; visibility: hidden; }
+.google-auth-divider { display: flex; align-items: center; gap: 10px; width: 100%; color: var(--text-secondary); font-size: 13px; }
+.google-auth-divider::before, .google-auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--border-light); }
 .entry-actions { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
 .entry-actions button { display: inline-flex; gap: 6px; align-items: center; }
 .otp-copy h2, .otp-copy strong, .password-toggle:hover { color: var(--text-primary); }

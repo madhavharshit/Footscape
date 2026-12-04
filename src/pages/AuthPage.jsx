@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, MailCheck, UserPlus } from 'lucide-react';
 import { Brand } from '../components/Navigation';
+import { GoogleSignIn } from '../components/GoogleSignIn';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 
@@ -190,6 +191,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
               {busy ? 'Please wait…' : isLogin ? 'Sign in' : 'Email me a code'}
             </button>
           </div>
+          {!isReset && <GoogleSignIn busy={busy} onBusyChange={setBusy} />}
         </form>
       </> : <form noValidate className="auth-panel otp-panel" onSubmit={confirmCode} aria-busy={busy}>
         <button className="otp-back" type="button" disabled={busy} onClick={() => { setVerification(null); setCode(''); setError(''); setFieldErrors({}); }}>

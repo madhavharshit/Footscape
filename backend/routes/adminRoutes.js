@@ -229,7 +229,7 @@ router.delete("/users/:userId", async (req, res) => {
     const communityIds = memberships.map(row => id(row.community));
     await User.updateOne({ _id: user.id }, {
       $set: { deletedAt: new Date(), name: "Former player", email: `deleted-${user.id}@users.invalid`, username: `@deleted-${user.id}`, globalRole: "member" },
-      $unset: { passwordHash: "", emailVerifiedAt: "" },
+      $unset: { passwordHash: "", emailVerifiedAt: "", googleSubject: "" },
       $inc: { sessionVersion: 1 },
     }, { session });
     await Membership.deleteMany({ user: user.id }, { session });

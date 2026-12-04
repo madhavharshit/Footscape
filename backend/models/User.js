@@ -24,9 +24,10 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: true,
+      required() { return !this.googleSubject; },
       select: false,
     },
+    googleSubject: { type: String, unique: true, sparse: true, select: false },
     deletedAt: { type: Date },
     emailVerifiedAt: { type: Date },
     sessionVersion: { type: Number, default: 0 },

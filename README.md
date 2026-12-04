@@ -28,3 +28,10 @@ Signup requires a one-time email code before the account is created. Sign-in als
 For free Render hosting, connect [Brevo transactional email](https://developers.brevo.com/docs/send-a-transactional-email). Verify a sender in Brevo, enable transactional sending, and generate an API key. Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` in the Render backend's environment and redeploy. Keep the API key in the backend environment. Brevo's [free plan](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) includes up to 300 emails a day. For local development, the existing Gmail SMTP configuration works with `EMAIL_USER` and `EMAIL_APP_PASSWORD` when SMTP is reachable. [Render's free tier blocks common SMTP ports](https://render.com/docs/free#other-limitations).
 
 After setting the sender, smoke-test a new signup and a password reset with an inbox you control.
+
+To enable **Continue with Google**, create a Google OAuth web client with
+`https://footscape-phi.vercel.app` as an authorized JavaScript origin. Use an
+external audience that allows the intended school accounts. Set the client ID
+as `GOOGLE_CLIENT_ID` on Render. The browser loads the public ID from the backend.
+Google signup accepts Gmail and verified Google Workspace addresses. Existing
+password accounts continue to use their password or email recovery.

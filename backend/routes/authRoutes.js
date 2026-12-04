@@ -3,8 +3,10 @@ const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
 const AuthOtp = require("../models/AuthOtp");
+const GoogleChallenge = require("../models/GoogleChallenge");
 const authenticate = require("../middleware/authenticate");
 const { emailConfigured, sendAuthOtp } = require("../utils/email");
 
@@ -13,6 +15,14 @@ const MASTER_ADMIN_EMAIL = "mittal.sawaransh@gmail.com";
 const OTP_LIFETIME_MS = 10 * 60 * 1000;
 const RESEND_DELAY_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
+const google = new OAuth2Client();
+const limitGoogleChallenges = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many Google sign-in attempts. Try again in a few minutes." },
+});
 const limitCodeRequests = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -47,6 +57,19 @@ const signupPasswordError = (value) => {
   return "";
 };
 const hash = (value) => crypto.createHmac("sha256", process.env.JWT_SECRET).update(value).digest("hex");
+
+async function createVerifiedUser(details) {
+  const username = `@${details.email.split("@")[0]}`;
+  for (const candidate of [username, `${username}-${crypto.randomBytes(5).toString("hex")}`]) {
+    try {
+      return await User.create({ ...details, username: candidate, emailVerifiedAt: new Date() });
+    } catch (error) {
+      if (error.code !== 11000 || error.keyPattern?.googleSubject || error.keyPattern?.email ||
+          await User.exists({ email: details.email })) throw error;
+    }
+  }
+  return null;
+}
 
 function requireMail(req, res, next) {
   if (!emailConfigured()) return res.status(503).json({ message: "Email delivery is temporarily unavailable. Please try again later." });
@@ -128,7 +151,7 @@ async function checkCredentials(req, res) {
 
   const username = identifier.startsWith("@") ? identifier : "@" + identifier;
   const user = await User.findOne({ $or: [{ email: identifier }, { username }] }).select("+passwordHash");
-  if (user && !user.deletedAt && await bcrypt.compare(password, user.passwordHash)) return user;
+  if (user && !user.deletedAt && user.passwordHash && await bcrypt.compare(password, user.passwordHash)) return user;
   res.status(401).json({ message: "Email, username, or password is incorrect." });
   return null;
 }
@@ -137,6 +160,57 @@ router.post("/login", limitSignIn, async (req, res) => {
   const user = await checkCredentials(req, res);
   if (!user) return;
   return res.json({ user: toPublicUser(user), token: createToken(user), isNewUser: false });
+});
+
+router.post("/google/challenge", limitGoogleChallenges, async (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  res.set("Cache-Control", "no-store");
+  if (!clientId) return res.sendStatus(204);
+  const nonce = crypto.randomBytes(32).toString("base64url");
+  await GoogleChallenge.create({ _id: hash(`google:${nonce}`), expiresAt: new Date(Date.now() + OTP_LIFETIME_MS) });
+  return res.json({ clientId, nonce });
+});
+
+router.post("/google", limitSignIn, async (req, res) => {
+  const audience = process.env.GOOGLE_CLIENT_ID;
+  res.set("Cache-Control", "no-store");
+  if (!audience) return res.status(503).json({ message: "Google sign-in is currently unavailable." });
+  const { credential, nonce } = req.body || {};
+  if (typeof credential !== "string" || credential.length > 8192 || typeof nonce !== "string" || !/^[\w-]{43}$/.test(nonce)) {
+    return res.status(400).json({ message: "Start Google sign-in again." });
+  }
+  let identity;
+  try { identity = (await google.verifyIdToken({ idToken: credential, audience })).getPayload(); }
+  catch { return res.status(401).json({ message: "Google sign-in couldn’t be verified. Try again." }); }
+  if (identity?.nonce !== nonce || typeof identity.sub !== "string" || !identity.sub) {
+    return res.status(401).json({ message: "Google sign-in couldn’t be verified. Try again." });
+  }
+  const challenge = await GoogleChallenge.findOneAndDelete({ _id: hash(`google:${nonce}`), expiresAt: { $gt: new Date() } });
+  if (!challenge) return res.status(401).json({ message: "This Google sign-in expired. Try again." });
+  const email = normalizeEmail(identity.email);
+  const domain = email.split("@")[1];
+  if (!validEmail(email) || identity.email_verified !== true ||
+      (domain !== "gmail.com" && identity.hd?.toLowerCase() !== domain)) {
+    return res.status(403).json({ message: "Choose your Gmail or school Google Workspace account to continue." });
+  }
+
+  let user = await User.findOne({ googleSubject: identity.sub, deletedAt: null });
+  let isNewUser = false;
+  if (!user) {
+    if (await User.exists({ email })) return duplicateEmail(res);
+    const name = (typeof identity.name === "string" ? identity.name.trim().slice(0, 80) : "") || "Footscape player";
+    try {
+      user = await createVerifiedUser({ name, email, googleSubject: identity.sub });
+      isNewUser = Boolean(user);
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      user = await User.findOne({ googleSubject: identity.sub, deletedAt: null });
+      if (!user) return duplicateEmail(res);
+    }
+  }
+  if (!user) return res.status(503).json({ message: "Couldn’t create your account. Try again." });
+  if (user.email !== email) return res.status(403).json({ message: "This Google account’s email has changed. Use another sign-in method for your Footscape account." });
+  return res.status(isNewUser ? 201 : 200).json({ user: toPublicUser(user), token: createToken(user), isNewUser });
 });
 
 router.post(["/signup", "/signup/request"], limitCodeRequests, async (req, res) => {
@@ -167,16 +241,12 @@ router.post("/verify-otp", async (req, res) => {
 
   if (otp.purpose === "signup") {
     const { name, passwordHash } = otp.pendingUser;
-    const username = `@${otp.email.split("@")[0]}`;
-    const verifiedAccount = { name, email: otp.email, passwordHash, emailVerifiedAt: new Date() };
-    for (const candidate of [username, `${username}-${crypto.randomBytes(5).toString("hex")}`]) {
-      try {
-        const user = await User.create({ ...verifiedAccount, username: candidate });
-        return res.status(201).json({ user: toPublicUser(user), token: createToken(user), isNewUser: true });
-      } catch (error) {
-        if (error.code !== 11000) throw error;
-        if (error.keyPattern?.email || await User.exists({ email: otp.email })) return duplicateEmail(res);
-      }
+    try {
+      const user = await createVerifiedUser({ name, email: otp.email, passwordHash });
+      if (user) return res.status(201).json({ user: toPublicUser(user), token: createToken(user), isNewUser: true });
+    } catch (error) {
+      if (error.code === 11000) return duplicateEmail(res);
+      throw error;
     }
     return res.status(503).json({ message: "Couldn’t finish creating your account. Request a new code and try again." });
   }
