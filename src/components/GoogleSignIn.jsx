@@ -8,15 +8,22 @@ function loadGoogleIdentity() {
   if (!sdk) {
     sdk = new Promise((resolve, reject) => {
       const script = document.createElement('script');
+      const fail = () => {
+        window.clearTimeout(timeout);
+        script.remove();
+        reject(new Error('Couldn’t load Google sign-in.'));
+      };
+      const timeout = window.setTimeout(fail, 12000);
       script.src = 'https://accounts.google.com/gsi/client';
       script.async = true;
       script.referrerPolicy = 'strict-origin-when-cross-origin';
       script.onload = () => {
         const identity = window.google?.accounts?.id;
-        if (identity) resolve(identity);
-        else { script.remove(); reject(new Error('Couldn’t load Google sign-in.')); }
+        if (!identity) return fail();
+        window.clearTimeout(timeout);
+        resolve(identity);
       };
-      script.onerror = () => { script.remove(); reject(new Error('Couldn’t load Google sign-in.')); };
+      script.onerror = fail;
       document.head.append(script);
     }).catch(error => {
       sdk = undefined;
@@ -26,65 +33,113 @@ function loadGoogleIdentity() {
   return sdk;
 }
 
-export function GoogleSignIn({ busy, onBusyChange }) {
+export function GoogleSignIn({ busy, onBusyChange, onPasswordSignIn }) {
   const { signInWithGoogle, theme } = useApp();
   const mount = useRef(null);
   const pending = useRef(false);
-  const [available, setAvailable] = useState(false);
-  const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
+  const busyRef = useRef(busy);
+  const appearance = useRef(theme);
+  const render = useRef(null);
+  const [state, setState] = useState({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => { busyRef.current = busy; }, [busy]);
+  useEffect(() => {
+    appearance.current = theme;
+    render.current?.();
+  }, [theme]);
 
   useEffect(() => {
     const controller = new AbortController();
     const node = mount.current;
-    let configured = false;
+    let observer;
+    let lastAppearance = '';
+    const timeout = window.setTimeout(() => {
+      setState({ kind: 'error', message: 'Google sign-in took too long to load.' });
+      controller.abort();
+    }, 15000);
+
     async function prepare() {
       try {
         const { clientId, nonce } = await apiRequest('/auth/google/challenge', { method: 'POST', signal: controller.signal });
-        if (!clientId || controller.signal.aborted) return;
-        configured = true;
+        if (controller.signal.aborted) return;
+        if (!clientId || !nonce) {
+          setState({ kind: 'disabled' });
+          return;
+        }
         const identity = await loadGoogleIdentity();
         if (controller.signal.aborted) return;
         identity.initialize({
           client_id: clientId,
           nonce,
           callback: async ({ credential }) => {
-            if (controller.signal.aborted || pending.current) return;
+            if (controller.signal.aborted || pending.current || busyRef.current) return;
             pending.current = true;
-            setSubmitting(true);
             onBusyChange(true);
-            const result = await signInWithGoogle(credential, nonce);
-            pending.current = false;
-            if (controller.signal.aborted) return;
-            setSubmitting(false);
-            onBusyChange(false);
-            if (!result.ok) setError(result.message);
+            setState({ kind: 'submitting' });
+            try {
+              const result = await signInWithGoogle(credential, nonce);
+              if (!result.ok && !controller.signal.aborted) {
+                setState({ kind: 'error', message: result.message, existingAccount: result.status === 409 });
+              }
+            } finally {
+              pending.current = false;
+              if (!controller.signal.aborted) onBusyChange(false);
+            }
           },
         });
-        setAvailable(true);
-        identity.renderButton(node, { type: 'standard', text: 'continue_with', shape: 'pill',
-          theme: theme === 'dark' ? 'filled_black' : 'outline', size: 'large' });
+
+        render.current = () => {
+          const width = Math.min(400, Math.floor(node.getBoundingClientRect().width));
+          const selectedTheme = appearance.current === 'dark' ? 'filled_black' : 'outline';
+          const nextAppearance = width + selectedTheme;
+          if (!width || pending.current || lastAppearance === nextAppearance) return;
+          node.replaceChildren();
+          identity.renderButton(node, {
+            type: 'standard', text: 'continue_with', shape: 'pill', size: 'large', width, theme: selectedTheme,
+          });
+          lastAppearance = nextAppearance;
+        };
+        observer = new ResizeObserver(() => render.current?.());
+        observer.observe(node);
+        render.current();
+        setState({ kind: 'ready' });
       } catch (failure) {
-        if (configured && !controller.signal.aborted) {
-          setAvailable(true);
-          setError(failure.message);
+        if (!controller.signal.aborted) {
+          setState({ kind: 'error', message: failure.status === 429 ? failure.message : 'Google sign-in is temporarily unavailable.' });
         }
+      } finally {
+        window.clearTimeout(timeout);
       }
     }
     void prepare();
-    return () => { controller.abort(); node?.replaceChildren(); };
-  }, [onBusyChange, retry, signInWithGoogle, theme]);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+      observer?.disconnect();
+      render.current = null;
+      node?.replaceChildren();
+    };
+  }, [attempt, onBusyChange, signInWithGoogle]);
 
-  return <div className={available ? 'google-auth' : 'google-auth google-auth-pending'}>
-    {available && <span className="google-auth-divider">or</span>}
-    <div ref={mount} inert={busy || submitting || Boolean(error)} hidden={Boolean(error)} />
-    {submitting && <p role="status">Signing in with Google…</p>}
-    {error && <>
-      <p className="form-error" role="alert">{error}</p>
-      <button className="btn btn-secondary" type="button" onClick={() => { setError(''); setRetry(value => value + 1); }}>
-        Try Google again
-      </button>
-    </>}
+  return <div className="google-auth" hidden={state.kind === 'disabled'}>
+    <div className="google-auth-control" hidden={state.kind === 'error'}>
+      <div className="google-auth-mount" ref={mount} inert={busy || state.kind !== 'ready'} data-ready={state.kind === 'ready'} />
+      {state.kind === 'loading' && <p className="google-auth-status" role="status">Loading Google sign-in…</p>}
+      {state.kind === 'submitting' && <p className="google-auth-status" role="status">Signing in with Google…</p>}
+    </div>
+    {state.kind === 'error' && <div className="google-auth-error">
+      <p className="form-error" role="alert">{state.message}</p>
+      <div className="google-auth-recovery">
+        {state.existingAccount && <button className="btn btn-secondary" type="button" disabled={busy} onClick={onPasswordSignIn}>
+          Use password
+        </button>}
+        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => {
+          setState({ kind: 'loading' });
+          setAttempt(value => value + 1);
+        }}>{state.existingAccount ? 'Try another Google account' : 'Retry Google sign-in'}</button>
+      </div>
+    </div>}
+    <span className="google-auth-divider">or use email</span>
   </div>;
 }

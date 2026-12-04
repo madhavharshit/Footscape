@@ -84,7 +84,7 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .fixture-tile:hover, .venue-match-card:hover, .venue-directory-card:hover { border-color: var(--green); background: var(--surface-2); }
 .avatar, .avatar-xl { background: var(--green-light); color: var(--green); border-color: var(--surface); box-shadow: none; flex-shrink: 0; }
 .btn, .hero-action, .venue-book-button { font-weight: 750; border-radius: 11px; line-height: 1.35; }
-.btn { padding: 12px 17px; }
+.btn { min-height: 44px; padding: 12px 17px; }
 .btn-primary, .venue-book-button { background: var(--action); color: var(--action-ink); box-shadow: none; }
 .btn-primary:hover, .venue-book-button:enabled:hover { background: #a8e576; color: var(--action-ink); box-shadow: none; }
 .btn-secondary { border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); }
@@ -108,15 +108,39 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .entry-title h1, .venue-intro h2 { font-size: clamp(28px, 3.8vw, 46px); letter-spacing: -.06em; line-height: 1.08; }
 .entry-title p, .venue-intro p { margin-top: 10px; color: var(--text-secondary); font-size: 15px; max-width: 42ch; }
 .auth-panel { gap: 20px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-.auth-tabs { background: var(--surface-2); border-color: var(--border); }
-.auth-tabs .auth-tab-indicator { background: var(--surface); }
-.auth-tabs button { color: var(--text-muted); }
-.auth-tabs button.active { color: var(--text-primary); }
-.auth-mode-content { gap: 17px; }
+.auth-content .entry-title { margin-bottom: clamp(16px, 3vw, 26px); }
+.auth-content .auth-panel { gap: 16px; }
+.auth-tabs { background: var(--surface-2); border-color: var(--border-light); }
+.auth-tabs .auth-tab-indicator { background: var(--green-light); }
+.auth-tabs button { min-height: 44px; color: var(--text-muted); }
+.auth-tabs button.active { color: var(--green); }
+.auth-mode-content { gap: 14px; }
+.auth-content .btn { min-height: 46px; }
+.auth-content .otp-back, .auth-content .otp-resend { min-height: 44px; font-size: 13px; }
+.auth-content .otp-icon { color: var(--green); background: var(--green-light); border-color: var(--green-muted); box-shadow: none; }
+.auth-content .otp-input-wrap > svg { color: var(--green); }
+.auth-content .form-error { color: var(--red); overflow-wrap: anywhere; }
+.auth-content .input-field[aria-invalid="true"] { border-color: var(--red); }
+.auth-notice { padding: 12px 14px; border-radius: 10px; background: var(--green-light); color: var(--green); font-size: 14px; }
 .google-auth { display: grid; justify-items: center; gap: 12px; text-align: center; }
-.google-auth-pending { position: absolute; visibility: hidden; }
-.google-auth-divider { display: flex; align-items: center; gap: 10px; width: 100%; color: var(--text-secondary); font-size: 13px; }
+.google-auth[hidden], .google-auth-control[hidden] { display: none; }
+.google-auth-control { place-self: stretch; position: relative; min-height: 44px; display: grid; place-items: center; }
+.google-auth-mount { width: min(100%, 400px); min-width: 0; display: grid; place-items: center; }
+.google-auth-mount[data-ready="false"] { visibility: hidden; }
+.google-auth-status { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 11px; background: var(--surface-2); font-size: 13px; color: var(--text-secondary); }
+.google-auth-error { display: grid; gap: 8px; width: 100%; }
+.google-auth-recovery { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.google-auth-recovery .btn { flex: 1 1 auto; width: auto; font-size: 13px; }
+.google-auth-divider { display: flex; align-items: center; gap: 12px; width: 100%; color: var(--text-secondary); font-size: 13px; }
 .google-auth-divider::before, .google-auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--border-light); }
+.auth-public-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 16px; margin-top: 18px; border-top: 1px solid var(--border-light); }
+.auth-public-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-size: 13px; font-weight: 750; }
+.auth-public-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.info-content { width: min(100%, 640px); }
+.info-sections { display: grid; gap: 18px; }
+.info-sections .card { padding: clamp(16px, 3vw, 25px); }
+.info-sections h2 { margin-bottom: 6px; font-size: 17px; }
+.info-sections p { color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
 .entry-actions { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
 .entry-actions button { display: inline-flex; gap: 6px; align-items: center; }
 .otp-copy h2, .otp-copy strong, .password-toggle:hover { color: var(--text-primary); }
@@ -212,6 +236,7 @@ h1, h2, h3, h4 { text-wrap: pretty; }
   .live-table-heading span:not(:first-child), .live-stat { min-width: 80px; }
   .venue-date-block { width: 42px; }
   .entry-content { padding-top: 19px; }
+  .auth-content .auth-panel { gap: 13px; }
 }
 .share-control small { display: block; margin-top: 8px; color: var(--text-secondary); text-align: center; }
 .share-link { display: block; width: 100%; margin-top: 6px; }
@@ -222,6 +247,7 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .venue-date-block span { font-size: 10px; }
 .venue-match-meta { font-variant-numeric: tabular-nums; }
 .notification-panel-header button, .notification-dot { color: var(--green); }
+.notification-panel-header button { min-height: 36px; }
 .fixture-section:only-child { grid-column: 1 / -1; }
 .team-a-text, .team-mark-a { color: var(--blue); }
 .team-b-text, .team-mark-b { color: var(--red); }

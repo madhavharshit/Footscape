@@ -21,6 +21,7 @@ import { VenueMatchPage } from './pages/VenueMatchPage';
 import { ScheduleVenueMatchPage } from './pages/ScheduleVenueMatchPage';
 import { AdminPage } from './pages/AdminPage';
 import { InstallPage } from './pages/InstallPage';
+import { PublicInfoPage } from './pages/PublicInfoPage';
 import { CommunityInvitePage } from './pages/CommunityInvitePage';
 
 const routeFor = (name, params = {}) => {
@@ -94,9 +95,12 @@ function AppRoutes() {
 
   const { pathname } = useLocation();
   const isInstallPage = Boolean(useMatch('/install'));
+  const isAboutPage = Boolean(useMatch('/about'));
+  const isPrivacyPage = Boolean(useMatch('/privacy'));
   const invite = useMatch('/join/:communityId/:inviteCode');
   useEffect(() => { if (!isInstallPage) window.scrollTo(0, 0); }, [pathname, isInstallPage]);
   if (isInstallPage) return <InstallPage />;
+  if (isAboutPage || isPrivacyPage) return <PublicInfoPage key={pathname} showPrivacy={isPrivacyPage} signedIn={Boolean(currentUser)} />;
   if (authLoading) return <div className="session-loading" role="status"><Brand /><p>Opening Footscape…</p></div>;
   if (invite) return <div className="app-shell entry-shell">
     <CommunityInvitePage key={pathname} {...invite.params} />

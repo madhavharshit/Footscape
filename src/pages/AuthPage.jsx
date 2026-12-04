@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, MailCheck, UserPlus } from 'lucide-react';
 import { Brand } from '../components/Navigation';
@@ -64,6 +64,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const emailInput = useRef(null);
   const isLogin = mode === 'login';
   const isReset = mode === 'reset';
 
@@ -115,6 +116,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
 
   const submit = (event) => {
     event.preventDefault();
+    if (busy) return;
     const fields = {};
     const email = form.email.trim();
     if (mode === 'signup' && !form.name.trim()) fields.name = 'Enter your name.';
@@ -133,6 +135,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
 
   const confirmCode = (event) => {
     event.preventDefault();
+    if (busy) return;
     const fields = {};
     if (!/^\d{6}$/.test(code)) fields.code = 'Enter the six-digit verification code.';
     if (isReset) {
@@ -154,7 +157,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
 
   return <main className="entry-layout">
     <div className="entry-image"><Brand /></div>
-    <section className="entry-content">
+    <section className="entry-content auth-content">
       {invitePath && <div className="entry-actions">
         <Link className="btn-ghost" to={invitePath}><ArrowLeft size={16} aria-hidden="true" /> Back to invitation</Link>
       </div>}
@@ -165,11 +168,15 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
         </header>
         <form noValidate onSubmit={submit} className="auth-panel" aria-busy={busy}>
           {isReset ? <button className="otp-back" type="button" onClick={() => changeMode('login')} disabled={busy}><ArrowLeft size={16} /> Back to sign in</button> :
-            <div className={`auth-tabs ${isLogin ? 'is-login' : 'is-signup'}`}>
+            <div role="group" aria-label="Account access" className={`auth-tabs ${isLogin ? 'is-login' : 'is-signup'}`}>
               <span className="auth-tab-indicator" aria-hidden="true" />
               <button type="button" aria-pressed={isLogin} className={isLogin ? 'active' : ''} disabled={busy} onClick={() => changeMode('login')}>Sign in</button>
               <button type="button" aria-pressed={!isLogin} className={!isLogin ? 'active' : ''} disabled={busy} onClick={() => changeMode('signup')}>Sign up</button>
             </div>}
+          {!isReset && <GoogleSignIn busy={busy} onBusyChange={setBusy} onPasswordSignIn={() => {
+            if (!isLogin) changeMode('login');
+            window.requestAnimationFrame(() => emailInput.current?.focus());
+          }} />}
           <div key={mode} className="auth-mode-content">
             {mode === 'signup' && <div className="input-group">
               <label htmlFor="auth-name">Name</label>
@@ -178,20 +185,19 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
             </div>}
             <div className="input-group">
               <label htmlFor="auth-email">{isLogin ? 'Email or username' : 'Email'}</label>
-              <input id="auth-email" {...errorAttributes('auth-email', fieldErrors.email)} required type={isLogin ? 'text' : 'email'} className="input-field"
+              <input ref={emailInput} id="auth-email" autoCapitalize="none" spellCheck={false} {...errorAttributes('auth-email', fieldErrors.email)} required type={isLogin ? 'text' : 'email'} className="input-field"
                 value={form.email} onChange={set('email')} autoComplete={isLogin ? 'username' : 'email'} />
               <FieldError id="auth-email" message={fieldErrors.email} />
             </div>
             {!isReset && <PasswordField error={fieldErrors.password} isLogin={isLogin} value={form.password} onChange={set('password')} />}
             {isLogin && <button className="otp-back" type="button" disabled={busy} onClick={() => changeMode('reset')}>Forgot password?</button>}
-            {notice && <p role="status">{notice}</p>}
+            {notice && <p className="auth-notice" role="status">{notice}</p>}
             {error && <p className="form-error" role="alert">{error}</p>}
             <button className="btn btn-primary" type="submit" disabled={busy}>
               {isLogin ? <LogIn size={17} /> : isReset ? <MailCheck size={17} /> : <UserPlus size={17} />}
               {busy ? 'Please wait…' : isLogin ? 'Sign in' : 'Email me a code'}
             </button>
           </div>
-          {!isReset && <GoogleSignIn busy={busy} onBusyChange={setBusy} />}
         </form>
       </> : <form noValidate className="auth-panel otp-panel" onSubmit={confirmCode} aria-busy={busy}>
         <button className="otp-back" type="button" disabled={busy} onClick={() => { setVerification(null); setCode(''); setError(''); setFieldErrors({}); }}>
@@ -224,8 +230,10 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
         <button className="otp-resend" type="button" disabled={busy} onClick={requestCode}>Send a new code</button>
       </form>}
       <nav className="auth-public-links" aria-label="Explore Footscape">
-        <Link className="leaderboard-sign-in auth-leaderboards-link" to="/leaderboards">View public leaderboards</Link>
-        <Link className="leaderboard-sign-in auth-leaderboards-link" to="/install">Install on your phone</Link>
+        <Link to="/leaderboards">Leaderboards</Link>
+        <Link to="/install">Install the app</Link>
+        <Link to="/about">About</Link>
+        <Link to="/privacy">Privacy</Link>
       </nav>
     </section>
   </main>;

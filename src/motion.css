@@ -74,7 +74,7 @@
     box-shadow: var(--shadow-md);
   }
 }
-.input-field, .venue-search { transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease; }
+.input-field, .venue-search, .otp-back, .otp-resend, .auth-public-links a { transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease; }
 .live-tabs button.active, .admin-tabs button.active, .season-metrics button[aria-pressed="true"] {
   animation: footscape-selected var(--motion-fast) ease-out;
 }

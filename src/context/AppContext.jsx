@@ -214,7 +214,7 @@ export function AppProvider({ children }) {
       const result = await apiRequest('/auth/google', { method: 'POST', body: JSON.stringify({ credential, nonce }) });
       await setSignedInUser(result);
       return { ok: true };
-    } catch (error) { return { ok: false, message: error.message }; }
+    } catch (error) { return { ok: false, message: error.status ? error.message : "Couldn’t reach Footscape. Try again.", status: error.status }; }
   }, [setSignedInUser]);
   const toggleTheme = useCallback(() => setTheme((current) => current === 'dark' ? 'light' : 'dark'), []);
   const createCommunity = useCallback(async (name) => {
