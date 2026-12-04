@@ -217,9 +217,9 @@ export function AppProvider({ children }) {
       return { ok: true, community: created };
     } catch (error) { return { ok: false, message: error.message }; }
   }, [loadCommunities, loadCommunity]);
-  const joinCommunity = useCallback(async (inviteCode) => {
+  const joinCommunity = useCallback(async (inviteCode, communityId) => {
     try {
-      const { community: joined } = await apiRequest('/communities/join', { method: 'POST', body: JSON.stringify({ inviteCode }) });
+      const { community: joined } = await apiRequest('/communities/join', { method: 'POST', body: JSON.stringify({ inviteCode, communityId }) });
       await loadCommunities(); await loadCommunity(joined.id);
       return { ok: true, community: joined };
     } catch (error) { return { ok: false, message: error.message }; }

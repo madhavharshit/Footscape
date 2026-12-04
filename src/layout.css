@@ -208,6 +208,9 @@ h1, h2, h3, h4 { text-wrap: pretty; }
   .entry-content { padding-top: 19px; }
 }
 .share-control small { display: block; margin-top: 8px; color: var(--text-secondary); text-align: center; }
+.share-link { display: block; width: 100%; margin-top: 6px; }
+.community-invite-share { margin-bottom: 16px; }
+.community-invite-share .btn { width: 100%; }
 
 .venue-date-block { color: var(--green); border-color: var(--border-light); background: var(--green-light); }
 .venue-date-block span { font-size: 10px; }

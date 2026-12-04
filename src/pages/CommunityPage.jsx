@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ChevronRight, Goal, Building2, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { ShareButton } from '../components/ShareButton';
 
 export function CommunityPage({ navigate }) {
   const { community, communities, players, currentUser, selectCommunity } = useApp();
@@ -81,6 +82,10 @@ export function CommunityPage({ navigate }) {
 
         {/* Invite code */}
         <div className="card" style={{ padding: '16px 20px' }}>
+          <div className="community-invite-share">
+            <ShareButton key={community.id} label="Share invite link" title={`Join ${community.name} on Footscape`}
+              url={new URL(`/join/${community.id}/${encodeURIComponent(community.inviteCode)}`, window.location.origin).href} />
+          </div>
           <div className="section-label" style={{ marginBottom: 8 }}>Invite Code</div>
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',

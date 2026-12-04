@@ -53,9 +53,9 @@ const resetPassword = (verificationId, code, password) => apiRequest('/auth/pass
   method: 'POST', body: JSON.stringify({ verificationId, code, password }),
 });
 
-export function AuthPage() {
+export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
   const { login, requestSignupOtp, verifyOtp } = useApp();
-  const [mode, setMode] = useState('signup');
+  const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [verification, setVerification] = useState(null);
   const [code, setCode] = useState('');
@@ -154,10 +154,13 @@ export function AuthPage() {
   return <main className="entry-layout">
     <div className="entry-image"><Brand /></div>
     <section className="entry-content">
+      {invitePath && <div className="entry-actions">
+        <Link className="btn-ghost" to={invitePath}><ArrowLeft size={16} aria-hidden="true" /> Back to invitation</Link>
+      </div>}
       {!verification ? <>
         <header className="entry-title">
           <h1>{isReset ? 'Reset your password' : isLogin ? 'Welcome back.' : 'Create your account.'}</h1>
-          <p>{isReset ? 'Enter the email address you used for Footscape.' : isLogin ? 'Sign in to see your fixtures and your crew.' : 'Organize fixtures, join games, and track your season.'}</p>
+          <p>{isReset ? 'Enter the email address you used for Footscape.' : inviteName ? `Continue to your invitation to join ${inviteName}.` : isLogin ? 'Sign in to see your fixtures and your crew.' : 'Organize fixtures, join games, and track your season.'}</p>
         </header>
         <form noValidate onSubmit={submit} className="auth-panel" aria-busy={busy}>
           {isReset ? <button className="otp-back" type="button" onClick={() => changeMode('login')} disabled={busy}><ArrowLeft size={16} /> Back to sign in</button> :
