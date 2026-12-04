@@ -17,6 +17,7 @@
 .page-content > *,
 .install-content > *,
 .entry-content > .entry-title,
+.auth-card,
 .entry-content > .entry-actions {
   animation: footscape-reveal var(--motion-enter) var(--motion-out) backwards;
 }
@@ -55,7 +56,7 @@
 :is(.btn, .btn-ghost, .back-btn, .destination, .hero-action, .dropdown-trigger, .fixture-tile,
   .venue-match-card, .venue-directory-card, .community-member-row, .notification-item,
   .season-metrics button, .admin-tabs button, .live-tabs button, .admin-icon-button, .live-stat button,
-  button.profile-match-row, .timer-control, a.season-player, .season-result) {
+  button.profile-match-row, .timer-control, a.season-player, .season-result, .auth-theme-picker button, .google-auth-control) {
   transition:
     background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
     color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, filter var(--motion-fast) ease,
