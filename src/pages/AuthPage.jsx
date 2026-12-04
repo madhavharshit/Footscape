@@ -156,14 +156,16 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
   };
 
   return <main className="entry-layout auth-layout">
-    <div className="entry-image"><Brand /></div>
-    <div className="auth-theme-picker" role="group" aria-label="Appearance">
-      <button type="button" aria-label="Light theme" aria-pressed={theme === 'light'} onClick={theme === 'dark' ? toggleTheme : undefined}>
-        <Sun size={17} aria-hidden="true" />
-      </button>
-      <button type="button" aria-label="Dark theme" aria-pressed={theme === 'dark'} onClick={theme === 'light' ? toggleTheme : undefined}>
-        <Moon size={17} aria-hidden="true" />
-      </button>
+    <div className="entry-image">
+      <Brand />
+      <div className="auth-theme-picker" role="group" aria-label="Appearance">
+        <button type="button" aria-label="Light theme" aria-pressed={theme === 'light'} onClick={theme === 'dark' ? toggleTheme : undefined}>
+          <Sun size={17} aria-hidden="true" />
+        </button>
+        <button type="button" aria-label="Dark theme" aria-pressed={theme === 'dark'} onClick={theme === 'light' ? toggleTheme : undefined}>
+          <Moon size={17} aria-hidden="true" />
+        </button>
+      </div>
     </div>
     <section className="entry-content auth-content">
       <div className="auth-card">
@@ -199,7 +201,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
                 <FieldError id="auth-email" message={fieldErrors.email} />
               </div>
               {!isReset && <PasswordField error={fieldErrors.password} isLogin={isLogin} value={form.password} onChange={set('password')} />}
-              {isLogin && <button className="otp-back" type="button" disabled={busy} onClick={() => changeMode('reset')}>Forgot password?</button>}
+              {isLogin && <button className="otp-back auth-forgot" type="button" disabled={busy} onClick={() => changeMode('reset')}>Forgot password?</button>}
               {notice && <p className="auth-notice" role="status">{notice}</p>}
               {error && <p className="form-error" role="alert">{error}</p>}
               <button className="btn btn-primary" type="submit" disabled={busy}>
