@@ -155,7 +155,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
     });
   };
 
-  return <main className="entry-layout">
+  return <main className="entry-layout auth-layout">
     <div className="entry-image"><Brand /></div>
     <section className="entry-content auth-content">
       {invitePath && <div className="entry-actions">
@@ -163,8 +163,8 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
       </div>}
       {!verification ? <>
         <header className="entry-title">
-          <h1>{isReset ? 'Reset your password' : isLogin ? 'Welcome back.' : 'Create your account.'}</h1>
-          <p>{isReset ? 'Enter the email address you used for Footscape.' : inviteName ? `Continue to your invitation to join ${inviteName}.` : isLogin ? 'Sign in to see your fixtures and your crew.' : 'Organize fixtures, join games, and track your season.'}</p>
+          <h1>{isReset ? 'Reset your password' : isLogin ? 'Welcome back.' : 'Join Footscape.'}</h1>
+          <p>{isReset ? 'Enter the email address you used for Footscape.' : inviteName ? `Continue to your invitation to join ${inviteName}.` : isLogin ? 'See your fixtures and your crew.' : 'Find games and track your season.'}</p>
         </header>
         <form noValidate onSubmit={submit} className="auth-panel" aria-busy={busy}>
           {isReset ? <button className="otp-back" type="button" onClick={() => changeMode('login')} disabled={busy}><ArrowLeft size={16} /> Back to sign in</button> :

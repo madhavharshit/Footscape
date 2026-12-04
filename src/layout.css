@@ -108,13 +108,17 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .entry-title h1, .venue-intro h2 { font-size: clamp(28px, 3.8vw, 46px); letter-spacing: -.06em; line-height: 1.08; }
 .entry-title p, .venue-intro p { margin-top: 10px; color: var(--text-secondary); font-size: 15px; max-width: 42ch; }
 .auth-panel { gap: 20px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-.auth-content .entry-title { margin-bottom: clamp(16px, 3vw, 26px); }
-.auth-content .auth-panel { gap: 16px; }
+.auth-layout .entry-image { min-height: clamp(104px, 18svh, 164px); }
+.auth-content { width: min(100%, calc(400px + 2 * var(--gutter))); padding-block: 22px 18px; }
+.auth-content .entry-title { margin-bottom: 18px; }
+.auth-content .entry-title h1 { font-size: clamp(30px, 3.4vw, 42px); }
+.auth-content .entry-title p { margin-top: 8px; }
+.auth-content .auth-panel { gap: 13px; }
 .auth-tabs { background: var(--surface-2); border-color: var(--border-light); }
 .auth-tabs .auth-tab-indicator { background: var(--green-light); }
 .auth-tabs button { min-height: 44px; color: var(--text-muted); }
 .auth-tabs button.active { color: var(--green); }
-.auth-mode-content { gap: 14px; }
+.auth-mode-content { gap: 12px; }
 .auth-content .btn { min-height: 46px; }
 .auth-content .otp-back, .auth-content .otp-resend { min-height: 44px; font-size: 13px; }
 .auth-content .otp-icon { color: var(--green); background: var(--green-light); border-color: var(--green-muted); box-shadow: none; }
@@ -122,10 +126,20 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .auth-content .form-error { color: var(--red); overflow-wrap: anywhere; }
 .auth-content .input-field[aria-invalid="true"] { border-color: var(--red); }
 .auth-notice { padding: 12px 14px; border-radius: 10px; background: var(--green-light); color: var(--green); font-size: 14px; }
-.google-auth { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.google-auth { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; text-align: center; }
 .google-auth[hidden], .google-auth-control[hidden] { display: none; }
 .google-auth-control { place-self: stretch; position: relative; min-height: 44px; display: grid; place-items: center; }
-.google-auth-mount { width: min(100%, 400px); min-width: 0; display: grid; place-items: center; }
+.google-auth-mount {
+  width: min(100%, 400px);
+  min-width: 0;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  overflow: clip;
+}
+.google-auth-mount:focus-within { outline: 2px solid var(--green); outline-offset: 3px; }
+.google-auth-mount iframe { color-scheme: light; }
 .google-auth-mount[data-ready="false"] { visibility: hidden; }
 .google-auth-status { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 11px; background: var(--surface-2); font-size: 13px; color: var(--text-secondary); }
 .google-auth-error { display: grid; gap: 8px; width: 100%; }
@@ -202,6 +216,13 @@ h1, h2, h3, h4 { text-wrap: pretty; }
   .entry-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,.95fr); }
   .entry-image { min-height: 100%; padding: clamp(30px,5vw,76px); background-position: 56% center; }
   .entry-content { padding-inline: 32px; }
+  :root:has(.auth-layout) { scrollbar-gutter: stable; }
+  .auth-layout .entry-image { position: sticky; top: 0; height: 100dvh; min-height: 0; }
+  .auth-content {
+    width: min(100%, 464px);
+    margin-block: 0;
+    padding-block: clamp(22px, calc((100svh - 604px) / 2), 100px) 20px;
+  }
   .fixture-columns, .venue-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .profile-content { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; align-content: start; }
   .profile-hero { grid-column: 1 / -1; }
@@ -236,7 +257,7 @@ h1, h2, h3, h4 { text-wrap: pretty; }
   .live-table-heading span:not(:first-child), .live-stat { min-width: 80px; }
   .venue-date-block { width: 42px; }
   .entry-content { padding-top: 19px; }
-  .auth-content .auth-panel { gap: 13px; }
+  .auth-content .auth-public-links { column-gap: 9px; }
 }
 .share-control small { display: block; margin-top: 8px; color: var(--text-secondary); text-align: center; }
 .share-link { display: block; width: 100%; margin-top: 6px; }

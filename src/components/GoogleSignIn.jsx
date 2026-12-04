@@ -91,12 +91,12 @@ export function GoogleSignIn({ busy, onBusyChange, onPasswordSignIn }) {
 
         render.current = () => {
           const width = Math.min(400, Math.floor(node.getBoundingClientRect().width));
-          const selectedTheme = appearance.current === 'dark' ? 'filled_black' : 'outline';
+          const selectedTheme = appearance.current === 'dark' ? 'outline_dark' : 'outline';
           const nextAppearance = width + selectedTheme;
           if (!width || pending.current || lastAppearance === nextAppearance) return;
           node.replaceChildren();
           identity.renderButton(node, {
-            type: 'standard', text: 'continue_with', shape: 'pill', size: 'large', width, theme: selectedTheme,
+            type: 'standard', text: 'continue_with', shape: 'rectangular', size: 'large', width, theme: selectedTheme,
           });
           lastAppearance = nextAppearance;
         };
