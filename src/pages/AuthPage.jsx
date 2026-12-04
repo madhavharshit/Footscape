@@ -240,13 +240,13 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
           </button>
           <button className="otp-resend" type="button" disabled={busy} onClick={requestCode}>Send a new code</button>
         </form>}
+        <nav className="auth-public-links" aria-label="Explore Footscape">
+          <Link to="/leaderboards">Leaderboards</Link>
+          <Link to="/install">Install the app</Link>
+          <Link to="/about">About</Link>
+          <Link to="/privacy">Privacy</Link>
+        </nav>
       </div>
-      <nav className="auth-public-links" aria-label="Explore Footscape">
-        <Link to="/leaderboards">Leaderboards</Link>
-        <Link to="/install">Install the app</Link>
-        <Link to="/about">About</Link>
-        <Link to="/privacy">Privacy</Link>
-      </nav>
     </section>
   </main>;
 }
