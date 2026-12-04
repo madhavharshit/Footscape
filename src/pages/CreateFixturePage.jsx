@@ -35,6 +35,7 @@ function FixtureForm({ navigate, fixture }) {
       venue: fixture?.venue ?? '',
       description: fixture?.description ?? '',
       duration: String(fixture?.duration ?? 90),
+      liveTracking: fixture?.liveTracking !== false,
       playersPerSide: fixture ? String(fixture.playersPerSide ?? '') : '5',
     };
   });
@@ -61,6 +62,7 @@ function FixtureForm({ navigate, fixture }) {
       if (!fixture || form[field] !== initial[field]) data[field] = form[field];
     }
     if (!fixture || form.duration !== initial.duration) data.duration = Number(form.duration);
+    if (!fixture || form.liveTracking !== initial.liveTracking) data.liveTracking = form.liveTracking;
     if (dateChanged) data.dateTime = dateTime.toISOString();
     if (form.playersPerSide && (!fixture || form.playersPerSide !== initial.playersPerSide)) {
       data.playersPerSide = Number(form.playersPerSide);
@@ -140,6 +142,17 @@ function FixtureForm({ navigate, fixture }) {
             <label htmlFor="field-duration">Match Duration</label>
             <Dropdown id="field-duration" value={form.duration} onChange={value => updateField('duration', value)}
               options={durations} />
+          </div>
+
+          <div className="fixture-tracking-setting">
+            <div>
+              <strong id="live-tracking-label">Live tracking</strong>
+              <p id="live-tracking-hint">{form.liveTracking ? 'Use the match timer and record stats as you play.'
+                : 'Enter player goals and assists after the match.'}</p>
+            </div>
+            <button className={`theme-switch${form.liveTracking ? ' is-on' : ''}`} type="button" role="switch"
+              aria-checked={form.liveTracking} aria-labelledby="live-tracking-label" aria-describedby="live-tracking-hint"
+              onClick={() => updateField('liveTracking', !form.liveTracking)} disabled={isSubmitting}><span /></button>
           </div>
 
           <div className="input-group">

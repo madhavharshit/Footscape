@@ -34,6 +34,7 @@ export function LiveMatchPage({ params, navigate }) {
   const [matchUpdate, setMatchUpdate] = useState('');
 
   if (!fixture) return null;
+  if (fixture.liveTracking === false) return <Navigate to={`/fixtures/${fixture.id}/result`} replace />;
   const matchStatus = getStatus(fixture);
   if (matchStatus === 'upcoming') return <Navigate to={`/fixtures/${fixture.id}`} replace />;
   if (matchStatus === 'past') {

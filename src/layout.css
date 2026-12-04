@@ -55,6 +55,8 @@ body::before { content: none; }
 .page-content { width: 100%; max-width: 820px; margin: 0 auto; padding: clamp(16px, 2.4vw, 32px) var(--gutter) 32px; gap: clamp(14px, 1.7vw, 22px); overflow: visible; }
 .home-content, .venues-content, .profile-content, .community-content, .admin-content, .venue-detail-content { max-width: 1130px; }
 .create-fixture-content, .schedule-venue-content { max-width: 720px; }
+.fixture-tracking-setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--border-light); border-radius: 11px; background: var(--surface-2); }
+.fixture-tracking-setting p { margin-top: 3px; color: var(--text-secondary); }
 .page-header {
   min-height: 62px; padding: 9px var(--gutter); gap: 12px;
   background: var(--bg); border-bottom: 1px solid var(--border-light); backdrop-filter: none;

@@ -1,7 +1,7 @@
 import { FixtureAttendance } from '../components/FixtureAttendance';
 import { ShareButton } from '../components/ShareButton';
 import { useState } from 'react';
-import { ArrowLeft, CalendarDays, MapPin, BarChart3, Pencil, Play, XCircle } from 'lucide-react';
+import { ArrowLeft, CalendarDays, MapPin, BarChart3, ClipboardList, Pencil, Play, XCircle } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { canHostFixture, useApp } from '../context/AppContext';
 import { AdminConfirmation } from '../components/AdminConfirmation';
@@ -20,6 +20,7 @@ export function FixtureDetailPage({ params, navigate }) {
   const score = getScore(fixture);
   const isRsvped = fixture.rsvpIds.includes(currentUser.id);
   const canHost = canHostFixture(currentUser, fixture);
+  const liveTracking = fixture.liveTracking !== false;
 
   const date = new Date(fixture.dateTime);
   const dateStr = date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -56,7 +57,9 @@ export function FixtureDetailPage({ params, navigate }) {
         <div className="card" style={{ padding: '20px' }}>
           <StatusBadge status={status} />
           <h2 style={{ marginTop: 10, marginBottom: 12 }}>{fixture.title}</h2>
-          {status === 'upcoming' && <p className="attendance-hint">The match starts when the host starts the timer.</p>}
+          {status === 'upcoming' && <p className="attendance-hint">{liveTracking
+            ? 'The match starts when the host starts the timer.'
+            : 'The host will record player stats after the match.'}</p>}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
@@ -98,9 +101,10 @@ export function FixtureDetailPage({ params, navigate }) {
         </div>
 
         {status === 'upcoming' && canHost && <section className="card fixture-host-card" aria-label="Match controls">
-          <button type="button" className="btn btn-primary" disabled={pending} onClick={() => saveKickoff('start')}>
+          {liveTracking ? <button type="button" className="btn btn-primary" disabled={pending} onClick={() => saveKickoff('start')}>
             <Play size={17} /> {pending && !callingOff ? 'Starting…' : 'Start timer'}
-          </button>
+          </button> : <button type="button" className="btn btn-primary" disabled={pending}
+            onClick={() => navigate('record-result', { fixtureId: fixture.id })}><ClipboardList size={17} /> Record result</button>}
           <button type="button" className="btn btn-secondary" disabled={pending}
             onClick={() => navigate('edit-fixture', { fixtureId: fixture.id })}><Pencil size={17} /> Edit fixture</button>
           <button type="button" className="btn admin-danger-button" disabled={pending}

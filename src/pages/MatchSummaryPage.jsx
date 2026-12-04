@@ -59,8 +59,8 @@ export function MatchSummaryPage({ params }) {
         </div>
       </section>}
 
-      {!cancelled && <div className="recap-columns">
-        <section className="card recap-panel" aria-labelledby="recap-timeline-heading">
+      {!cancelled && <div className={fixture.liveTracking === false ? undefined : 'recap-columns'}>
+        {fixture.liveTracking !== false && <section className="card recap-panel" aria-labelledby="recap-timeline-heading">
           <h3 id="recap-timeline-heading">Match timeline</h3>
           {events.length ? <ol className="recap-timeline">
             {events.map((event, index) => {
@@ -78,7 +78,7 @@ export function MatchSummaryPage({ params }) {
               </li>;
             })}
           </ol> : <p className="recap-empty">No timed events were recorded for this match.</p>}
-        </section>
+        </section>}
 
         <section className="card recap-panel" aria-labelledby="recap-stats-heading">
           <h3 id="recap-stats-heading">Player stats</h3>

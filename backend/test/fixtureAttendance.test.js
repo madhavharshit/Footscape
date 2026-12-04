@@ -190,6 +190,7 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.ok(!Object.hasOwn(saved, "countsForGlobalLeaderboard"));
   const { fixture } = await response.json();
   assert.equal(fixture.playersPerSide, 1);
+  assert.equal(fixture.liveTracking, true);
   assert.equal(fixture.capacity, 2);
   assert.equal(fixture.startedAt, null);
   const path = `/${fixture.id}`;
@@ -298,4 +299,40 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.equal((await request("PATCH", `/${scheduled.id}/start`, {})).status, 409);
   assert.deepEqual(notices.filter(item => item.type === "fixture-cancelled").map(item => String(item.user)).sort(),
     [player.id, supporter.id].sort());
+
+  const casual = (await (await request("POST", createPath, { ...data, liveTracking: false })).json()).fixture;
+  const casualPath = `/${casual.id}`;
+  assert.equal(casual.liveTracking, false);
+  assert.equal((await request("PATCH", casualPath, { liveTracking: "false" })).status, 400);
+  const liveEdit = (await (await request("PATCH", casualPath, { liveTracking: true })).json()).fixture;
+  assert.equal(liveEdit.liveTracking, true);
+  const casualEdit = (await (await request("PATCH", casualPath, { liveTracking: false })).json()).fixture;
+  assert.equal(casualEdit.liveTracking, false);
+  assert.equal((await request("PATCH", casualPath + "/start", {})).status, 409);
+  assert.equal((await request("PATCH", casualPath + "/timer", { pause: true })).status, 409);
+  assert.equal((await request("PATCH", casualPath + "/stats", { playerId: player.id, field: "goals", delta: 1 })).status, 409);
+  assert.equal((await request("PATCH", casualPath + "/end", {})).status, 409);
+  assert.equal((await request("PATCH", casualPath + "/result", {})).status, 409);
+  await request("PATCH", casualPath + "/rsvp", { response: "A" });
+  await request("PATCH", casualPath + "/rsvp", { response: "B" }, player);
+  const ready = stored.get(casual.id);
+  ready.dateTime = new Date(Date.now() - 7200000);
+  const report = {
+    revision: ready.__v,
+    stats: [{ playerId: organizer.id, goals: 3, assists: 1 }, { playerId: player.id, goals: 1, assists: 0 }],
+  };
+  assert.equal((await request("PATCH", casualPath + "/result", report, player)).status, 403);
+  assert.equal((await request("PATCH", casualPath + "/result", { ...report, revision: report.revision - 1 })).status, 409);
+  assert.equal((await request("PATCH", casualPath + "/result", { ...report, stats: [report.stats[0], report.stats[0]] })).status, 400);
+  assert.equal((await request("PATCH", casualPath + "/result", { ...report, stats: [report.stats[0], { ...report.stats[1], goals: -1 }] })).status, 400);
+  const savedResult = await request("PATCH", casualPath + "/result", report);
+  assert.equal(savedResult.status, 200);
+  const { fixture: completed } = await savedResult.json();
+  assert.equal(completed.status, "completed");
+  assert.equal(completed.startedAt, null);
+  assert.deepEqual(completed.events, []);
+  assert.deepEqual(completed.stats[organizer.id], { goals: 3, assists: 1 });
+  assert.deepEqual(completed.result, { scoreA: 3, scoreB: 1, outcome: "team-a" });
+  assert.ok(broadcasts.some(event => event.name === "fixture:updated" && event.data.id === casual.id && event.data.status === "completed"));
+  assert.equal((await request("PATCH", casualPath + "/result", report)).status, 409);
 });

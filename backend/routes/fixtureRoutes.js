@@ -34,6 +34,7 @@ function fixtureDetails(body, existing) {
   const duration = body.duration ?? existing?.duration ?? 90;
   const dateTime = body.dateTime === undefined ? existing?.dateTime : typeof body.dateTime === "string" ? new Date(body.dateTime) : null;
   const playersPerSide = body.playersPerSide === undefined ? existing?.playersPerSide ?? null : body.playersPerSide;
+  const liveTracking = body.liveTracking === undefined ? existing?.liveTracking !== false : body.liveTracking;
   if (typeof title !== "string" || !title || title.length > 120) return { error: "Enter a match name of up to 120 characters." };
   if (typeof venue !== "string" || typeof description !== "string") return { error: "Enter a valid location and description." };
   if (!Number.isFinite(dateTime?.getTime())) return { error: "Choose a valid date and start time." };
@@ -42,7 +43,8 @@ function fixtureDetails(body, existing) {
   if (body.playersPerSide !== undefined && (!Number.isInteger(playersPerSide) || playersPerSide < 1 || playersPerSide > 50)) {
     return { error: "Enter between 1 and 50 players per side." };
   }
-  return { title, duration, dateTime, venue, description, playersPerSide };
+  if (typeof liveTracking !== "boolean") return { error: "Choose whether to use live tracking." };
+  return { title, duration, dateTime, venue, description, playersPerSide, liveTracking };
 }
 
 async function notifyFixture(req, fixture, type, title, message) {
@@ -165,6 +167,10 @@ function ensureEditable(res, fixture) {
 
 function ensureStarted(res, fixture) {
   if (!ensureEditable(res, fixture)) return false;
+  if (fixture.liveTracking === false) {
+    res.status(409).json({ message: "Use Record result to enter this match’s stats after play." });
+    return false;
+  }
   if (fixture.startedAt) return true;
   res.status(409).json({ message: "Start the match timer first." });
   return false;
@@ -224,6 +230,7 @@ router.patch("/:fixtureId", async (req, res) => {
     timeChanged && "start time", details.title !== fixture.title && "match name",
     details.venue !== (fixture.venue ?? "") && "location", details.duration !== fixture.duration && "duration",
     formatChanged && "team size", details.description !== (fixture.description ?? "") && "match notes",
+    details.liveTracking !== (fixture.liveTracking !== false) && "tracking mode",
   ].filter(Boolean);
   if (!changes.length) return res.json({ fixture: serializeFixture(fixture) });
 
@@ -249,6 +256,9 @@ async function changeKickoff(req, res, cancelling) {
   if (!fixture) return res.status(404).json({ message: "Fixture not found" });
   if (!canHost(fixture, req.user, await membershipFor(req.user._id, fixture.community))) {
     return res.status(403).json({ message: "Only the host or a community admin can control kickoff." });
+  }
+  if (!cancelling && fixture.liveTracking === false) {
+    return res.status(409).json({ message: "Live tracking is off for this match." });
   }
   if (fixture.status === "scheduled" && fixture.startedAt && !cancelling) return res.json({ fixture: serializeFixture(fixture) });
   if (fixture.status === "cancelled" && cancelling) return res.json({ fixture: serializeFixture(fixture) });
@@ -469,6 +479,47 @@ router.post("/:fixtureId/cards", async (req, res) => {
   const result = serializeFixture(fixture);
   emitFixture(req, result);
   return res.status(201).json({ fixture: result });
+});
+
+router.patch("/:fixtureId/result", async (req, res, next) => {
+  try {
+    const fixture = await Fixture.findById(req.params.fixtureId);
+    if (!fixture) return res.status(404).json({ message: "Fixture not found" });
+    if (!canHost(fixture, req.user, await membershipFor(req.user._id, fixture.community))) {
+      return res.status(403).json({ message: "Only the host or a community admin can record the result." });
+    }
+    if (!ensureEditable(res, fixture)) return;
+    if (fixture.liveTracking !== false || fixture.startedAt) {
+      return res.status(409).json({ message: "Finish this match from the live match screen." });
+    }
+    if (fixture.dateTime > new Date()) {
+      return res.status(409).json({ message: "Record the result after the match has been played." });
+    }
+    if (!fixture.teams.A.length || !fixture.teams.B.length) {
+      return res.status(409).json({ message: "Assign at least one player to each team before saving." });
+    }
+
+    const { revision, stats } = req.body || {};
+    if (revision !== (fixture.__v ?? 0)) return rosterConflict(res);
+    const remaining = new Set([...fixture.teams.A, ...fixture.teams.B].map(idOf));
+    if (!Array.isArray(stats) || stats.length !== remaining.size || !stats.every(entry =>
+      remaining.delete(entry?.playerId) && [entry.goals, entry.assists].every(value => Number.isSafeInteger(value) && value >= 0))) {
+      return res.status(400).json({ message: "Enter non-negative whole goals and assists for each assigned player." });
+    }
+
+    fixture.stats = stats.map(({ playerId, goals, assists }) => ({ player: playerId, goals, assists }));
+    const score = scoreForFixture(fixture);
+    if (![score.a, score.b].every(Number.isSafeInteger)) {
+      return res.status(400).json({ message: "Enter a valid score for both teams." });
+    }
+    fixture.status = "completed";
+    fixture.endedAt = new Date();
+    fixture.result = { scoreA: score.a, scoreB: score.b, outcome: outcomeForScore(score) };
+    await fixture.save();
+    const result = serializeFixture(fixture);
+    emitFixture(req, result);
+    return res.json({ fixture: result });
+  } catch (error) { return next(error); }
 });
 
 router.patch("/:fixtureId/end", async (req, res, next) => {

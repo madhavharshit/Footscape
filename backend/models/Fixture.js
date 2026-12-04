@@ -32,6 +32,7 @@ const fixtureSchema = new mongoose.Schema({
   city: { type: String, enum: ["", ...cities], default: "" },
   description: { type: String, trim: true, default: "" },
   status: { type: String, enum: ["scheduled", "completed", "abandoned", "cancelled"], default: "scheduled" },
+  liveTracking: { type: Boolean, default: true },
   startedAt: { type: Date, default: null },
   endedAt: { type: Date },
   result: { type: resultSchema, default: null },

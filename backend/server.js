@@ -66,6 +66,8 @@ app.get("/", (req,res) => {
 });
 
 app.get("/api/health", (req, res) => {
+  const revision = process.env.RENDER_GIT_COMMIT;
+  if (revision && /^[a-f0-9]{40}$/i.test(revision)) res.set("X-Footscape-Revision", revision);
   res.json({ status: "ok", database: "connected" });
 });
 

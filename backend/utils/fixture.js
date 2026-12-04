@@ -20,6 +20,7 @@ const serializeFixture = (fixture) => ({
   city: fixture.city || "",
   description: fixture.description,
   status: fixture.status,
+  liveTracking: fixture.liveTracking !== false,
   startedAt: fixture.startedAt ?? null,
   endedAt: fixture.endedAt,
   result: fixture.result ? {
