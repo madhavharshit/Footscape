@@ -29,6 +29,7 @@ function changeRoster(fixture, { player, response, capacity = fixture.capacity ?
     maybe: [...(fixture.maybe || [])],
     declined: [...(fixture.declined || [])],
     waitlist: [...(fixture.waitlist || [])],
+    waitlistOrigin: [...(fixture.waitlistOrigin || [])],
     teams: { A: [...fixture.teams.A], B: [...fixture.teams.B] },
   };
   const limit = teamLimit({ capacity, playersPerSide });
@@ -43,6 +44,9 @@ function changeRoster(fixture, { player, response, capacity = fixture.capacity ?
   const userId = idOf(player);
   const oldSide = sides.find(side => includes(roster.teams[side], userId));
   const confirmed = includes(roster.rsvp, userId);
+  const restoreWaitlist = response === "unassign" && includes(roster.waitlistOrigin, userId);
+  if (response === "unassign") response = "clear";
+  const wasWaiting = includes(roster.waitlist, userId);
   // Older clients can still join without picking a side.
   if (response === "going") response = oldSide || ((confirmed || hasSpace()) && openSide(roster.teams, limit)) || "waitlist";
   if (response === "waitlist" && confirmed) return { error: "Leave your current spot before joining the waitlist." };
@@ -63,8 +67,10 @@ function changeRoster(fixture, { player, response, capacity = fixture.capacity ?
   if (sides.includes(response)) {
     if (oldSide !== response) roster.teams[response].push(player);
     if (!confirmed) roster.rsvp.push(player);
+    if (wasWaiting) roster.waitlistOrigin.push(player);
   } else {
     roster.rsvp = removePlayer(roster.rsvp, userId);
+    roster.waitlistOrigin = removePlayer(roster.waitlistOrigin, userId);
   }
 
   if (roster.waitlist.length && hasSpace()) {
@@ -73,12 +79,15 @@ function changeRoster(fixture, { player, response, capacity = fixture.capacity ?
       : !oldSide && confirmed && !sides.includes(response) ? openSide(roster.teams, limit) : undefined;
     if (opening) promote(opening);
   }
+  // Give the opening to the next queued player. A returned player rejoins at the end.
+  if (restoreWaitlist) roster.waitlist.push(player);
   return { roster, promoted };
 
   function promote(side) {
     const next = roster.waitlist.shift();
     roster.teams[side].push(next);
     roster.rsvp.push(next);
+    roster.waitlistOrigin.push(next);
     promoted.push(next);
   }
 }

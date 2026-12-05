@@ -284,8 +284,8 @@ export function AppProvider({ children }) {
     const { fixture } = await apiRequest(`/fixtures/${fixtureId}/capacity`, { method: 'PATCH', body: JSON.stringify({ capacity }) });
     applyFixture(fixture);
   }, [applyFixture]);
-  const assignTeam = useCallback(async (fixtureId, playerId, team) => {
-    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/teams`, { method: 'PATCH', body: JSON.stringify({ playerId, team }) }); applyFixture(fixture);
+  const assignTeam = useCallback(async (fixtureId, playerId, team, expectedTeam) => {
+    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/teams`, { method: 'PATCH', body: JSON.stringify({ playerId, team, expectedTeam }) }); applyFixture(fixture);
   }, [applyFixture]);
   const updateStat = useCallback(async (fixtureId, playerId, field, delta) => {
     const { fixture, update } = await apiRequest(`/fixtures/${fixtureId}/stats`, { method: 'PATCH', body: JSON.stringify({ playerId, field, delta }) });

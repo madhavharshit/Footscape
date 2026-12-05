@@ -28,6 +28,12 @@ test("competing team selections respect each side’s capacity and promote the s
     if (String(user) === outsider.id) return null;
     return { role: String(user) === organizer.id ? "admin" : "member" };
   });
+  t.mock.method(Fixture.db, "transaction", async action => action({ test: true }));
+  t.mock.method(Membership, "updateOne", async ({ user, community }, _update, { session }) => {
+    assert.ok(session);
+    assert.equal(String(community), organizer.id);
+    return { matchedCount: Number(accounts.some(account => account !== outsider && account.id === String(user))) };
+  });
   t.mock.method(Fixture, "findById", async () => Fixture.hydrate(snapshot));
   t.mock.method(Fixture, "findOneAndUpdate", async (filter, update) => {
     assert.ok(filter.status);
@@ -37,11 +43,12 @@ test("competing team selections respect each side’s capacity and promote the s
     return Fixture.hydrate(snapshot);
   });
   const notices = [];
-  t.mock.method(Notification, "create", async data => {
-    const message = new Notification(data);
+  t.mock.method(Notification, "create", async (data, options) => {
+    if (Array.isArray(data)) assert.ok(options.session);
+    const message = new Notification(Array.isArray(data) ? data[0] : data);
     await message.validate();
     notices.push(message);
-    return message;
+    return Array.isArray(data) ? [message] : message;
   });
   const emitted = [];
   const app = express();
@@ -92,6 +99,34 @@ test("competing team selections respect each side’s capacity and promote the s
   assert.deepEqual(snapshot.teams.B.map(String), [waiting.id]);
   assert.equal((await patch(third, "rsvp", { response: "clear" })).status, 200);
   assert.ok(emitted.some(event => event.name === "fixture:updated"));
+
+  const editTeam = (account, team, expectedTeam) => patch(organizer, "teams", { playerId: account.id, team, expectedTeam });
+  assert.equal((await patch(third, "teams", { playerId: confirmed.id, team: "A" })).status, 403);
+  assert.equal((await editTeam(outsider, "A")).status, 404);
+  const assigned = await editTeam(confirmed, "A");
+  assert.equal(assigned.status, 200);
+  assert.deepEqual(assigned.body.fixture.teams.A, [confirmed.id]);
+  assert.ok(assigned.body.fixture.rsvpIds.includes(confirmed.id));
+  assert.equal((await editTeam(confirmed, "A")).status, 200);
+  assert.equal((await editTeam(third, "A")).status, 400);
+  assert.deepEqual(notices.filter(notice => notice.type === "fixture-assigned").map(notice => [String(notice.user), notice.title]),
+    [[confirmed.id, "Added to Team A"]]);
+  assert.ok(emitted.some(event => event.room === `user:${confirmed.id}` && event.payload.type === "fixture-assigned"));
+
+  assert.equal((await editTeam(confirmed, null, "B")).status, 409);
+  const removed = await editTeam(confirmed, null, "A");
+  assert.deepEqual(removed.body.fixture.teams.A, []);
+  assert.ok(!removed.body.fixture.rsvpIds.includes(confirmed.id));
+  assert.ok(!removed.body.fixture.waitlistIds.includes(confirmed.id));
+
+  assert.equal((await patch(third, "rsvp", { response: "waitlist" })).status, 200);
+  const restored = await editTeam(waiting, null, "B");
+  assert.deepEqual(restored.body.fixture.waitlistIds, [waiting.id]);
+  assert.deepEqual(restored.body.fixture.teams.B, [third.id]);
+  assert.ok(!restored.body.fixture.rsvpIds.includes(waiting.id));
+  assert.equal((await editTeam(waiting, null, "B")).status, 200);
+  assert.equal((await patch(waiting, "rsvp", { response: "clear" })).status, 200);
+  assert.equal((await patch(third, "rsvp", { response: "clear" })).status, 200);
 
   snapshot.dateTime = new Date(Date.now() - 60000);
   assert.equal((await patch(third, "rsvp", { response: "A" })).status, 200);

@@ -46,6 +46,7 @@ const fixtureSchema = new mongoose.Schema({
   maybe: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   declined: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   waitlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  waitlistOrigin: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   rsvp: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   teams: {
     A: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
