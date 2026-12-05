@@ -1,3 +1,4 @@
+import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { useEffect, useMemo, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, ChevronRight, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
@@ -33,7 +34,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   const playerId = params.playerId?.toLowerCase() || currentUser?.id;
   const isOwnProfile = !publicProfile && playerId === currentUser?.id;
   const backPath = publicProfile ? `/leaderboards${state?.city ? `?city=${encodeURIComponent(state.city)}` : ''}`
-    : state?.fromLeaderboard ? '/leaderboards?scope=community' : '/community';
+    : state?.fromFixture || (state?.fromLeaderboard ? '/leaderboards?scope=community' : '/community');
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
   const localProfile = useMemo(() => {
@@ -64,14 +65,14 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   return (
     <>
       <div className="page-header" style={{ border: 'none' }}>
-        {isOwnProfile ? <span style={{ width: 34 }} /> : back}
+        {isOwnProfile && !state?.fromFixture ? <span style={{ width: 34 }} /> : back}
         <h2 style={{ fontSize: 16 }}>{isOwnProfile ? 'Your profile' : 'Player profile'}</h2>
         {isOwnProfile ? <button className="btn-ghost" onClick={logout} aria-label="Log out"><LogOut size={20} color="var(--text-secondary)" /></button> : <span style={{ width: 34 }} />}
       </div>
       <div className="page-content profile-content">
         <div className="card profile-hero" style={{ padding: '24px 20px', textAlign: 'center' }}>
           <div className="avatar-xl" style={{ margin: '0 auto 12px' }}>{player.initials}</div>
-          <h3>{player.name}</h3>
+          <h3><CommunityPlayerName name={player.name} nickname={!publicProfile && params.playerId ? getPlayer(playerId)?.nickname : undefined} /></h3>
           <p style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{publicProfile ? 'Public venue player' : player.username || '@' + player.name.toLowerCase()}</p>
           {isOwnProfile && currentUser.globalRole && currentUser.globalRole !== 'member' && <span className="badge badge-upcoming" style={{ marginTop: 8 }}>{currentUser.globalRole === 'master_admin' ? 'Master admin' : currentUser.globalRole === 'admin' ? 'Admin' : 'Partner'}</span>}
         </div>

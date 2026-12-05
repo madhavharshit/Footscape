@@ -1,3 +1,4 @@
+import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { useEffect, useMemo, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
 import { ArrowRight, CalendarDays, Globe2, MapPin, Trophy, UsersRound } from 'lucide-react';
@@ -132,12 +133,12 @@ function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, em
         aria-pressed={metric === option.value} onClick={() => setMetric(option.value)}>{option.label}</button>)}
     </div>
     {ranked.length ? <ol className="season-rankings" aria-label={`Ranked by ${label}`}>
-      {ranked.map(({ id, name, initials, rank, [metric]: total }) => <li key={id} className="season-row">
+      {ranked.map(({ id, name, initials, nickname, rank, [metric]: total }) => <li key={id} className="season-row">
         <span className="season-rank" aria-label={`Rank ${rank}`}>{rank}</span>
         <Avatar initials={initials} />
         {publicCity !== undefined || memberIds?.has(id) ? <Link className="season-player"
           to={`/players/${id}${publicCity !== undefined ? '/public' : ''}`}
-          state={{ fromLeaderboard: true, city: publicCity }}>{name}<ArrowRight size={14} aria-hidden="true" /></Link>
+          state={{ fromLeaderboard: true, city: publicCity }}><CommunityPlayerName name={name} nickname={publicCity === undefined ? nickname : undefined} /><ArrowRight size={14} aria-hidden="true" /></Link>
           : <span className="season-player">{name}</span>}
         <strong className="season-score" aria-label={`${total} ${label}`}>{total}</strong>
       </li>)}

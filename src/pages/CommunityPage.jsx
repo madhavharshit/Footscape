@@ -1,8 +1,60 @@
 import { useState } from 'react';
-import { ArrowLeft, ChevronRight, Goal, Building2, Plus } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Pencil, Goal, Building2, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { ShareButton } from '../components/ShareButton';
+
+function CommunityMembers({ community, players, navigate }) {
+  const { updateMemberNickname } = useApp();
+  const [editing, setEditing] = useState(null);
+  const [nickname, setNickname] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await updateMemberNickname(community.id, editing, nickname);
+      setEditing(null);
+    } catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="card member-list community-members" aria-labelledby="member-list-heading">
+    <h4 id="member-list-heading">Members ({players.length})</h4>
+    {players.map(player => <div className="community-member-item" key={player.id}>
+      <div className="community-member-actions">
+        <button type="button" className="community-member-row" onClick={() => navigate('player-profile', { playerId: player.id })}>
+          <div className="avatar">{player.initials}</div>
+          <CommunityPlayerName name={player.name} nickname={player.nickname} />
+          {player.isAdmin && <span className="badge badge-upcoming">Admin</span>}
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+        {community.isAdmin && <button type="button" className="btn-ghost nickname-edit"
+          aria-label={`Edit nickname for ${player.name}`} aria-expanded={editing === player.id} disabled={busy}
+          onClick={() => { setEditing(editing === player.id ? null : player.id); setNickname(player.nickname || ''); setError(''); }}>
+          <Pencil size={16} aria-hidden="true" />
+        </button>}
+      </div>
+      {community.isAdmin && editing === player.id && <form className="nickname-form" onSubmit={save} aria-busy={busy}>
+        <div className="input-group">
+          <label htmlFor="member-nickname">Nickname for {player.name}</label>
+          <input className="input-field" id="member-nickname" maxLength={32} value={nickname} disabled={busy}
+            aria-describedby="member-nickname-hint" onChange={event => setNickname(event.target.value)} autoFocus />
+          <small id="member-nickname-hint">Visible in this community. Leave blank to remove it.</small>
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="nickname-form-actions">
+          <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save nickname'}</button>
+          <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
+        </div>
+      </form>}
+    </div>)}
+  </section>;
+}
 
 export function CommunityPage({ navigate }) {
   const { community, communities, players, currentUser, selectCommunity } = useApp();
@@ -107,25 +159,7 @@ export function CommunityPage({ navigate }) {
           </p>
         </div>
 
-        {/* Members */}
-        <div className="card member-list" style={{ padding: '16px 20px' }}>
-          <h4 style={{ marginBottom: 14 }}>Members ({players.length})</h4>
-          {players.map((p, i) => (
-            <button key={p.id} className="community-member-row" onClick={() => navigate('player-profile', { playerId: p.id })} style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              padding: '10px 0',
-              borderBottom: i < players.length - 1 ? '1px solid var(--border-light)' : 'none',
-            }}>
-              <div className="avatar" style={{ width: 36, height: 36, fontSize: 13 }}>{p.initials}</div>
-              <span style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{p.name}</span>
-              {p.isAdmin && (
-                <span className="badge badge-upcoming" style={{ fontSize: 10 }}>Admin</span>
-              )}
-              <ChevronRight size={16} color="var(--text-muted)" />
-            </button>
-          ))}
-        </div>
-
+        <CommunityMembers key={community.id} community={community} players={players} navigate={navigate} />
 
       </div>
 

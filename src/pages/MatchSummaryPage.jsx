@@ -1,3 +1,4 @@
+import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlayer';
 import { ArrowLeft, CalendarDays, Goal, MapPin, MessageSquare, Trophy, Undo2 } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { Avatar } from '../components/shared';
@@ -52,7 +53,7 @@ export function MatchSummaryPage({ params }) {
           <h3 id="recap-award-heading">Player of the match</h3>
           {awards.length ? <>
             <ul>{awards.map(player => <li key={player.id}>
-              <strong>{player.name}</strong><span>{player.goals} {player.goals === 1 ? 'goal' : 'goals'} · {player.assists} {player.assists === 1 ? 'assist' : 'assists'}</span>
+              <strong><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /></strong><span>{player.goals} {player.goals === 1 ? 'goal' : 'goals'} · {player.assists} {player.assists === 1 ? 'assist' : 'assists'}</span>
             </li>)}</ul>
             <p>{awards.length > 1 ? 'Shared award · ' : ''}Highest combined goals and assists.</p>
           </> : <p>No award from the recorded stats.</p>}
@@ -74,7 +75,7 @@ export function MatchSummaryPage({ params }) {
                 <span className="recap-clock" aria-label={`Elapsed time ${matchClock(event.elapsedSeconds)}`}>{matchClock(event.elapsedSeconds)}</span>
                 <span className={`recap-event-icon ${iconClass}`}>{card ? <CardMark type={event.type} /> : <Icon size={16} aria-hidden="true" />}</span>
                 <div><strong>{label}{event.overturned && (isGoal ? ' · Overturned' : ' · Revoked')}</strong>
-                  <p>{isGoal && event.scorer ? event.scorer : event.message}</p></div>
+                  <p>{isGoal && event.scorer ? <CommunityPlayerName name={event.scorer} nickname={getPlayer(event.playerId)?.nickname} /> : <>{event.message}<NicknameBadge nickname={getPlayer(event.playerId)?.nickname} /></>}</p></div>
               </li>;
             })}
           </ol> : <p className="recap-empty">No timed events were recorded for this match.</p>}
@@ -86,7 +87,7 @@ export function MatchSummaryPage({ params }) {
             <thead><tr><th scope="col">Player</th><th scope="col">Goals</th><th scope="col">Assists</th></tr></thead>
             <tbody>{performances.map(player => <tr key={player.id}>
               <th scope="row">
-                <span className="recap-player"><Avatar initials={player.initials} /><span>{player.name}<small className={player.team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {player.team}</small><PlayerCardStatus type={cards.get(player.id)} /></span></span>
+                <span className="recap-player"><Avatar initials={player.initials} /><span><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /><small className={player.team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {player.team}</small><PlayerCardStatus type={cards.get(player.id)} /></span></span>
               </th>
               <td>{player.goals}</td><td>{player.assists}</td>
             </tr>)}</tbody>

@@ -1,3 +1,4 @@
+import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { useState } from 'react';
 import { ArrowLeft, ClipboardCheck, UsersRound } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
@@ -72,7 +73,7 @@ function ResultForm({ fixture, path }) {
               const player = getPlayer(id);
               const name = player?.name ?? 'Former player';
               return <div className="result-row" key={id}>
-                <div className="result-player"><Avatar initials={player?.initials ?? '?'} /><span>{name}</span></div>
+                <div className="result-player"><Avatar initials={player?.initials ?? '?'} /><CommunityPlayerName name={name} nickname={player?.nickname} /></div>
                 {metrics.map(metric => <input key={metric} className="input-field" type="number" inputMode="numeric"
                   min="0" step="1" placeholder="0" aria-label={`${metric === 'goals' ? 'Goals' : 'Assists'} for ${name}`}
                   value={valueFor(id, metric)} onChange={event => update(id, metric, event.target.value)} disabled={busy} />)}

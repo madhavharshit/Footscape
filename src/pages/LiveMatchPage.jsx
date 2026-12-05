@@ -1,3 +1,4 @@
+import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlayer';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy, Undo2 } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
@@ -87,7 +88,7 @@ export function LiveMatchPage({ params, navigate }) {
     const yellowLabel = `Give ${card ? 'second yellow card' : 'yellow card'} to ${player.name}`;
     const redLabel = `Give red card to ${player.name}`;
     return <div className="live-stat-row" key={playerId}>
-      <div className="live-player"><div className="avatar">{player.initials}</div><div><div>{player.name}</div><small className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}</small><PlayerCardStatus type={card} /></div></div>
+      <div className="live-player"><div className="avatar">{player.initials}</div><div><div><CommunityPlayerName name={player.name} nickname={player.nickname} /></div><small className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}</small><PlayerCardStatus type={card} /></div></div>
       <div className="live-stat"><span>Goals</span>{canHost ? <StatCounter label={`goals for ${player.name}`} value={stats.goals} disabled={decisionBusy} onDecrement={() => changeStat(playerId, 'goals', -1)} onIncrement={() => changeStat(playerId, 'goals', 1)} /> : <strong>{stats.goals}</strong>}</div>
       <div className="live-stat"><span>Assists</span>{canHost ? <StatCounter label={`assists for ${player.name}`} value={stats.assists} disabled={decisionBusy} onDecrement={() => changeStat(playerId, 'assists', -1)} onIncrement={() => changeStat(playerId, 'assists', 1)} /> : <strong>{stats.assists}</strong>}</div>
       {canHost && (!card || card === 'yellow-card') && <div className="live-card-actions">
@@ -136,7 +137,7 @@ export function LiveMatchPage({ params, navigate }) {
                 {card && <CardMark type={item.type} />}{decision && <Undo2 size={15} aria-hidden="true" />}
                 {label}{item.overturned && (goal ? ' · Overturned' : ' · Revoked')}
               </strong>
-                <p>{item.message}</p>
+                <p>{item.message}<NicknameBadge nickname={getPlayer(item.playerId)?.nickname} /></p>
                 {canHost && item.playerId && !item.overturned && (goal || card) && <button type="button"
                   className="btn btn-secondary event-overturn-button" disabled={decisionBusy}
                   onClick={() => saveDecision(() => overturnMatchEvent(fixture.id, item.id))}>

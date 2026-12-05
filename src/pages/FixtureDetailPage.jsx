@@ -1,3 +1,4 @@
+import { CommunityPlayerLink } from '../components/CommunityPlayer';
 import { FixtureAttendance } from '../components/FixtureAttendance';
 import { ShareButton } from '../components/ShareButton';
 import { useState } from 'react';
@@ -124,10 +125,7 @@ export function FixtureDetailPage({ params, navigate }) {
                 {fixture.teams[team].length ? fixture.teams[team].map((id) => {
                   const player = getPlayer(id);
                   return player ? (
-                    <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0' }}>
-                      <div className="avatar" style={{ width: 28, height: 28, fontSize: 11 }}>{player.initials}</div>
-                      <span style={{ fontSize: 14 }}>{player.name}</span>
-                    </div>
+                    <CommunityPlayerLink key={id} player={player} showChevron />
                   ) : null;
                 }) : <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>No players assigned yet.</span>}
               </div>

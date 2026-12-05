@@ -394,3 +394,41 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 
 .input-field[aria-invalid="true"] { border-color: var(--red); }
 .fixture-tile-recap { margin-right: auto; color: var(--text-secondary); font-size: 13px; font-weight: 700; }
+
+.community-player-name { display: inline; min-width: 0; overflow-wrap: anywhere; }
+.community-nickname {
+  display: inline-block; max-width: 100%; margin-inline-start: .45em; padding: 2px 7px;
+  border-radius: 999px; background: var(--green-light); color: var(--green);
+  font-size: .78em; font-weight: 800; line-height: 1.4; vertical-align: .08em;
+}
+.community-player-link {
+  display: flex; flex: 1; align-items: center; min-width: 0; min-height: 40px;
+  gap: 7px; padding: 4px; border-radius: 8px; color: var(--text-primary);
+}
+.community-player-link:hover { color: var(--green); background: var(--surface-2); }
+.community-player-link > svg { flex: none; margin-inline-start: auto; color: var(--text-muted); }
+.community-members, .team-management-panel { padding: clamp(12px, 2.5vw, 20px); }
+.community-member-item + .community-member-item { border-top: 1px solid var(--border-light); }
+.community-member-actions { display: flex; align-items: center; gap: 4px; }
+.community-member-actions .community-member-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px; border-radius: 8px; }
+.community-member-row .community-player-name { flex: 1; }
+.community-member-row > svg { flex: none; color: var(--text-muted); }
+.nickname-edit { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: var(--green); }
+.nickname-form { display: grid; gap: 10px; padding: 12px; margin-block-end: 8px; border-radius: 10px; background: var(--surface-2); }
+.nickname-form small { color: var(--text-secondary); }
+.nickname-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.nickname-form-actions .btn { width: auto; }
+.team-management-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.team-management-counts > div {
+  display: flex; justify-content: space-between; gap: 8px; padding: 14px;
+  border: 1px solid var(--border-light); border-radius: 12px; background: var(--team-background); color: var(--team-color);
+}
+.team-management-panel { display: grid; gap: 6px; }
+.team-management-panel h3 span { font-size: .8em; color: var(--text-secondary); }
+.team-management-panel .roster-players { padding-inline: 0; }
+.team-assignment { display: flex; gap: 6px; flex: none; }
+.team-assignment button {
+  width: 42px; height: 42px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text-secondary); font-weight: 750; cursor: pointer;
+}
+.team-assignment button[aria-pressed="true"], .team-assignment button:hover:enabled { border-color: var(--team-color); background: var(--team-background); color: var(--team-color); }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Clock3, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { canHostFixture, useApp } from '../context/AppContext';
-import { Avatar } from './shared';
+import { CommunityPlayerLink } from './CommunityPlayer';
 import './FixtureAttendance.css';
 
 function RosterGroup({ title, ids, side, limit }) {
@@ -13,7 +13,7 @@ function RosterGroup({ title, ids, side, limit }) {
     {ids.length ? <List className="roster-players">
       {ids.map(id => {
         const player = getPlayer(id);
-        return <li key={id}><Avatar initials={player?.initials || '?'} /><span>{player?.name || 'Former player'}</span></li>;
+        return <li key={id}>{player ? <CommunityPlayerLink player={player} showChevron /> : 'Former player'}</li>;
       })}
     </List> : <p className="roster-empty">No players yet</p>}
   </section>;
@@ -86,7 +86,7 @@ export function FixtureAttendance({ fixture, onManageTeams }) {
     <div className="roster-grid">
       <RosterGroup title="Team A roster" ids={teams.A} limit={teamCapacity} side="A" />
       <RosterGroup title="Team B roster" ids={teams.B} limit={teamCapacity} side="B" />
-      {waitlistIds.length > 0 && <RosterGroup title="Waitlist" ids={waitlistIds} ordered />}
+      {waitlistIds.length > 0 && <RosterGroup title="Waitlist" ids={waitlistIds} />}
     </div>
     {canHost && open && fixture.playersPerSide == null && <PlayerLimit capacity={capacity} confirmed={rsvpIds.length}
       key={capacity ?? 'unlimited'} disabled={pending} onSave={limit => save(() => setFixtureCapacity(fixture.id, limit))} />}

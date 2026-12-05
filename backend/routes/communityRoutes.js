@@ -10,7 +10,7 @@ const { lockCommunity } = require("../utils/communityWrite");
 
 const router = express.Router();
 const makeInviteCode = (name) => `${name.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase() || "FC"}-${Math.floor(1000 + Math.random() * 9000)}`;
-const serializeUser = (user, role) => ({ id: user._id.toString(), name: user.name, username: user.username, initials: user.initials, role, isAdmin: role === "admin" });
+const serializeUser = ({ user, role, nickname }) => ({ id: user._id.toString(), name: user.name, username: user.username, initials: user.initials, role, isAdmin: role === "admin", nickname: nickname || "" });
 const serializeCommunity = (community, role) => ({ id: community._id.toString(), name: community.name, inviteCode: community.inviteCode, adminId: community.admin._id ? community.admin._id.toString() : community.admin.toString(), role, isAdmin: role === "admin" });
 const readInviteCode = value => typeof value === "string" ? value.trim().toUpperCase() : "";
 
@@ -80,6 +80,34 @@ router.post("/join", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.patch("/:communityId/members/:userId/nickname", async (req, res, next) => {
+  const { communityId, userId } = req.params;
+  if (!isObjectIdOrHexString(communityId) || !isObjectIdOrHexString(userId)) {
+    return res.status(400).json({ message: "Choose a current community member." });
+  }
+  if (typeof req.body?.nickname !== "string") return res.status(400).json({ message: "Enter a nickname or send a blank value to clear it." });
+  const nickname = req.body.nickname.trim().replace(/\s+/gu, " ");
+  if (nickname.length > 32) return res.status(400).json({ message: "Use 32 characters or fewer for the nickname." });
+  if (nickname && validateCommunityName(nickname).error) {
+    return res.status(400).json({ message: "Use a respectful nickname with at least one letter or number." });
+  }
+
+  try {
+    const status = await Community.db.transaction(async session => {
+      const community = await lockCommunity({ _id: communityId }, session);
+      const admin = community && await Membership.exists({ community: communityId, user: req.user._id, role: "admin" }).session(session);
+      if (!admin) return 403;
+      const update = nickname ? { $set: { nickname } } : { $unset: { nickname: 1 } };
+      const result = await Membership.updateOne({ community: communityId, user: userId }, update, { session, runValidators: true });
+      return result.matchedCount ? 200 : 404;
+    });
+    if (status === 403) return res.status(status).json({ message: "Only a community admin can edit nicknames here." });
+    if (status === 404) return res.status(status).json({ message: "This person is no longer a community member." });
+    req.app.get("io")?.to(`community:${communityId}`).emit("community:members-updated");
+    return res.json({ nickname });
+  } catch (error) { return next(error); }
+});
+
 router.get("/:communityId", async (req, res, next) => {
   try {
     const membership = await Membership.findOne({ community: req.params.communityId, user: req.user._id });
@@ -87,7 +115,7 @@ router.get("/:communityId", async (req, res, next) => {
     const community = await Community.findById(req.params.communityId).populate("admin", "name username");
     if (!community) return res.status(404).json({ message: "Community not found" });
     const members = await Membership.find({ community: community._id }).populate("user", "name username");
-    return res.json({ community: serializeCommunity(community, membership.role), members: members.map(({ user, role }) => serializeUser(user, role)) });
+    return res.json({ community: serializeCommunity(community, membership.role), members: members.filter(row => row.user).map(serializeUser) });
   } catch (error) { return next(error); }
 });
 
