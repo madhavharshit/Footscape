@@ -13,6 +13,7 @@ const { emailConfigured, sendAuthOtp } = require("../utils/email");
 const router = express.Router();
 const MASTER_ADMIN_EMAIL = "mittal.sawaransh@gmail.com";
 const OTP_LIFETIME_MS = 10 * 60 * 1000;
+const GOOGLE_CHALLENGE_LIFETIME_MS = 10 * 60 * 1000;
 const RESEND_DELAY_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const google = new OAuth2Client();
@@ -167,8 +168,8 @@ router.post("/google/challenge", limitGoogleChallenges, async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (!clientId) return res.sendStatus(204);
   const nonce = crypto.randomBytes(32).toString("base64url");
-  await GoogleChallenge.create({ _id: hash(`google:${nonce}`), expiresAt: new Date(Date.now() + OTP_LIFETIME_MS) });
-  return res.json({ clientId, nonce });
+  await GoogleChallenge.create({ _id: hash(`google:${nonce}`), expiresAt: new Date(Date.now() + GOOGLE_CHALLENGE_LIFETIME_MS) });
+  return res.json({ clientId, nonce, expiresInMs: GOOGLE_CHALLENGE_LIFETIME_MS });
 });
 
 router.post("/google", limitSignIn, async (req, res) => {

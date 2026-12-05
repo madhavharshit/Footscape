@@ -54,6 +54,7 @@ export function GoogleSignIn({ busy, onBusyChange, onPasswordSignIn }) {
     const node = mount.current;
     let observer;
     let lastAppearance = '';
+    let refreshTimeout;
     const timeout = window.setTimeout(() => {
       setState({ kind: 'error', message: 'Google sign-in took too long to load.' });
       controller.abort();
@@ -61,7 +62,8 @@ export function GoogleSignIn({ busy, onBusyChange, onPasswordSignIn }) {
 
     async function prepare() {
       try {
-        const { clientId, nonce } = await apiRequest('/auth/google/challenge', { method: 'POST', signal: controller.signal });
+        const startedAt = performance.now();
+        const { clientId, nonce, expiresInMs } = await apiRequest('/auth/google/challenge', { method: 'POST', signal: controller.signal });
         if (controller.signal.aborted) return;
         if (!clientId || !nonce) {
           setState({ kind: 'disabled' });
@@ -72,9 +74,11 @@ export function GoogleSignIn({ busy, onBusyChange, onPasswordSignIn }) {
         identity.initialize({
           client_id: clientId,
           nonce,
+          use_fedcm_for_button: true,
           callback: async ({ credential }) => {
             if (controller.signal.aborted || pending.current || busyRef.current) return;
             pending.current = true;
+            window.clearTimeout(refreshTimeout);
             onBusyChange(true);
             setState({ kind: 'submitting' });
             try {
@@ -104,6 +108,12 @@ export function GoogleSignIn({ busy, onBusyChange, onPasswordSignIn }) {
         observer.observe(node);
         render.current();
         setState({ kind: 'ready' });
+        if (Number.isFinite(expiresInMs) && expiresInMs > 0) {
+          refreshTimeout = window.setTimeout(() => {
+            setState({ kind: 'loading' });
+            setAttempt(value => value + 1);
+          }, Math.max(0, expiresInMs - (performance.now() - startedAt)));
+        }
       } catch (failure) {
         if (!controller.signal.aborted) {
           setState({ kind: 'error', message: failure.status === 429 ? failure.message : 'Google sign-in is temporarily unavailable.' });
@@ -115,6 +125,7 @@ export function GoogleSignIn({ busy, onBusyChange, onPasswordSignIn }) {
     void prepare();
     return () => {
       window.clearTimeout(timeout);
+      window.clearTimeout(refreshTimeout);
       controller.abort();
       observer?.disconnect();
       render.current = null;
