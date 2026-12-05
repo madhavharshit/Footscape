@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ChevronRight, Pencil, Goal, Building2, Plus } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Pencil, Goal, Building2, Plus, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
@@ -60,8 +60,9 @@ export function CommunityPage({ navigate }) {
   const { community, communities, players, currentUser, selectCommunity } = useApp();
 
   const [copyMessage, setCopyMessage] = useState('');
+  const copyableCode = community?.inviteCode.replace('-', '');
   const copyInvite = async () => {
-    try { await navigator.clipboard.writeText(community.inviteCode); setCopyMessage('Invite code copied.'); }
+    try { await navigator.clipboard.writeText(copyableCode); setCopyMessage('Invite code copied.'); }
     catch { setCopyMessage('Select the invite code above and copy it.'); }
   };
 
@@ -144,14 +145,11 @@ export function CommunityPage({ navigate }) {
             background: 'var(--surface-2)', borderRadius: 'var(--radius-sm)',
             padding: '12px 16px',
           }}>
-            <span style={{ fontFamily: 'monospace', fontSize: 18, fontWeight: 700, letterSpacing: 3 }}>
-              {community.inviteCode}
+            <span className="community-invite-code">
+              {copyableCode}
             </span>
-            <button
-              onClick={copyInvite}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--green)', fontWeight: 600, fontSize: 13 }}
-            >
-              Copy
+            <button type="button" className="btn-ghost community-copy-code" onClick={copyInvite}>
+              <Copy size={16} aria-hidden="true" /> Copy code
             </button>
           </div>
           <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8 }}>

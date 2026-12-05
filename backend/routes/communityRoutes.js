@@ -12,7 +12,9 @@ const router = express.Router();
 const makeInviteCode = (name) => `${name.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase() || "FC"}-${Math.floor(1000 + Math.random() * 9000)}`;
 const serializeUser = ({ user, role, nickname }) => ({ id: user._id.toString(), name: user.name, username: user.username, initials: user.initials, role, isAdmin: role === "admin", nickname: nickname || "" });
 const serializeCommunity = (community, role) => ({ id: community._id.toString(), name: community.name, inviteCode: community.inviteCode, adminId: community.admin._id ? community.admin._id.toString() : community.admin.toString(), role, isAdmin: role === "admin" });
-const readInviteCode = value => typeof value === "string" ? value.trim().toUpperCase() : "";
+const readInviteCode = value => typeof value === "string"
+  ? value.trim().toUpperCase().replace(/^([A-Z0-9]{1,3})\s*-?\s*([0-9]{4})$/, "$1-$2")
+  : "";
 
 router.post("/invite-preview", rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false }), async (req, res, next) => {
   const { communityId, inviteCode } = req.body || {};

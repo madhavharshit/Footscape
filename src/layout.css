@@ -368,6 +368,33 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .share-link { display: block; width: 100%; margin-top: 6px; }
 .community-invite-share { margin-bottom: 16px; }
 .community-invite-share .btn { width: 100%; }
+.community-invite-code {
+  font: 700 18px ui-monospace, monospace;
+  letter-spacing: .12em;
+  user-select: all;
+}
+.community-copy-code, .community-code-heading .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+}
+.community-code-input { display: grid; gap: 8px; }
+.community-code-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+.community-code-input small { color: var(--text-secondary); }
+.community-code-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 44px)) max-content repeat(4, minmax(0, 44px));
+  gap: clamp(3px, 1.5vw, 6px);
+  align-items: center;
+}
+.community-code-slots .community-code-slot {
+  width: 100%;
+  padding: 0;
+  text-align: center;
+  font: 700 18px ui-monospace, monospace;
+}
+.community-code-divider { color: var(--text-secondary); }
 
 .venue-date-block { color: var(--green); border-color: var(--border-light); background: var(--green-light); }
 .venue-date-block span { font-size: 10px; }

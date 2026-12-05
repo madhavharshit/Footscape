@@ -49,5 +49,8 @@ test("invite links preview only the matching community and require authenticatio
   assert.equal(join.mock.callCount(), 0);
   assert.equal((await post("/join", invite, true)).status, 200);
   assert.equal((await post("/join", { inviteCode: invite.inviteCode }, true)).status, 200);
-  assert.equal(join.mock.callCount(), 2);
+  assert.equal((await post("/join", { inviteCode: "cit1234" }, true)).status, 200);
+  assert.equal((await post("/join", { inviteCode: " CIT 1234 " }, true)).status, 200);
+  assert.equal((await post("/join", { inviteCode: "CIT123" }, true)).status, 404);
+  assert.equal(join.mock.callCount(), 4);
 });
