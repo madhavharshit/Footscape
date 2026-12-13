@@ -2,6 +2,8 @@ import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlaye
 import { ArrowLeft, CalendarDays, Goal, MapPin, MessageSquare, Trophy, Undo2 } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { Avatar } from '../components/shared';
+import { MatchPoster } from '../components/MatchPoster';
+import { MatchAwards } from '../components/MatchAwards';
 import { ShareButton } from '../components/ShareButton';
 import { CardMark, PlayerCardStatus } from '../components/MatchCard';
 import { useApp } from '../context/AppContext';
@@ -9,7 +11,7 @@ import { cardLabels, matchClock, matchRecap, playerCards, refereeLabels } from '
 import './MatchSummaryPage.css';
 
 export function MatchSummaryPage({ params }) {
-  const { getFixture, getStatus, getScore, getPlayer } = useApp();
+  const { community, getFixture, getStatus, getScore, getPlayer } = useApp();
   const fixture = getFixture(params.fixtureId);
   if (!fixture) return null;
   if (getStatus(fixture) !== 'past') {
@@ -47,16 +49,20 @@ export function MatchSummaryPage({ params }) {
         <p className="recap-result">{cancelled ? 'The host called off this match before kickoff.' : completed ? outcome : hasScore ? 'Last recorded score' : 'No score has been recorded yet.'}</p>
       </section>
 
+      {completed && <>
+        <MatchPoster match={fixture} community={community?.name} score={score} />
+        <MatchAwards key={fixture.id} fixture={fixture} players={performances} />
+      </>}
       {completed && <section className="card recap-award" aria-labelledby="recap-award-heading">
         <span className="recap-award-icon"><Trophy size={22} aria-hidden="true" /></span>
         <div>
-          <h3 id="recap-award-heading">Player of the match</h3>
+          <h3 id="recap-award-heading">Top contributors</h3>
           {awards.length ? <>
             <ul>{awards.map(player => <li key={player.id}>
               <strong><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /></strong><span>{player.goals} {player.goals === 1 ? 'goal' : 'goals'} · {player.assists} {player.assists === 1 ? 'assist' : 'assists'}</span>
             </li>)}</ul>
-            <p>{awards.length > 1 ? 'Shared award · ' : ''}Highest combined goals and assists.</p>
-          </> : <p>No award from the recorded stats.</p>}
+            <p>{awards.length > 1 ? 'Joint leaders · ' : ''}Highest combined goals and assists.</p>
+          </> : <p>No goals or assists recorded.</p>}
         </div>
       </section>}
 

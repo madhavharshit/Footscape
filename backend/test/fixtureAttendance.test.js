@@ -217,6 +217,7 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   };
   assert.equal((await request("POST", createPath, { ...data, dateTime: new Date(Date.now() - 60000).toISOString() })).status, 400);
   assert.equal((await request("POST", createPath, { ...data, playersPerSide: 1.5 })).status, 400);
+  assert.equal((await request("POST", createPath, { ...data, category: "invalid" })).status, 400);
   const response = await request("POST", createPath, data);
   assert.equal(response.status, 201);
   const [[saved]] = create.mock.calls[0].arguments;
@@ -224,6 +225,8 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.ok(!Object.hasOwn(saved, "city"));
   assert.ok(!Object.hasOwn(saved, "countsForGlobalLeaderboard"));
   const { fixture } = await response.json();
+  assert.equal(fixture.category, "season");
+  assert.equal(fixture.potm.closesAt, null);
   assert.equal(fixture.playersPerSide, 1);
   assert.equal(fixture.liveTracking, true);
   assert.equal(fixture.capacity, 2);
@@ -244,10 +247,11 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.equal((await request("PATCH", path + "/teams", { playerId: player.id, team: "A" })).status, 400);
   assert.equal((await request("PATCH", path + "/capacity", { capacity: 3 })).status, 409);
   const nextTime = new Date(Date.now() + 7200000).toISOString();
-  const edit = await request("PATCH", path, { dateTime: nextTime, playersPerSide: 2 });
+  const edit = await request("PATCH", path, { dateTime: nextTime, playersPerSide: 2, category: "friendly" });
   assert.equal(edit.status, 200);
   const { fixture: edited } = await edit.json();
   assert.equal(edited.dateTime, nextTime);
+  assert.equal(edited.category, "friendly");
   assert.equal(edited.capacity, 4);
   assert.deepEqual(edited.rsvpIds, accounts.map(account => account.id));
   assert.deepEqual(edited.waitlistIds, []);
@@ -257,6 +261,8 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.ok(updates[0].message.includes("IST"));
   assert.ok(notices.some(item => item.type === "waitlist-promoted" && String(item.user) === supporter.id));
 
+  const vote = (nominee, voter = organizer) => request("PATCH", path + "/potm", { playerId: nominee.id }, voter);
+  assert.equal((await vote(player)).status, 409);
   const started = await request("PATCH", path + "/start", {});
   assert.equal(started.status, 200);
   const live = (await started.json()).fixture;
@@ -326,6 +332,31 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.equal((await overturn(newerGoal)).status, 409);
   assert.equal((await issueCard(supporter, "yellow")).status, 409);
 
+  assert.equal(Date.parse(final.potm.closesAt) - Date.parse(final.endedAt), 86400000);
+  assert.equal((await vote(organizer)).status, 400);
+  assert.equal((await vote(new User())).status, 400);
+  const ballot = (await (await vote(player)).json()).fixture;
+  assert.equal(ballot.myVote, player.id);
+  assert.deepEqual(ballot.potm.counts, { [player.id]: 1 });
+  assert.ok(!Object.hasOwn(ballot, "ballots"));
+  assert.deepEqual((await (await vote(player)).json()).fixture.potm.counts, { [player.id]: 1 });
+  await Promise.all([vote(supporter), vote(organizer, player)]);
+  const updated = (await (await request("GET", path)).json()).fixture;
+  assert.deepEqual(updated.potm.counts, { [supporter.id]: 1, [organizer.id]: 1 });
+  assert.equal(updated.myVote, supporter.id);
+  assert.equal((await (await request("GET", path, undefined, supporter)).json()).fixture.myVote, null);
+  assert.equal((await request("PATCH", path + "/category", { category: "friendly" }, player)).status, 403);
+  assert.equal((await request("PATCH", path + "/category", { category: "bad" })).status, 400);
+  const reclassified = await request("PATCH", path + "/category", { category: "season" });
+  assert.equal((await reclassified.json()).fixture.category, "season");
+  const friendly = (await (await request("PATCH", path + "/category", { category: "friendly" })).json()).fixture;
+  assert.equal(friendly.category, "friendly");
+  assert.deepEqual(friendly.potm.counts, updated.potm.counts);
+  assert.ok(broadcasts.filter(item => item.name === "fixture:updated").every(item =>
+    !Object.hasOwn(item.data, "ballots") && !Object.hasOwn(item.data, "myVote")));
+  stored.get(fixture.id).endedAt = new Date(Date.now() - 86400001);
+  assert.equal((await vote(player)).status, 409);
+
   const scheduled = (await (await request("POST", createPath, data)).json()).fixture;
   const cancelled = await request("PATCH", `/${scheduled.id}/cancel`, {});
   assert.equal(cancelled.status, 200);
@@ -365,6 +396,8 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   const { fixture: completed } = await savedResult.json();
   assert.equal(completed.status, "completed");
   assert.equal(completed.startedAt, null);
+  assert.equal((await request("PATCH", casualPath + "/potm", { playerId: player.id }, supporter)).status, 403);
+  assert.equal((await request("PATCH", casualPath + "/potm", { playerId: player.id })).status, 200);
   assert.deepEqual(completed.events, []);
   assert.deepEqual(completed.stats[organizer.id], { goals: 3, assists: 1 });
   assert.deepEqual(completed.result, { scoreA: 3, scoreB: 1, outcome: "team-a" });

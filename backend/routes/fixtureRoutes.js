@@ -6,7 +6,7 @@ const Membership = require("../models/Membership");
 const User = require("../models/User");
 const authenticate = require("../middleware/authenticate");
 const { lockCommunity } = require("../utils/communityWrite");
-const { idOf, populateFixture, serializeFixture } = require("../utils/fixture");
+const { idOf, populateFixture, serializeFixture, forMember, voteDeadline, VOTING_WINDOW_MS } = require("../utils/fixture");
 const { assignConfirmedTeams, changeRoster, validCapacity } = require("../utils/roster");
 const { createNotifications, serializeNotification } = require("../utils/notifications");
 const { outcomeForScore, scoreForFixture } = require("../utils/playerStatistics");
@@ -46,7 +46,9 @@ function fixtureDetails(body, existing) {
     return { error: "Enter between 1 and 50 players per side." };
   }
   if (typeof liveTracking !== "boolean") return { error: "Choose whether to use live tracking." };
-  return { title, duration, dateTime, venue, description, playersPerSide, liveTracking };
+  const category = body.category === undefined ? existing?.category ?? "season" : body.category;
+  if (!["season", "friendly"].includes(category)) return { error: "Choose a season match or a friendly." };
+  return { title, duration, dateTime, venue, description, playersPerSide, liveTracking, category };
 }
 
 async function notifyFixture(req, fixture, type, title, message) {
@@ -182,7 +184,7 @@ router.get("/community/:communityId", async (req, res, next) => {
   try {
     if (!await membershipFor(req.user._id, req.params.communityId)) return res.status(403).json({ message: "You are not a member of this community" });
     const fixtures = await populateFixture(Fixture.find({ community: req.params.communityId }).sort({ dateTime: -1 }));
-    return res.json({ fixtures: fixtures.map(serializeFixture) });
+    return res.json({ fixtures: fixtures.map(fixture => forMember(fixture, req.user._id)) });
   } catch (error) { return next(error); }
 });
 
@@ -229,6 +231,7 @@ router.patch("/:fixtureId", async (req, res) => {
   }
   const timeChanged = details.dateTime.getTime() !== fixture.dateTime.getTime();
   const changes = [
+    details.category !== (fixture.category ?? "season") && "match category",
     timeChanged && "start time", details.title !== fixture.title && "match name",
     details.venue !== (fixture.venue ?? "") && "location", details.duration !== fixture.duration && "duration",
     formatChanged && "team size", details.description !== (fixture.description ?? "") && "match notes",
@@ -291,8 +294,60 @@ router.get("/:fixtureId", async (req, res, next) => {
     const fixture = await populateFixture(Fixture.findById(req.params.fixtureId));
     if (!fixture) return res.status(404).json({ message: "Fixture not found" });
     if (!await membershipFor(req.user._id, fixture.community)) return res.status(403).json({ message: "You are not a member of this community" });
-    return res.json({ fixture: serializeFixture(fixture) });
+    return res.json({ fixture: forMember(fixture, req.user._id) });
   } catch (error) { return next(error); }
+});
+
+router.patch("/:fixtureId/potm", async (req, res) => {
+  const nominee = req.body?.playerId;
+  if (typeof nominee !== "string" || !isObjectIdOrHexString(nominee)) {
+    return res.status(400).json({ message: "Choose a player from this match." });
+  }
+  const voter = idOf(req.user);
+  // Retry on competing ballots and re-check eligibility against the latest roster.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const fixture = await Fixture.findById(req.params.fixtureId);
+    if (!fixture) return res.status(404).json({ message: "Fixture not found." });
+    const participants = new Set([...fixture.teams.A, ...fixture.teams.B].map(idOf));
+    if (!participants.has(voter) || !await membershipFor(req.user._id, fixture.community)) {
+      return res.status(403).json({ message: "Only community members who played can vote." });
+    }
+    const deadline = voteDeadline(fixture);
+    if (!deadline || deadline.getTime() <= Date.now()) {
+      return res.status(409).json({ message: "Voting is open for 24 hours after full-time." });
+    }
+    if (nominee === voter || !participants.has(nominee)) {
+      return res.status(400).json({ message: "Choose another player from either team." });
+    }
+    const ballots = fixture.ballots.filter(item => idOf(item.voter) !== voter);
+    ballots.push({ voter, nominee });
+    const updated = await Fixture.findOneAndUpdate(
+      { _id: fixture._id, __v: rosterVersion(fixture), status: "completed",
+        endedAt: { $gt: new Date(Date.now() - VOTING_WINDOW_MS) } },
+      { $set: { ballots }, $inc: { __v: 1 } }, { new: true, runValidators: true },
+    );
+    if (!updated) continue;
+    emitFixture(req, serializeFixture(updated));
+    return res.json({ fixture: forMember(updated, voter) });
+  }
+  return rosterConflict(res);
+});
+
+router.patch("/:fixtureId/category", async (req, res) => {
+  const fixture = await Fixture.findById(req.params.fixtureId);
+  if (!fixture) return res.status(404).json({ message: "Fixture not found." });
+  const membership = await membershipFor(req.user._id, fixture.community);
+  if (membership?.role !== "admin") return res.status(403).json({ message: "Only community admins can reclassify results." });
+  const category = req.body?.category;
+  if (!["season", "friendly"].includes(category)) return res.status(400).json({ message: "Invalid match category." });
+  if (fixture.status !== "completed") return res.status(409).json({ message: "Only completed matches can be reclassified." });
+  const updated = await Fixture.findOneAndUpdate(
+    { _id: fixture._id, __v: rosterVersion(fixture), status: "completed" },
+    { $set: { category }, $inc: { __v: 1 } }, { new: true, runValidators: true },
+  );
+  if (!updated) return rosterConflict(res);
+  emitFixture(req, serializeFixture(updated));
+  return res.json({ fixture: forMember(updated, req.user._id) });
 });
 
 router.patch("/:fixtureId/rsvp", (req, res) => {

@@ -90,23 +90,29 @@ details[open] > :not(summary) { animation: footscape-reveal 160ms var(--motion-o
   to { opacity: 1; transform: none; }
 }
 
-.loading-state { display: grid; gap: 10px; width: 100%; min-width: 0; color: var(--text-secondary); font-size: 14px; }
-.loading-state p { margin: 0; }
-.loading-state-bars { display: grid; gap: 8px; }
-.loading-state-bars span { position: relative; height: 38px; overflow: hidden; border-radius: 9px; background: var(--surface-2); }
-.loading-state-bars span:last-child { width: 72%; }
-.loading-state-bars span::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--border), transparent);
-  animation: footscape-loading 1.3s .22s ease-in-out infinite;
-  transform: translateX(-100%);
-  opacity: .55;
+.loading-state {
+  display: grid; gap: 14px; justify-items: center; padding: 18px 0; width: 100%;
+  min-width: 0; color: var(--text-secondary); font-size: 14px; text-align: center;
 }
-@keyframes footscape-loading {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(100%); }
+.loading-state p { margin: 0; }
+.pass-map { color: var(--green); width: min(132px,80%); }
+.session-loading .pass-map { width: min(210px,72vw); }
+.pass-ball { transform: translate(41px,73px); animation: triangle-pass 2.52s cubic-bezier(.22,.68,.4,1) infinite; }
+.pass-pulse { transform-box: fill-box; transform-origin: center; opacity: 0; animation: receive-pass 2.52s ease-out infinite; }
+@keyframes triangle-pass {
+  0%,7%,100% { transform: translate(41px,73px); }
+  33.333%,40.333% { transform: translate(86px,24px); }
+  66.667%,73.667% { transform: translate(138px,69px); }
+}
+@keyframes receive-pass {
+  0% { opacity: .9; transform: scale(.8); }
+  23%,100% { opacity: 0; transform: scale(2); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .season-result svg, .community-content a.btn svg:last-child { transition: transform .24s var(--motion-out); }
+  .season-result:hover svg, .community-content a.btn:hover svg:last-child { transform: translateX(3px); }
+  .recap-scoreline strong, .tile-score strong { display: inline-block; animation: reveal-score .38s var(--motion-out); }
+  @keyframes reveal-score { from { opacity: 0; transform: translateY(.2em) scale(.94); } }
 }
 .venue-columns { position: relative; }
 .venue-columns[data-refreshing="true"]::before {

@@ -35,6 +35,7 @@ function FixtureForm({ navigate, fixture }) {
       venue: fixture?.venue ?? '',
       description: fixture?.description ?? '',
       duration: String(fixture?.duration ?? 90),
+      category: fixture?.category ?? 'season',
       liveTracking: fixture?.liveTracking !== false,
       playersPerSide: fixture ? String(fixture.playersPerSide ?? '') : '5',
     };
@@ -58,7 +59,7 @@ function FixtureForm({ navigate, fixture }) {
       return;
     }
     const data = {};
-    for (const field of ['title', 'venue', 'description']) {
+    for (const field of ['title', 'venue', 'description', 'category']) {
       if (!fixture || form[field] !== initial[field]) data[field] = form[field];
     }
     if (!fixture || form.duration !== initial.duration) data.duration = Number(form.duration);
@@ -141,6 +142,18 @@ function FixtureForm({ navigate, fixture }) {
             <label htmlFor="field-duration">Match Duration</label>
             <Dropdown id="field-duration" value={form.duration} onChange={value => updateField('duration', value)}
               options={durations} />
+          </div>
+
+          <div className="match-class">
+            <strong>Match category</strong>
+            <div className="match-switch" role="group" aria-label="Match category">
+              {['season', 'friendly'].map(key => <button key={key} type="button" aria-pressed={form.category === key}
+                onClick={() => updateField('category', key)} disabled={isSubmitting}>
+                {key === 'season' ? 'Season match' : 'Friendly'}
+              </button>)}
+            </div>
+            <p>{form.category === 'season' ? 'Counts toward community standings and annual awards at full-time.'
+              : 'Keeps the recap, player stats and voting. Excluded from season standings and awards.'}</p>
           </div>
 
           <div className="fixture-tracking-setting">

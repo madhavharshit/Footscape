@@ -5,7 +5,7 @@ import './Guides.css';
 
 const privacy = [
   ['google', Fingerprint, 'Signing in with Google', 'Footscape receives your name, verified email address, and a Google account identifier. We store these to create your account and recognize it on future sign-ins. Footscape uses this information only for account creation and sign-in.'],
-  ['activity', UsersRound, 'Your Footscape activity', 'Footscape stores the account details, community memberships, match participation, and stats needed to run the app. Your display name and stats from public venue matches can appear on public leaderboards and player profiles.'],
+  ['activity', UsersRound, 'Your Footscape activity', 'Footscape stores the account details, community memberships, match participation, and stats needed to run the app. For Player of the Match, we store your selection with your account so you can change it. Community members see totals and winners. Posters are created on your device and can include the community name, match details, venue and score. Your display name and stats from public venue matches can appear on public leaderboards and player profiles.'],
   ['hosting', Mail, 'Email and hosting', 'If you use email verification or password recovery, our transactional email provider receives your address to deliver the code. Our hosting and database providers process the information needed to run Footscape.'],
 ];
 

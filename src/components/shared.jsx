@@ -62,13 +62,14 @@ export function FixtureTile({ fixture }) {
       <div className="fixture-main">
         <div>
           <StatusBadge status={status === 'past' ? fixture.status : status} />
+          <small className="match-type">{fixture.category === 'friendly' ? 'Friendly' : 'Season match'}</small>
           <h4>{fixture.title}</h4>
           <span className="fixture-meta"><CalendarDays size={15} />{dateStr} · {timeStr}</span>
           {fixture.venue && <span className="fixture-meta"><MapPin size={15} />{fixture.venue}</span>}
         </div>
         {(fixture.status === 'completed' || (status === 'live' && (fixture.teams.A.length || fixture.teams.B.length))) ?
           <div className="tile-score">
-            <strong>{score.a} – {score.b}</strong>
+            <strong key={score.a + '-' + score.b}>{score.a} – {score.b}</strong>
             <small>{fixture.status === 'completed' ? 'Full time' : 'Live score'}</small>
           </div> : null}
       </div>

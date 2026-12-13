@@ -32,6 +32,12 @@ const fixtureSchema = new mongoose.Schema({
   city: { type: String, enum: ["", ...cities], default: "" },
   description: { type: String, trim: true, default: "" },
   status: { type: String, enum: ["scheduled", "completed", "abandoned", "cancelled"], default: "scheduled" },
+  category: { type: String, enum: ["season", "friendly"], default: "season" },
+  ballots: [{
+    _id: false,
+    voter: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    nominee: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  }],
   liveTracking: { type: Boolean, default: true },
   startedAt: { type: Date, default: null },
   endedAt: { type: Date },

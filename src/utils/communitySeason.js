@@ -31,3 +31,34 @@ export function rankPlayers(players, metric) {
     return { ...player, rank };
   });
 }
+
+export function seasonFixtures(fixtures, year) {
+  return fixtures.filter(match => match.status === 'completed' && match.category !== 'friendly'
+    && (year === 'all' || seasonYear(match.dateTime) === Number(year)));
+}
+
+export function potmWinners(match, now) {
+  if (match.status !== 'completed' || !match.potm?.closesAt || !(Date.parse(match.potm.closesAt) <= now)) return [];
+  const ids = [...new Set([...match.teams.A, ...match.teams.B])];
+  const counts = match.potm.counts;
+  const high = Math.max(0, ...ids.map(id => counts[id] || 0));
+  return high ? ids.filter(id => counts[id] === high) : [];
+}
+
+export function seasonAwards(results, players, now) {
+  const wins = new Map();
+  for (const match of results) {
+    for (const id of potmWinners(match, now)) wins.set(id, (wins.get(id) || 0) + 1);
+  }
+  const totals = players.map(player => ({ ...player, wins: wins.get(player.id) || 0 }));
+  return [
+    ['Golden Boot', 'goals', 'goal'],
+    ['Playmaker', 'assists', 'assist'],
+    ['Ever-present', 'appearances', 'appearance'],
+    ['Players’ choice', 'wins', 'POTM win'],
+  ].map(([title, metric, unit]) => {
+    const best = Math.max(0, ...totals.map(player => player[metric]));
+    const leaders = best ? totals.filter(player => player[metric] === best).sort((a,b) => a.name.localeCompare(b.name)) : [];
+    return { title, metric, leaders, value: best + ' ' + unit + (best === 1 ? '' : 's') };
+  });
+}

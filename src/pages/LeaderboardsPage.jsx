@@ -1,5 +1,5 @@
 import { CommunityPlayerName } from '../components/CommunityPlayer';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
 import { ArrowRight, CalendarDays, Globe2, MapPin, Trophy, UsersRound } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -7,7 +7,8 @@ import { Dropdown } from '../components/Dropdown';
 import { Brand } from '../components/Navigation';
 import { Avatar } from '../components/shared';
 import { useApp } from '../context/AppContext';
-import { rankPlayers, seasonYear, summarizeSeason } from '../utils/communitySeason';
+import { SeasonAwards } from '../components/MatchAwards';
+import { seasonFixtures, rankPlayers, seasonYear, summarizeSeason } from '../utils/communitySeason';
 import { apiRequest } from '../services/api';
 import { cityOptions } from '../utils/cities';
 import './LeaderboardsPage.css';
@@ -125,7 +126,30 @@ function SeasonTotals({ stats }) {
   </dl>;
 }
 
+// Keep a player in sight as live scores or a different metric reorder the table.
+function useRankMotion() {
+  const list = useRef(null);
+  const positions = useRef(new Map());
+  useLayoutEffect(() => {
+    const previous = positions.current;
+    const next = new Map();
+    const rows = list.current?.children;
+    if (rows && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const row of rows) next.set(row, row.offsetTop);
+      for (const [row, top] of next) {
+        if (!previous.has(row) || top === previous.get(row) || !row.animate) continue;
+        const delta = previous.get(row) - top;
+        row.animate([{ translate: '0 ' + delta + 'px' }, { translate: '0 0' }],
+          { duration: 380, easing: 'cubic-bezier(.2,.75,.25,1)' });
+      }
+    }
+    positions.current = next;
+  });
+  return list;
+}
+
 function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, empty }) {
+  const list = useRankMotion();
   const ranked = rankPlayers(players, metric);
   const label = metrics.find(item => item.value === metric).label.toLowerCase();
   return <section className="card season-panel" aria-labelledby="season-players">
@@ -134,7 +158,7 @@ function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, em
       {metrics.map(option => <button type="button" key={option.value} className="btn btn-ghost"
         aria-pressed={metric === option.value} onClick={() => setMetric(option.value)}>{option.label}</button>)}
     </div>
-    {ranked.length ? <ol className="season-rankings" aria-label={`Ranked by ${label}`}>
+    {ranked.length ? <ol ref={list} className="season-rankings" aria-label={`Ranked by ${label}`}>
       {ranked.map(({ id, name, initials, nickname, rank, [metric]: total }) => <li key={id} className="season-row">
         <span className="season-rank" data-leading={rank === 1} aria-label={`Rank ${rank}`}>{rank}</span>
         <Avatar initials={initials} />
@@ -149,17 +173,21 @@ function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, em
 }
 
 function Season({ fixtures, players, getScore, metric, setMetric }) {
-  const [year, setYear] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const year = params.get('year');
+  const setYear = year => setParams({ scope: 'community', year }, { replace: true });
   const [currentYear] = useState(() => seasonYear(Date.now()));
   const finished = useMemo(() => fixtures.filter(fixture => fixture.status === 'completed')
     .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime)), [fixtures]);
   const years = [...new Set([currentYear, ...finished.map(fixture => seasonYear(fixture.dateTime))])].sort((a, b) => b - a);
-  const activeYear = year ?? String(finished.length ? seasonYear(finished[0].dateTime) : years[0]);
-  const results = activeYear === 'all' ? finished : finished.filter(fixture => seasonYear(fixture.dateTime) === Number(activeYear));
+  const defaultYear = finished.length ? seasonYear(finished[0].dateTime) : currentYear;
+  const activeYear = year === 'all' || years.includes(Number(year)) ? year : String(defaultYear);
+  const results = seasonFixtures(finished, activeYear);
+  const history = activeYear === 'all' ? finished : finished.filter(fixture => seasonYear(fixture.dateTime) === Number(activeYear));
   const season = summarizeSeason(results, players, getScore);
   const memberIds = new Set(players.map(player => player.id));
   const stats = [
-    { label: 'Completed matches', total: results.length },
+    { label: 'Season matches', total: results.length },
     { label: 'Goals scored', total: season.goals },
     { label: 'Draws', total: season.draws },
   ];
@@ -171,17 +199,18 @@ function Season({ fixtures, players, getScore, metric, setMetric }) {
           options={[...years.map(item => ({ value: String(item), label: String(item) })), { value: 'all', label: 'All seasons' }]} />
       </div>
       <SeasonTotals stats={stats} />
+      <SeasonAwards key={activeYear} results={results} players={season.players} year={activeYear} excluded={history.length - results.length} />
       <div className="season-columns">
         <PlayerStandings players={season.players} metric={metric} setMetric={setMetric} memberIds={memberIds}
-          empty="Player stats appear once a match with assigned teams is completed." />
+          empty="Player stats appear once a season match with assigned teams is completed." />
         <section className="card season-panel" aria-labelledby="season-results">
           <div className="season-panel-heading"><h3 id="season-results"><CalendarDays size={19} aria-hidden="true" /> Match results</h3></div>
-          {results.length ? <ul className="season-results">
-            {results.map(fixture => {
+          {history.length ? <ul className="season-results">
+            {history.map(fixture => {
               const score = getScore(fixture);
               return <li key={fixture.id}>
                 <Link className="season-row season-result" to={`/fixtures/${fixture.id}/summary`}>
-                  <span><strong>{fixture.title}</strong><small>{new Date(fixture.dateTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</small></span>
+                  <span><strong>{fixture.title}</strong><small>{fixture.category === 'friendly' ? 'Friendly' : 'Season'} · {new Date(fixture.dateTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</small></span>
                   <strong className="season-score" aria-label={`Team A ${score.a}, Team B ${score.b}`}>{score.a}–{score.b}</strong>
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>

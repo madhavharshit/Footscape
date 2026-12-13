@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rankPlayers, seasonYear, summarizeSeason } from '../src/utils/communitySeason.js';
+import { seasonFixtures, potmWinners, seasonAwards, rankPlayers, seasonYear, summarizeSeason } from '../src/utils/communitySeason.js';
 
 test('season totals count assigned players once and share ranks for ties', () => {
   const fixtures = [
@@ -15,4 +15,29 @@ test('season totals count assigned players once and share ranks for ties', () =>
   assert.deepEqual(rankPlayers(season.players, 'goals').map(({ id, rank, appearances }) => [id, rank, appearances]),
     [['a', 1, 2], ['b', 1, 1], ['c', 3, 2]]);
   assert.equal(rankPlayers(season.players, 'assists')[0].id, 'c');
+});
+
+test('only completed season matches count, with legacy defaults and India kickoff boundaries', () => {
+  const match = { status: 'completed', dateTime: '2026-12-31T18:29:59Z' };
+  const next = { ...match, category: 'season', dateTime: '2026-12-31T18:30:00Z' };
+  const all = [match, next, { ...match, category: 'friendly' }, { ...match, status: 'abandoned' },
+    { ...match, status: 'cancelled' }, { ...match, status: 'scheduled' }];
+  assert.deepEqual(seasonFixtures(all, '2026'), [match]);
+  assert.deepEqual(seasonFixtures(all, 2027), [next]);
+  assert.deepEqual(seasonFixtures(all, 'all'), [match, next]);
+});
+
+test('awards respect ties, roster, voting deadline and zero totals', () => {
+  const closesAt = '2026-10-12T12:00:00Z';
+  const now = Date.parse(closesAt);
+  const game = { status: 'completed', teams: { A: ['a'], B: ['b'] }, stats: { b: { goals: 1 } },
+    potm: { closesAt, counts: { a: 1, b: 1, outsider: 9 } } };
+  assert.deepEqual(potmWinners(game, now - 1), []);
+  assert.deepEqual(potmWinners(game, now), ['a', 'b']);
+  assert.deepEqual(potmWinners({ ...game, potm: { closesAt, counts: {} } }, now), []);
+  assert.deepEqual(potmWinners({ ...game, potm: undefined }, now), []);
+  const { players } = summarizeSeason([game], [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], () => ({ a: 0, b: 1 }));
+  const leaders = at => seasonAwards([game], players, at).map(item => item.leaders.map(p => p.id));
+  assert.deepEqual(leaders(now), [['b'], [], ['a', 'b'], ['a', 'b']]);
+  assert.deepEqual(leaders(now - 1)[3], []);
 });

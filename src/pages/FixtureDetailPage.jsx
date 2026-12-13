@@ -1,5 +1,6 @@
 import { CommunityPlayerLink } from '../components/CommunityPlayer';
 import { FixtureAttendance } from '../components/FixtureAttendance';
+import { MatchPoster } from '../components/MatchPoster';
 import { ShareButton } from '../components/ShareButton';
 import { useState } from 'react';
 import { ArrowLeft, CalendarDays, MapPin, BarChart3, ClipboardList, Pencil, Play, XCircle } from 'lucide-react';
@@ -9,7 +10,7 @@ import { AdminConfirmation } from '../components/AdminConfirmation';
 import { StatusBadge } from '../components/shared';
 
 export function FixtureDetailPage({ params, navigate }) {
-  const { getFixture, getStatus, getScore, currentUser, getPlayer, changeFixture } = useApp();
+  const { community, getFixture, getStatus, getScore, currentUser, getPlayer, changeFixture } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [callingOff, setCallingOff] = useState(false);
   const [pending, setPending] = useState(false);
@@ -54,7 +55,7 @@ export function FixtureDetailPage({ params, navigate }) {
 
       <div className="page-content">
         <section className="pitch-banner fixture-overview">
-          <StatusBadge status={status} />
+          <div><StatusBadge status={status} /> <small className="match-type">{fixture.category === 'friendly' ? 'Friendly' : 'Season match'}</small></div>
           <h2>{fixture.title}</h2>
           {status === 'upcoming' && <p className="attendance-hint">{liveTracking
             ? 'The match starts when the host starts the timer.'
@@ -109,6 +110,7 @@ export function FixtureDetailPage({ params, navigate }) {
             <BarChart3 size={17} /> {canHost ? 'Manage Live Match' : 'View live stats and events'}
           </button>}
           {status === 'live' && canHost && <button className="btn btn-secondary" onClick={handleManageTeams}>Manage Teams</button>}
+          <MatchPoster match={fixture} community={community?.name} />
           <ShareButton title={fixture.title} />
         </div>
       </div>

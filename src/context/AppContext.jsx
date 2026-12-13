@@ -39,8 +39,16 @@ export function AppProvider({ children }) {
       const previous = current.find(item => item.id === fixture.id);
       if (!previous) return [fixture, ...current];
       const order = new Date(fixture.updatedAt) - new Date(previous.updatedAt);
-      if (order < 0 || (order === 0 && fixture.revision < previous.revision)) return current;
-      return current.map(item => item.id === fixture.id ? fixture : item);
+      // A newer public tally can arrive before the private response to our vote.
+      const stale = order < 0 || (order === 0 && fixture.revision < previous.revision);
+      const personal = Object.hasOwn(fixture, 'myVote') && fixture.revision >= (previous.voteRevision ?? 0);
+      if (stale && !personal) return current;
+      const next = {
+        ...(stale ? previous : fixture),
+        myVote: personal ? fixture.myVote : previous.myVote,
+        voteRevision: personal ? fixture.revision : previous.voteRevision,
+      };
+      return current.map(item => item.id === fixture.id ? next : item);
     });
   }, []);
 

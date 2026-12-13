@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ChevronRight, Pencil, UsersRound, Building2, Plus, Copy } from 'lucide-react';
+import { Trophy, ArrowLeft, ChevronRight, Pencil, UsersRound, Building2, Plus, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
@@ -92,18 +92,21 @@ export function CommunityPage({ navigate }) {
             options={communities.map(item => ({ value: item.id, label: item.name }))}
             onChange={id => { setCopyMessage(''); selectCommunity(id); }} />}
         </section>
-        <section className="card community-invites">
-          <h3>Invite teammates</h3>
-          <p role="status">{copyMessage || 'Share the invite link or send this code to your teammates.'}</p>
-          <div className="invite-code-row">
-            <span className="community-invite-code">{copyableCode}</span>
-            <button type="button" className="btn-ghost community-copy-code" onClick={copyInvite}>
-              <Copy size={16} aria-hidden="true" /> Copy code
-            </button>
-          </div>
-          <ShareButton key={community.id} label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
-            url={new URL('/join/' + community.id + '/' + encodeURIComponent(community.inviteCode), window.location.origin).href} />
-        </section>
+        <div className="club-tools">
+          <section className="card community-invites">
+            <h3>Invite teammates</h3>
+            <p role="status">{copyMessage || 'Share the invite link or send this code to your teammates.'}</p>
+            <div className="invite-code-row">
+              <span className="community-invite-code">{copyableCode}</span>
+              <button type="button" className="btn-ghost community-copy-code" onClick={copyInvite}>
+                <Copy size={16} aria-hidden="true" /> Copy code
+              </button>
+            </div>
+            <ShareButton key={community.id} label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
+              url={new URL('/join/' + community.id + '/' + encodeURIComponent(community.inviteCode), window.location.origin).href} />
+          </section>
+          <Link className="btn btn-secondary" to="/leaderboards?scope=community"><Trophy size={18} /> Season awards &amp; standings <ChevronRight size={16} /></Link>
+        </div>
         <CommunityMembers key={community.id} community={community} players={players} navigate={navigate} />
       </>}
     </main>

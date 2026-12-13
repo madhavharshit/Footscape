@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, UsersRound, Bell, CalendarDays, CheckCheck, ListMinus, MapPin, Plus } from 'lucide-react';
+import { Medal, ArrowUpRight, UsersRound, Bell, CalendarDays, CheckCheck, ListMinus, MapPin, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Dropdown } from '../components/Dropdown';
@@ -51,6 +51,8 @@ export function HomePage({ navigate }) {
   const upcoming = [...future, ...overdue];
   const live = fixtures.filter(f => getStatus(f) === 'live');
   const past = fixtures.filter(f => getStatus(f) === 'past').sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+  const ballots = past.filter(match => !match.myVote && Date.parse(match.potm?.closesAt) > now &&
+    [...match.teams.A, ...match.teams.B].includes(currentUser.id) && match.teams.A.length + match.teams.B.length > 1);
   const next = live[0] || upcoming[0];
   const score = live.length ? getScore(next) : null;
   const otherLive = live.slice(1);
@@ -114,6 +116,9 @@ export function HomePage({ navigate }) {
             options={[...communities.map(item => ({ value: item.id, label: item.name })), { value: 'connect', label: 'Create or join a community…' }]} />
           {currentUser.isAdmin && <Link className="btn btn-primary" to="/fixtures/new"><Plus size={17} /> Create fixture</Link>}
         </div>
+        {ballots.map(match => <Link className="open-ballot" key={match.id} to={'/fixtures/' + match.id + '/summary'}>
+          <Medal size={19} /><span>Vote for Player of the Match · {match.title}</span><ArrowUpRight size={18} />
+        </Link>)}
         <div className="fixture-columns">
           {otherLive.length > 0 && <FixtureList title="Also live" fixtures={otherLive} />}
           {(otherUpcoming.length > 0 || !upcoming.length) && <FixtureList title="Upcoming fixtures" fixtures={otherUpcoming} empty="No upcoming fixtures scheduled." />}

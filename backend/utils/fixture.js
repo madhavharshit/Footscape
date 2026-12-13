@@ -9,6 +9,20 @@ const populateFixture = (query) => query.populate([
 const idOf = (value) => value?._id?.toString() || value?.toString();
 const teamLimit = ({ playersPerSide, capacity }) => playersPerSide ?? (capacity == null ? Infinity : Math.ceil(capacity / 2));
 
+const VOTING_WINDOW_MS = 24 * 60 * 60 * 1000;
+const voteDeadline = fixture => fixture.status === "completed" && fixture.endedAt
+  ? new Date(fixture.endedAt.getTime() + VOTING_WINDOW_MS) : null;
+
+// Community sockets and profile responses must never carry individual ballots.
+function voteSummary(fixture) {
+  const counts = {};
+  for (const { nominee } of fixture.ballots || []) {
+    const id = idOf(nominee);
+    counts[id] = (counts[id] || 0) + 1;
+  }
+  return { counts, closesAt: voteDeadline(fixture) };
+}
+
 const serializeFixture = (fixture) => ({
   id: fixture._id.toString(),
   communityId: idOf(fixture.community),
@@ -20,6 +34,8 @@ const serializeFixture = (fixture) => ({
   city: fixture.city || "",
   description: fixture.description,
   status: fixture.status,
+  category: fixture.category ?? "season",
+  potm: voteSummary(fixture),
   liveTracking: fixture.liveTracking !== false,
   startedAt: fixture.startedAt ?? null,
   endedAt: fixture.endedAt,
@@ -50,4 +66,9 @@ const serializeFixture = (fixture) => ({
   })),
 });
 
-module.exports = { idOf, populateFixture, serializeFixture, teamLimit };
+function forMember(fixture, userId) {
+  const ballot = fixture.ballots?.find(item => idOf(item.voter) === idOf(userId));
+  return { ...serializeFixture(fixture), myVote: idOf(ballot?.nominee) ?? null };
+}
+
+module.exports = { VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };

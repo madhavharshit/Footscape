@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, ShieldCheck, Users } from 'lucide-react';
+import { MatchPoster } from '../components/MatchPoster';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 
@@ -104,6 +105,7 @@ export function VenueMatchPage({ navigate, params }) {
       <section className="venue-detail-hero pitch-banner"><div className="venue-detail-hero-content"><span className="venue-format-pill">{match.format}</span><span className="venue-verified"><ShieldCheck size={14} /> {started ? 'STARTED' : full ? 'FULL' : 'OPEN MATCH'}</span><h2>{match.title}</h2><p><MapPin size={15} /> {match.venueName} · {match.city}</p></div></section>
       <section className="venue-detail-summary card"><h2>{match.venueName}</h2><p className="venue-detail-address"><MapPin size={15} /> {match.address}, {match.city}</p><div className="venue-detail-chips"><span><CalendarDays size={14} /> {fullDate(match.dateTime)}</span><span><Clock3 size={14} /> {timeLabel(match.dateTime)} · {match.duration} min</span></div><div className="venue-detail-price"><strong>{match.price ? `₹${match.price}` : 'Free'}</strong><span>per player</span><span className="venue-detail-price-sep">·</span><span>{match.format}</span></div>{match.description && <p className="venue-description">{match.description}</p>}</section>
 
+      {!started && <MatchPoster match={match} community="Public match" />}
       <section className="venue-side-section"><div className="section-label">CHOOSE YOUR SIDE</div><div className="venue-side-grid">{[['A', sideA], ['B', sideB]].map(([key, players]) => {
         const sideFull = players.length >= match.sideCapacity;
         return <button key={key} className={`venue-side-card ${side === key ? 'selected' : ''} ${sideFull ? 'is-full' : ''}`} aria-pressed={side === key} disabled={sideFull || confirmed} onClick={() => setSide(key)}>

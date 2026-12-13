@@ -22,6 +22,7 @@ import { ScheduleVenueMatchPage } from './pages/ScheduleVenueMatchPage';
 import { AdminPage } from './pages/AdminPage';
 import { CommunityInvitePage } from './pages/CommunityInvitePage';
 import './workspace.css';
+import './matchday.css';
 
 const routeFor = (name, params = {}) => {
   if (name.startsWith('/')) return name;

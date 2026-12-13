@@ -1,3 +1,4 @@
+import { LoadingState } from './components/LoadingState';
 import { lazy, Suspense, useEffect } from 'react';
 import { useLocation, useMatch } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
@@ -10,7 +11,7 @@ import { ShowcasePage } from './showcase/ShowcasePage';
 const PlatformRoutes = lazy(() => import('./PlatformRoutes'));
 
 function Opening() {
-  return <div className="session-loading" role="status"><Brand /><p>Opening Footscape…</p></div>;
+  return <div className="session-loading"><Brand /><LoadingState label="Opening Footscape…" /></div>;
 }
 
 function AppRoutes() {

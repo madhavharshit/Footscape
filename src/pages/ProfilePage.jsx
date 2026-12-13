@@ -77,7 +77,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
           {isOwnProfile && currentUser.globalRole && currentUser.globalRole !== 'member' && <span className="badge badge-upcoming">{currentUser.globalRole === 'master_admin' ? 'Master admin' : currentUser.globalRole === 'admin' ? 'Admin' : 'Partner'}</span>}
         </div>
         <div className="profile-section">
-          <h3 className="profile-heading">{publicProfile ? 'Public match stats' : 'Season stats'}</h3>
+          <h3 className="profile-heading">{publicProfile ? 'Public match stats' : 'Career stats'}</h3>
           <div className="profile-stat-grid profile-stat-grid-primary">
             <div className="stat-box"><div className="stat-value">{stats.appearances}</div><div className="stat-label">Appearances</div></div>
             <div className="stat-box"><div className="stat-value">{stats.goalContributions}</div><div className="stat-label">Goal Contributions</div></div>
