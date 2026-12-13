@@ -115,11 +115,6 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .auth-public-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 16px; margin-top: 18px; border-top: 1px solid var(--border-light); }
 .auth-public-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-size: 13px; font-weight: 750; }
 .auth-public-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.info-content { width: min(100%, 640px); }
-.info-sections { display: grid; gap: 18px; }
-.info-sections .card { padding: clamp(16px, 3vw, 25px); }
-.info-sections h2 { margin-bottom: 6px; font-size: 17px; }
-.info-sections p { color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
 .entry-actions { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
 .entry-actions button { display: inline-flex; gap: 6px; align-items: center; }
 .home-header { justify-content: space-between; }

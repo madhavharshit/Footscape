@@ -1,59 +1,119 @@
 import { useEffect, useRef, useState } from 'react';
-import { Rotate3d } from 'lucide-react';
+import { Pause, Play, Rotate3d } from 'lucide-react';
+import { createRenderer } from './ballRenderer';
+import { createBallMotion } from './ballMotion';
 
 export function MatchBall() {
   const canvas = useRef(null);
-  const angle = useRef(0);
-  const drag = useRef(null);
-  const renderer = useRef(null);
-  const [available, setAvailable] = useState(typeof Worker !== 'undefined');
+  const controls = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const [available, setAvailable] = useState(true);
 
-  useEffect(() => () => renderer.current?.terminate(), []);
-
-  function render(degrees, moving = false) {
-    angle.current = (degrees % 360 + 360) % 360;
+  useEffect(() => {
     const el = canvas.current;
-    el.setAttribute('aria-valuenow', Math.floor(angle.current));
-    const request = { angle: angle.current * Math.PI / 180, size: moving ? 320 : 900 };
-    if (!renderer.current) {
-      // Keep only the latest pointer position while the worker is painting.
-      let worker;
-      try {
-        worker = new Worker(new URL('./football.worker.js', import.meta.url), { type: 'module' });
-      } catch {
-        setAvailable(false);
-        return;
-      }
-      let busy = false;
-      let pending;
-      function draw(frame) {
-        if (busy) pending = frame;
-        else {
-          busy = true;
-          worker.postMessage(frame);
-        }
-      }
-      worker.onmessage = ({ data: { pixels, size } }) => {
-        el.width = el.height = size;
-        el.getContext('2d').putImageData(new ImageData(pixels, size, size), 0, 0);
-        busy = false;
-        if (pending) {
-          draw(pending);
-          pending = null;
-        }
-      };
-      worker.onerror = () => setAvailable(false);
-      renderer.current = { draw, terminate: () => worker.terminate() };
-    }
-    renderer.current.draw(request);
-  }
+    if (!el) return;
+    const motion = createBallMotion();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let renderer, frame, lastTime, lastPaint = 0, lastDegree = 0;
+    let visible = false, stopped = reduced.matches;
+    let failed = false;
 
-  function handleKey(event) {
-    const turns = { ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15, Home: -angle.current, End: 359-angle.current };
-    if (!Object.hasOwn(turns, event.key)) return;
-    event.preventDefault();
-    render(Math.round(angle.current + turns[event.key]));
-  }
+    function fail() {
+      failed = true;
+      cancelAnimationFrame(frame);
+      setAvailable(false);
+    }
+    function paint(moving) {
+      if (failed) return;
+      try {
+        renderer ??= createRenderer(el, fail);
+        if (!renderer.software) {
+          const size = Math.min(850, Math.ceil(el.clientWidth * window.devicePixelRatio));
+          if (size && el.width !== size) el.width = el.height = size;
+        }
+        renderer.draw(motion.angle * Math.PI / 180, moving);
+        const degree = Math.floor(motion.angle);
+        if (degree !== lastDegree) {
+          el.setAttribute('aria-valuenow', String(degree));
+          lastDegree = degree;
+        }
+      } catch {
+        fail();
+      }
+    }
+    function tick(time) {
+      if (failed) return;
+      motion.advance(lastTime === undefined ? 0 : Math.min(.06, (time-lastTime)/1000));
+      lastTime = time;
+      if (time - lastPaint >= (renderer?.software ? 40 : 15)) {
+        lastPaint = time;
+        paint(true);
+      }
+      if (!failed) frame = requestAnimationFrame(tick);
+    }
+    function sync() {
+      cancelAnimationFrame(frame);
+      lastTime = undefined;
+      if (!visible || document.hidden || failed || motion.dragging) return;
+      if (!stopped) frame = requestAnimationFrame(tick);
+      else paint(false);
+    }
+    function pause(value) {
+      stopped = value;
+      setPaused(value);
+      motion.seek(motion.angle);
+      sync();
+    }
+    function preference() { pause(reduced.matches); }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(el);
+    document.addEventListener('visibilitychange', sync);
+    reduced.addEventListener('change', preference);
+    el.addEventListener('webglcontextlost', fail);
+    controls.current = {
+      toggle() { pause(!stopped); },
+      start(event) {
+        if (!event.isPrimary || event.button !== 0) return;
+        el.setPointerCapture(event.pointerId);
+        motion.start(event.clientX, event.timeStamp);
+        sync();
+      },
+      move(event) {
+        if (!event.isPrimary || !motion.dragging) return;
+        motion.move(event.clientX, event.timeStamp, el.clientWidth);
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => paint(true));
+      },
+      end(event) {
+        if (!event.isPrimary || !motion.dragging) return;
+        motion.end(event.timeStamp, !stopped);
+        sync();
+      },
+      key(event) {
+        const turns = { ArrowRight: -15, ArrowUp: 15, ArrowLeft: 15, ArrowDown: -15, Home: -motion.angle, End: 359-motion.angle };
+        if (!Object.hasOwn(turns, event.key)) return;
+        event.preventDefault();
+        motion.seek(Math.round(motion.angle + turns[event.key]));
+        paint(false);
+      },
+    };
+    // Publish the system preference after the initial render.
+    const initial = requestAnimationFrame(() => setPaused(stopped));
+    return () => {
+      failed = true;
+      observer.disconnect();
+      cancelAnimationFrame(initial);
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', sync);
+      reduced.removeEventListener('change', preference);
+      el.removeEventListener('webglcontextlost', fail);
+      renderer?.dispose();
+      controls.current = null;
+    };
+  }, [available]);
 
   return <div className="fs-art">
     <svg className="fs-tactics" viewBox="0 0 700 600" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
@@ -71,21 +131,17 @@ export function MatchBall() {
     <div className="fs-ball">
       <img src="/brand/matchball.webp" alt="Black and lime Footscape football" width="1200" height="1200" fetchPriority="high" draggable="false" />
       {available && <canvas role="slider" tabIndex="0" ref={canvas} aria-label="Rotate football in degrees" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"
-        onKeyDown={handleKey}
-        onPointerDown={event => {
-          if (!event.isPrimary || event.button !== 0) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = { start: event.clientX, angle: angle.current };
-        }}
-        onPointerMove={event => {
-          if (!event.isPrimary || !drag.current) return;
-          render(drag.current.angle + (event.clientX - drag.current.start) * 210 / event.currentTarget.clientWidth, true);
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-          render(angle.current);
-        }} />}
+        onKeyDown={event => controls.current?.key(event)}
+        onPointerDown={event => controls.current?.start(event)}
+        onPointerMove={event => controls.current?.move(event)}
+        onLostPointerCapture={event => controls.current?.end(event)} />}
     </div>
-    {available && <span className="fs-rotate"><Rotate3d size={18} /> Drag to rotate</span>}
+    {available && <div className="fs-rotate">
+      <Rotate3d size={18} /> Drag to rotate
+      <button type="button" aria-label={paused ? 'Play automatic rotation' : 'Pause automatic rotation'}
+        onClick={() => controls.current?.toggle()}>
+        {paused ? <Play size={15} /> : <Pause size={15} />}
+      </button>
+    </div>}
   </div>;
 }

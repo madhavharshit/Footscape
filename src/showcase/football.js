@@ -33,7 +33,7 @@ function panels() {
     return { x,y,z, u:[dot(a,right), dot(a,up), dot(a,front)], v:[dot(b,right), dot(b,up), dot(b,front)] };
   });
 }
-const faces = panels();
+export const faces = panels();
 const clamp = n => Math.min(1, Math.max(0, n));
 
 // Slanted F printed on the front panel.

@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { ArrowDownToLine, ArrowRight, Compass, EllipsisVertical, Globe, House, Share, Smartphone, SquarePlus } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, Compass, EllipsisVertical, Globe, Share, SquarePlus } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { Brand } from '../components/Navigation';
+import { PublicFrame } from '../showcase/PublicFrame';
 import { ShareButton } from '../components/ShareButton';
-import './InstallPage.css';
+import './Guides.css';
 
 const guides = [
   {
@@ -32,48 +32,55 @@ const guides = [
   },
 ];
 
-export function InstallPage() {
-  const { hash } = useLocation();
-  useEffect(() => {
-    const guide = document.getElementById(hash.slice(1));
-    if (guide) guide.scrollIntoView();
-    else window.scrollTo(0, 0);
-  }, [hash]);
+function PhonePreview({ guide }) {
+  const Action = guide.steps[1].icon;
+  return <div className="guide-art" aria-hidden="true">
+    <div className="guide-phone">
+      <div className="guide-wallpaper">
+        <img src="/brand/icon-192.png?v=2" alt="" width="68" height="68" />
+        <strong>Footscape</strong>
+      </div>
+      <div className="guide-sheet" key={guide.id}>
+        <Action size={21} />
+        <span>{guide.browser}<b>Add to Home Screen</b></span>
+        <SquarePlus size={20} />
+      </div>
+    </div>
+  </div>;
+}
 
-  return <div className="install-page">
-    <header className="install-header">
-      <Link to="/" aria-label="Footscape home"><Brand /></Link>
-      <Link to="/" className="btn btn-secondary">Open Footscape <ArrowRight size={16} aria-hidden="true" /></Link>
-    </header>
-    <main className="install-content">
-      <section className="install-hero" aria-labelledby="install-title">
-        <div className="install-pitch">
-          <img src="/brand/icon-192.png?v=2" alt="" width="96" height="96" />
-          <span><House size={14} aria-hidden="true" /> Home screen</span>
+export function InstallPage({ signedIn }) {
+  const { hash } = useLocation();
+  const preferred = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'iphone' : 'android';
+  const guide = guides.find(item => '#' + item.id === hash) || guides.find(item => item.id === preferred);
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
+  return <PublicFrame signedIn={signedIn} guide install>
+    <div className="fs-wrap guide-page install-guide">
+      <div className="guide-intro">
+        <div className="fs-kicker">Installation guide</div>
+        <h1>Install <em>Footscape.</em></h1>
+        <p>Add Footscape to your home screen and open your next fixture in a tap.</p>
+      </div>
+      <PhonePreview guide={guide} />
+      <section className="guide-instructions" aria-label="Installation steps">
+        <div className="guide-devices" role="group" aria-label="Choose your phone">
+          {guides.map(({ id, name, icon: Icon }) => <Link to={'#' + id} key={id}
+            aria-current={guide.id === id ? 'page' : undefined}><Icon size={17} />{name}</Link>)}
         </div>
-        <div>
-          <h1 id="install-title">Install Footscape</h1>
-          <p>Add Footscape to your phone’s home screen directly from your browser.</p>
-          <nav className="install-jump" aria-label="Jump to your phone’s instructions">
-            {guides.map(guide => <a key={guide.id} href={`#${guide.id}`} className="btn btn-secondary"><Smartphone size={16} aria-hidden="true" />{guide.name}</a>)}
-          </nav>
-        </div>
-      </section>
-      <div className="install-guides">
-        {guides.map(({ id, name, browser, icon: Icon, steps, help }) => <section key={id} id={id} className="card install-guide" aria-labelledby={`install-${id}-title`}>
-          <header><span className="install-browser"><Icon size={22} aria-hidden="true" /></span>
-            <h2 id={`install-${id}-title`}>{name} <small>· {browser}</small></h2>
-          </header>
-          <ol>
-            {steps.map(({ icon: StepIcon, title, instruction }) => <li key={title}>
-              <span className="install-step-icon"><StepIcon size={18} aria-hidden="true" /></span>
-              <div><h3>{title}</h3><p>{instruction}</p></div>
+        <div aria-live="polite">
+          <ol className="guide-list" key={guide.id}>
+            {guide.steps.map(({ icon: Icon, title, instruction }, i) => <li key={title} style={{ '--i': i }}>
+              <span className="guide-symbol"><Icon size={20} aria-hidden="true" /></span>
+              <div><h2>{title}</h2><p>{instruction}</p></div>
             </li>)}
           </ol>
-          <a className="install-help" href={help}>{browser} help <ArrowRight size={14} aria-hidden="true" /></a>
-        </section>)}
-      </div>
-      <footer className="install-footer"><ShareButton title="Install Footscape" label="Share this guide" /></footer>
-    </main>
-  </div>;
+        </div>
+        <div className="guide-actions">
+          <ShareButton title="Install Footscape" label="Share this guide" />
+          <a className="fs-link" href={guide.help}>{guide.browser} help <ArrowUpRight size={16} /></a>
+        </div>
+      </section>
+    </div>
+  </PublicFrame>;
 }

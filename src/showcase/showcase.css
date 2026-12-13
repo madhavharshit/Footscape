@@ -91,7 +91,6 @@
 .fs-rail button + button::before { content: ''; position: absolute; left: 0; top: 35%; height: 30%; width: 1px; background: var(--line); }
 .fs-rail button svg { color: var(--lime); width: 24px; height: 24px; stroke-width: 1.7; }
 .fs-rail button[aria-pressed="true"] { color: #fff; }
-.fs-rail button[aria-pressed="true"]::after { content: ''; position: absolute; inset: auto 12% -1px; background: var(--lime); height: 2px; }
 .fs-split { display: grid; align-items: center; grid-template-columns: 41% 51%; justify-content: space-between; padding-block: clamp(74px, 8vw, 125px); }
 .fs h2 { margin: 18px 0 20px; font-size: clamp(40px, 4.6vw, 70px); line-height: 1.05; letter-spacing: -.07em; }
 .fs-arrows, .fs-options { display: flex; gap: 10px; }
@@ -100,7 +99,6 @@
 .fs-arrows svg { width: 19px; }
 .fs-preview {
   padding: 45px 24px; border-radius: 25px; display: grid; place-items: center;
-  background: linear-gradient(#0016003d,#0016005e), url('/brand/pitch.webp') center / cover;
 }
 .fs-sample {
   width: min(100%, 398px); min-height: 292px; border-radius: 20px; border: 1px solid #ffffff30;

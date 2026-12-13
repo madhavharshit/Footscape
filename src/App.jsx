@@ -27,7 +27,7 @@ function AppRoutes() {
     else window.scrollTo(0, 0);
   }, [pathname, hash, authLoading]);
 
-  if (install) return <InstallPage />;
+  if (install) return <InstallPage signedIn={Boolean(currentUser)} />;
   if (privacy) return <PublicInfoPage signedIn={Boolean(currentUser)} />;
   if (authLoading && !about) return <Opening />;
   if (about || (pathname === '/' && !currentUser)) {
