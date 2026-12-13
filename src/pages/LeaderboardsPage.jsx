@@ -4,6 +4,7 @@ import { LoadingState } from '../components/LoadingState';
 import { ArrowRight, CalendarDays, Globe2, MapPin, Trophy, UsersRound } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Dropdown } from '../components/Dropdown';
+import { Brand } from '../components/Navigation';
 import { Avatar } from '../components/shared';
 import { useApp } from '../context/AppContext';
 import { rankPlayers, seasonYear, summarizeSeason } from '../utils/communitySeason';
@@ -37,6 +38,7 @@ export function LeaderboardsPage() {
 
   return <>
     <header className="page-header">
+      {!currentUser && <Link className="guest-brand" to="/about" aria-label="About Footscape"><Brand /></Link>}
       <h1>Leaderboards</h1>
       {!currentUser && <Link to="/auth?mode=login" className="leaderboard-sign-in">Sign in</Link>}
     </header>
@@ -64,7 +66,7 @@ export function LeaderboardsPage() {
         <Link to={currentUser ? '/connect' : '/auth?mode=login'} className="btn btn-secondary">{currentUser ? 'Create or join a community' : 'Sign in'}</Link>
       </section> : <>
         <section className="card season-heading">
-          <div><h2>Global standings</h2><p>Results from completed public venue matches.</p></div>
+          <div><span className="season-kicker">Public matches</span><h2>Global standings</h2><p>Results from completed public venue matches.</p></div>
           <Dropdown label="Filter by city" value={city} onChange={value => setParams(value ? { city: value } : {})}
             leadingIcon={<MapPin className="dropdown-leading-icon" size={15} aria-hidden="true" />}
             options={[{ value: '', label: 'All cities' }, ...cityOptions]} />
@@ -134,13 +136,13 @@ function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, em
     </div>
     {ranked.length ? <ol className="season-rankings" aria-label={`Ranked by ${label}`}>
       {ranked.map(({ id, name, initials, nickname, rank, [metric]: total }) => <li key={id} className="season-row">
-        <span className="season-rank" aria-label={`Rank ${rank}`}>{rank}</span>
+        <span className="season-rank" data-leading={rank === 1} aria-label={`Rank ${rank}`}>{rank}</span>
         <Avatar initials={initials} />
         {publicCity !== undefined || memberIds?.has(id) ? <Link className="season-player"
           to={`/players/${id}${publicCity !== undefined ? '/public' : ''}`}
           state={{ fromLeaderboard: true, city: publicCity }}><CommunityPlayerName name={name} nickname={publicCity === undefined ? nickname : undefined} /><ArrowRight size={14} aria-hidden="true" /></Link>
           : <span className="season-player">{name}</span>}
-        <strong className="season-score" aria-label={`${total} ${label}`}>{total}</strong>
+        <strong key={metric} className="season-score" aria-label={`${total} ${label}`}>{total}</strong>
       </li>)}
     </ol> : <p className="season-empty">{empty}</p>}
   </section>;

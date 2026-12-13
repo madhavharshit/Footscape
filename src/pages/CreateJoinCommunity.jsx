@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LogOut, Plus, UsersRound } from 'lucide-react';
 import { CommunityCodeInput } from '../components/CommunityCodeInput';
-import { Brand } from '../components/Navigation';
+import { AuthPitch } from './AuthPitch';
 import { useApp } from '../context/AppContext';
 import { parseCommunityCode } from '../utils/communityCode';
 
@@ -36,14 +36,14 @@ export function CreateJoinCommunity({ navigate }) {
   };
 
   return (
-    <main className="entry-layout">
-      <div className="entry-image"><Brand /></div>
-      <section className="entry-content">
+    <main className="auth-layout club-entry">
+      <AuthPitch />
+      <section className="auth-card club-entry-card">
         <div className="entry-actions">
           <button className="btn-ghost" onClick={() => navigate('home')}>Skip for now</button>
           <button className="btn-ghost" onClick={logout}><LogOut size={16} /> Log out</button>
         </div>
-        <header className="entry-title"><h1>Find your crew.</h1><p>Welcome, {currentUser.name}. Create a community or join one with an invite code.</p></header>
+        <header className="auth-heading"><h1>Find your crew<span>.</span></h1><p>Welcome, {currentUser.name}. Create a community or join one with an invite code.</p></header>
         <form className="auth-panel" onSubmit={handleSubmit}>
           <div className={`auth-tabs ${mode === 'create' ? 'is-login' : 'is-signup'}`}>
             <span className="auth-tab-indicator" aria-hidden="true" />

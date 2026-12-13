@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, CalendarDays, Clock3, MapPin, Plus, Search, Users } from 'lucide-react';
+import { PitchPlay } from './AuthPitch';
 import { Dropdown } from '../components/Dropdown';
 import { LoadingState } from '../components/LoadingState';
 import { listedCities } from '../utils/cities';
@@ -54,7 +55,14 @@ export function VenuesPage({ navigate }) {
       {canSchedule && <button className="btn btn-primary venues-create" onClick={() => navigate('/venues/schedule')}><Plus size={16} /> Schedule</button>}
     </div>
     <main className="page-content venues-content">
-      <div className="venue-intro"><h2>Find a game</h2><p>Browse public matches and pitches near you.</p></div>
+      <section className="pitch-banner venue-intro">
+        <PitchPlay className="banner-play" />
+        <div className="banner-copy">
+          <span className="pitch-label">Public matches</span>
+          <h2>Find a <em>game.</em></h2>
+          <p>Browse public matches and pitches near you.</p>
+        </div>
+      </section>
       <div className="venue-filters">
         <label className="venue-search"><Search size={18} /><input aria-label="Search venues and matches" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search venues or areas" /></label>
         <Dropdown className="venue-city-select" label="Filter by city" value={city} onChange={setCity}
@@ -70,7 +78,7 @@ export function VenuesPage({ navigate }) {
           const countB = match.bookings.filter((booking) => booking.side === 'B').length;
           return <button className="venue-match-card" key={match.id} onClick={() => navigate(`/venues/matches/${match.id}`)}>
             <div className="venue-date-block"><strong>{new Date(match.dateTime).getDate()}</strong><span>{new Date(match.dateTime).toLocaleDateString('en-IN', { month: 'short' }).toUpperCase()}</span></div>
-            <div className="venue-match-info"><div className="venue-match-title-row"><h3>{match.title}</h3><span className="venue-open-badge">{countA + countB >= match.sideCapacity * 2 ? 'Full' : 'Open'}</span></div>
+            <div className="venue-match-info"><div className="venue-match-title-row"><h3>{match.title}</h3><span className="venue-open-badge" data-full={countA + countB >= match.sideCapacity * 2}>{countA + countB >= match.sideCapacity * 2 ? 'Full' : 'Open'}</span></div>
               <p><MapPin size={13} /> {match.venueName} · {match.city}</p>
               <div className="venue-match-meta"><span><Clock3 size={13} /> {timeLabel(match.dateTime)} · {match.duration} min</span><span><Users size={13} /> {countA + countB}/{match.sideCapacity * 2}</span></div>
               <div className="venue-match-bottom"><strong>{match.price ? `₹${match.price} / player` : 'Free to play'}</strong><span>Side A {countA}/{match.sideCapacity} · Side B {countB}/{match.sideCapacity} <ArrowRight size={14} /></span></div>

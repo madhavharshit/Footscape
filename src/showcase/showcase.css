@@ -1,14 +1,12 @@
 .fs {
-  --lime: #b2fa39;
   --line: #ffffff24;
-  --muted: #b5bbb5;
-  --ink: #0a0d0c;
+  --muted: var(--mist);
   color-scheme: dark;
   isolation: isolate;
   position: relative;
   overflow: clip;
   background: var(--ink);
-  color: #fafbf9;
+  color: var(--chalk);
   --green: var(--lime);
 }
 .fs-wrap { width: min(87%, 1280px); margin-inline: auto; }

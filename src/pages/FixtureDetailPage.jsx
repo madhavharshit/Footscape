@@ -49,57 +49,27 @@ export function FixtureDetailPage({ params, navigate }) {
         <button className="back-btn" aria-label="Go back" onClick={() => navigate('home')}>
           <ArrowLeft size={18} />
         </button>
-        <h2 style={{ fontSize: 16 }}>Fixture Details</h2>
-        <span />
+        <h1>Fixture details</h1>
       </div>
 
       <div className="page-content">
-        {/* Status + Title */}
-        <div className="card" style={{ padding: '20px' }}>
+        <section className="pitch-banner fixture-overview">
           <StatusBadge status={status} />
-          <h2 style={{ marginTop: 10, marginBottom: 12 }}>{fixture.title}</h2>
+          <h2>{fixture.title}</h2>
           {status === 'upcoming' && <p className="attendance-hint">{liveTracking
             ? 'The match starts when the host starts the timer.'
             : 'The host will record player stats after the match.'}</p>}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-              <CalendarDays className="meta-icon" size={15} /> {dateStr} · {timeStr}
-            </span>
-            {fixture.playersPerSide != null && <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-              {fixture.playersPerSide} vs {fixture.playersPerSide}
-            </span>}
-            {(fixture.venue || fixture.city) && (
-              <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-                <MapPin className="meta-icon" size={15} /> {[fixture.venue, fixture.city].filter(Boolean).join(' · ')}
-              </span>
-            )}
-            {fixture.description && (
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 4 }}>
-                {fixture.description}
-              </p>
-            )}
+          <div className="fixture-facts">
+            <span><CalendarDays size={16} /> {dateStr} · {timeStr}</span>
+            {fixture.playersPerSide != null && <span>{fixture.playersPerSide} vs {fixture.playersPerSide}</span>}
+            {(fixture.venue || fixture.city) && <span><MapPin size={16} />{[fixture.venue, fixture.city].filter(Boolean).join(' · ')}</span>}
           </div>
-
-          {/* Score if not upcoming */}
-          {status !== 'upcoming' && teamAssigned && (
-            <div className={`fixture-score-card ${status === 'live' ? 'is-live' : ''}`} style={{
-              marginTop: 16, padding: '14px',
-              borderRadius: 'var(--radius-md)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16,
-            }}>
-              <div style={{ textAlign: 'center' }}>
-                <div className="fixture-score-label" style={{ fontSize: 11, marginBottom: 4 }}>Team A</div>
-                <span className="fixture-score-value" style={{ fontSize: 36, fontWeight: 800 }}>{score.a}</span>
-              </div>
-              <span className="fixture-score-separator" style={{ fontSize: 20 }}>–</span>
-              <div style={{ textAlign: 'center' }}>
-                <div className="fixture-score-label" style={{ fontSize: 11, marginBottom: 4 }}>Team B</div>
-                <span className="fixture-score-value" style={{ fontSize: 36, fontWeight: 800 }}>{score.b}</span>
-              </div>
-            </div>
-          )}
-        </div>
+          {fixture.description && <p>{fixture.description}</p>}
+          {status === 'live' && teamAssigned && <div className="hero-score">
+            <span>Team A<b>{score.a}</b></span>–<span>Team B<b>{score.b}</b></span>
+          </div>}
+        </section>
 
         {status === 'upcoming' && canHost && <section className="card fixture-host-card" aria-label="Match controls">
           {liveTracking ? <button type="button" className="btn btn-primary" disabled={pending} onClick={() => saveKickoff('start')}>
@@ -119,7 +89,7 @@ export function FixtureDetailPage({ params, navigate }) {
             <h4 style={{ marginBottom: 12 }}>Teams</h4>
             {['A', 'B'].map((team) => (
               <div key={team} style={{ marginBottom: team === 'A' ? 14 : 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: team === 'A' ? 'var(--blue)' : '#ef4444', marginBottom: 6 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: team === 'A' ? 'var(--blue)' : 'var(--red)', marginBottom: 6 }}>
                   TEAM {team}
                 </div>
                 {fixture.teams[team].length ? fixture.teams[team].map((id) => {

@@ -32,7 +32,7 @@ export function MatchSummaryPage({ params }) {
       <h1>{cancelled ? 'Fixture details' : 'Match recap'}</h1>
     </header>
     <main className="page-content recap-content">
-      <section className="card recap-scoreboard" aria-labelledby="recap-title">
+      <section className="card recap-scoreboard pitch-banner" aria-labelledby="recap-title">
         <span className={`badge ${completed ? 'badge-completed' : 'badge-past'}`}>{completed ? 'Full time' : cancelled ? 'Cancelled' : 'Abandoned'}</span>
         <h2 id="recap-title">{fixture.title}</h2>
         <div className="recap-meta">

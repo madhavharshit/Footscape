@@ -84,10 +84,9 @@ function FixtureForm({ navigate, fixture }) {
     <>
       <div className="page-header">
         <button className="back-btn" aria-label="Go back" onClick={goBack}>
-          <ArrowLeft size={18} /> Back
+          <ArrowLeft size={18} />
         </button>
-        <h2>{fixture ? 'Edit fixture' : 'Create Fixture'}</h2>
-        <div style={{ width: 60 }} />
+        <h1>{fixture ? 'Edit fixture' : 'Create fixture'}</h1>
       </div>
 
       <div className="page-content create-fixture-content">
@@ -104,7 +103,7 @@ function FixtureForm({ navigate, fixture }) {
           </div>
 
           {/* Date + Time */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="schedule-two-col">
             <div className="input-group">
               <label htmlFor="field-date">Date</label>
               <input id="field-date" required
@@ -184,7 +183,7 @@ function FixtureForm({ navigate, fixture }) {
 
           <button className="btn btn-primary form-submit-button" type="submit" disabled={isSubmitting}
             style={{ marginTop: 4, padding: '16px' }}>
-            {isSubmitting ? 'Saving…' : fixture ? 'Save changes' : 'Create Fixture'}
+            {isSubmitting ? 'Saving…' : fixture ? 'Save changes' : 'Create fixture'}
           </button>
         </form>
       </div>

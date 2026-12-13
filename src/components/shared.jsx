@@ -22,7 +22,7 @@ export function AvatarStack({ playerIds, max = 5 }) {
         return p ? <Avatar key={id} initials={p.initials} /> : null;
       })}
       {extra > 0 && (
-        <div className="avatar" style={{ background: '#e5e7eb', color: '#6b7280' }}>
+        <div className="avatar avatar-overflow">
           +{extra}
         </div>
       )}
@@ -58,43 +58,25 @@ export function FixtureTile({ fixture }) {
     <Link
       className="card fixture-tile"
       to={`/fixtures/${fixture.id}${status === 'past' ? '/summary' : ''}`}
-      style={{ padding: '16px', cursor: 'pointer' }}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
-        <div style={{ flex: 1 }}>
+      <div className="fixture-main">
+        <div>
           <StatusBadge status={status === 'past' ? fixture.status : status} />
-          <h4 style={{ marginTop: 6, marginBottom: 4 }}>{fixture.title}</h4>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <CalendarDays className="meta-icon" size={14} /> {dateStr} · {timeStr}
-            </span>
-            {fixture.venue && (
-              <span style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 5 }}>
-                <MapPin className="meta-icon" size={14} /> {fixture.venue}
-              </span>
-            )}
-          </div>
+          <h4>{fixture.title}</h4>
+          <span className="fixture-meta"><CalendarDays size={15} />{dateStr} · {timeStr}</span>
+          {fixture.venue && <span className="fixture-meta"><MapPin size={15} />{fixture.venue}</span>}
         </div>
-        {(fixture.status === 'completed' || (status === 'live' && (fixture.teams.A.length || fixture.teams.B.length))) ? (
-          <div style={{ textAlign: 'center', marginLeft: 12 }}>
-            <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)' }}>
-              {score.a} – {score.b}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{fixture.status === 'completed' ? 'Full time' : 'Live score'}</div>
-          </div>
-        ) : null}
+        {(fixture.status === 'completed' || (status === 'live' && (fixture.teams.A.length || fixture.teams.B.length))) ?
+          <div className="tile-score">
+            <strong>{score.a} – {score.b}</strong>
+            <small>{fixture.status === 'completed' ? 'Full time' : 'Live score'}</small>
+          </div> : null}
       </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {status === 'upcoming' && <AvatarStack playerIds={fixture.rsvpIds} max={5} />}
-          {status === 'upcoming' && (fixture.rsvpIds.length > 0 || fixture.capacity != null) && (
-            <span style={{ fontSize: 13, color: 'var(--green)', fontWeight: 600 }}>
-              {fixture.rsvpIds.length}{fixture.capacity != null && `/${fixture.capacity}`} playing{fixture.waitlistIds?.length ? ` · ${fixture.waitlistIds.length} waiting` : ''}
-            </span>
-          )}
-        </div>
-        {fixture.status === 'completed' && <span className="fixture-tile-recap">Match recap</span>}
+      <div className="fixture-foot">
+        {status === 'upcoming' && fixture.rsvpIds.length > 0 && <AvatarStack playerIds={fixture.rsvpIds} max={4} />}
+        {status === 'upcoming' && (fixture.rsvpIds.length > 0 || fixture.capacity != null) ?
+          <span>{fixture.rsvpIds.length}{fixture.capacity != null && `/${fixture.capacity}`} playing{fixture.waitlistIds?.length ? ` · ${fixture.waitlistIds.length} waiting` : ''}</span>
+          : <span>{fixture.status === 'completed' ? 'Match recap' : 'View fixture'}</span>}
         <ChevronRight className="chevron-icon" size={17} />
       </div>
     </Link>
@@ -121,34 +103,10 @@ export function PlayerRow({ player, children }) {
 // ── Stat Counter ───────────────────────────────────────────────
 export function StatCounter({ label, value, onDecrement, onIncrement, disabled }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button
-        aria-label={`Decrease ${label}`} onClick={onDecrement}
-        disabled={disabled || value === 0}
-        style={{
-          width: 28, height: 28, borderRadius: '50%',
-          border: '1.5px solid var(--border)',
-          background: 'none', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 16, fontWeight: 600,
-          color: (disabled || value === 0) ? 'var(--text-muted)' : 'var(--text-primary)',
-        }}
-      >−</button>
-      <span style={{ minWidth: 20, textAlign: 'center', fontSize: 15, fontWeight: 600 }}>
-        {value}
-      </span>
-      <button
-        aria-label={`Increase ${label}`} onClick={onIncrement}
-        disabled={disabled}
-        style={{
-          width: 28, height: 28, borderRadius: '50%',
-          border: '1.5px solid var(--border)',
-          background: 'none', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 16, fontWeight: 600,
-          color: disabled ? 'var(--text-muted)' : 'var(--text-primary)',
-        }}
-      >+</button>
+    <div className="stat-counter">
+      <button aria-label={`Decrease ${label}`} onClick={onDecrement} disabled={disabled || value === 0}>−</button>
+      <span>{value}</span>
+      <button aria-label={`Increase ${label}`} onClick={onIncrement} disabled={disabled}>+</button>
     </div>
   );
 }

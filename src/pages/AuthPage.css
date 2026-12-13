@@ -1,15 +1,4 @@
-/* Account access uses the public palette without changing the player workspace. */
 .auth-layout {
-  --lime: #b2fa39;
-  --green: var(--lime);
-  --bg: #0a0d0c;
-  --surface: #141815;
-  --surface-2: #1b201d;
-  --text-primary: #fafbf9;
-  --text-secondary: #b5bbb5;
-  --text-muted: #939b95;
-  --border: #343b36;
-  --border-light: #282e2a;
   --auth-gap: clamp(16px, 2.45svh, 24px);
   --edge: clamp(14px, 1.4vw, 26px);
   display: grid;
@@ -20,18 +9,6 @@
   padding: max(var(--edge),env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right))
     max(var(--edge),env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left));
 }
-:root[data-theme="light"] .auth-layout {
-  --green: #356308;
-  --bg: #f8faf6;
-  --surface: white;
-  --surface-2: #eff3ec;
-  --text-primary: #101610;
-  --text-secondary: #48554a;
-  --text-muted: #687369;
-  --border: #cad2c7;
-  --border-light: #dce2da;
-}
-
 /* Matchday photograph */
 .auth-pitch {
   position: relative;

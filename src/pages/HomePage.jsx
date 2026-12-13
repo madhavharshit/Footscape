@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CalendarDays, CheckCheck, ListMinus, MapPin, Plus } from 'lucide-react';
+import { ArrowUpRight, UsersRound, Bell, CalendarDays, CheckCheck, ListMinus, MapPin, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Dropdown } from '../components/Dropdown';
 import { BrandMark } from '../components/Navigation';
+import { PitchPlay } from './AuthPitch';
 import { FixtureTile } from '../components/shared';
 
 function FixtureList({ title, fixtures, empty }) {
@@ -19,7 +20,7 @@ export function HomePage({ navigate }) {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
-  const { fixtures, currentUser, community, communities, selectCommunity, getStatus, notifications, markNotificationRead,
+  const { fixtures, currentUser, community, communities, selectCommunity, getScore, getStatus, notifications, markNotificationRead,
     markAllNotificationsRead, clearOlderNotifications } = useApp();
   const [showNotifications, setShowNotifications] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -51,6 +52,7 @@ export function HomePage({ navigate }) {
   const live = fixtures.filter(f => getStatus(f) === 'live');
   const past = fixtures.filter(f => getStatus(f) === 'past').sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
   const next = live[0] || upcoming[0];
+  const score = live.length ? getScore(next) : null;
   const otherLive = live.slice(1);
   const otherUpcoming = live.length ? upcoming : upcoming.slice(1);
   const openNotification = async item => {
@@ -91,20 +93,27 @@ export function HomePage({ navigate }) {
       </div>
     </header>
     <main className="page-content home-content">
-      <section className="matchday-hero">
-        <span className="hero-label">{next ? (live.length ? 'Live now' : future.length ? 'Next fixture' : 'Awaiting kickoff') : 'Your community'}</span>
-        <h2>{next?.title || community?.name || 'Find your crew.'}</h2>
-        {next ? <><p><CalendarDays size={16} />{new Date(next.dateTime).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{next.venue && <span><MapPin size={15} />{next.venue}</span>}</p>
-          <Link className="hero-action" to={'/fixtures/' + next.id}>View fixture</Link></> :
-          <><p>{community ? 'Your next fixture will appear here.' : 'Create a community or join your teammates with an invite code.'}</p>
-          <Link className="hero-action" to={community ? '/venues' : '/connect'}>{community ? 'Explore venues' : 'Create or join a community'}</Link></>}
+      <section className="matchday-hero pitch-banner">
+        <PitchPlay className="banner-play" />
+        <div className="banner-copy">
+          <span className="pitch-label">{next ? (live.length ? 'Live now' : future.length ? 'Next fixture' : 'Awaiting kickoff') : 'Your community'}</span>
+          <h2>{next?.title || community?.name || 'Find your crew.'}</h2>
+          {next ? <><p><CalendarDays size={16} />{new Date(next.dateTime).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{next.venue && <span><MapPin size={15} />{next.venue}</span>}</p>
+            <Link className="hero-action" to={'/fixtures/' + next.id}>View fixture <ArrowUpRight size={18} /></Link></> :
+            <><p>{community ? 'Your next fixture will appear here.' : 'Create a community or join your teammates with an invite code.'}</p>
+            <Link className="hero-action" to={community ? '/venues' : '/connect'}>{community ? 'Explore venues' : 'Create or join a community'} <ArrowUpRight size={18} /></Link></>}
+        </div>
+        {score && <div className="hero-score" aria-label="Live score">
+          <span>Team A<b>{score.a}</b></span>–<span>Team B<b>{score.b}</b></span>
+        </div>}
       </section>
       {community && <>
         <div className="home-toolbar">
-        <Dropdown className="community-select" label="Current community" value={community.id}
-          onChange={value => value === 'connect' ? navigate('/connect') : selectCommunity(value)}
-          options={[...communities.map(item => ({ value: item.id, label: item.name })), { value: 'connect', label: 'Create or join a community…' }]} />
-        {currentUser.isAdmin && <Link className="btn btn-primary" to="/fixtures/new"><Plus size={17} /> Create fixture</Link>}</div>
+          <Dropdown leadingIcon={<UsersRound className="dropdown-leading-icon" size={18} />} className="community-select" label="Current community" value={community.id}
+            onChange={value => value === 'connect' ? navigate('/connect') : selectCommunity(value)}
+            options={[...communities.map(item => ({ value: item.id, label: item.name })), { value: 'connect', label: 'Create or join a community…' }]} />
+          {currentUser.isAdmin && <Link className="btn btn-primary" to="/fixtures/new"><Plus size={17} /> Create fixture</Link>}
+        </div>
         <div className="fixture-columns">
           {otherLive.length > 0 && <FixtureList title="Also live" fixtures={otherLive} />}
           {(otherUpcoming.length > 0 || !upcoming.length) && <FixtureList title="Upcoming fixtures" fixtures={otherUpcoming} empty="No upcoming fixtures scheduled." />}

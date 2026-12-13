@@ -21,6 +21,7 @@ import { VenueMatchPage } from './pages/VenueMatchPage';
 import { ScheduleVenueMatchPage } from './pages/ScheduleVenueMatchPage';
 import { AdminPage } from './pages/AdminPage';
 import { CommunityInvitePage } from './pages/CommunityInvitePage';
+import './workspace.css';
 
 const routeFor = (name, params = {}) => {
   if (name.startsWith('/')) return name;
@@ -100,7 +101,7 @@ export default function PlatformRoutes() {
 
   if (!currentUser) {
     return (
-      <div className="app-shell entry-shell">
+      <div className="app-shell entry-shell" data-section={pathname.split('/')[1]}>
         <Routes>
           <Route path="/auth" element={<AuthPage initialMode={authMode} key={authMode} />} />
           <Route path="/leaderboards" element={<LeaderboardsPage />} />
@@ -114,7 +115,7 @@ export default function PlatformRoutes() {
   return (
     <div className={pathname === '/connect' ? 'app-shell entry-shell' : 'app-shell workspace'}>
       {pathname !== '/connect' && <Navigation />}
-      <div className="screen" key={pathname}>
+      <div className="screen" key={pathname} data-section={pathname.split('/')[1]}>
         <Routes>
           <Route path="/" element={<Navigate to="/home" replace />} />
           <Route path="/auth" element={<Navigate to={needsOnboarding ? '/connect' : '/home'} replace />} />

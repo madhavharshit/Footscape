@@ -57,43 +57,27 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
     return () => controller.abort();
   }, [loadPlayerProfile, playerId, publicProfile]);
 
-  const back = <Link className="back-btn" aria-label="Go back" to={backPath}><ArrowLeft size={18} /> Back</Link>;
-  if (error && !localProfile) return <><div className="page-header">{back}<h2>Profile</h2><span style={{ width: 48 }} /></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
+  const back = <Link className="back-btn" aria-label="Go back" to={backPath}><ArrowLeft size={18} /></Link>;
+  if (error && !localProfile) return <><div className="page-header">{back}<h1>Profile</h1></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
   if ((!profile || profile.player.id !== playerId) && !localProfile) return <div className="page-content"><LoadingState label="Loading profile…" /></div>;
 
   const { player, stats, fixtures } = profile?.player.id === playerId ? profile : localProfile;
   return (
     <>
-      <div className="page-header" style={{ border: 'none' }}>
-        {isOwnProfile && !state?.fromFixture ? <span style={{ width: 34 }} /> : back}
-        <h2 style={{ fontSize: 16 }}>{isOwnProfile ? 'Your profile' : 'Player profile'}</h2>
-        {isOwnProfile ? <button className="btn-ghost" onClick={logout} aria-label="Log out"><LogOut size={20} color="var(--text-secondary)" /></button> : <span style={{ width: 34 }} />}
+      <div className="page-header">
+        {(!isOwnProfile || state?.fromFixture) && back}
+        <h1>{isOwnProfile ? 'Your profile' : 'Player profile'}</h1>
+        {isOwnProfile && <button className="btn-ghost" onClick={logout} aria-label="Log out"><LogOut size={20} color="var(--text-secondary)" /></button>}
       </div>
       <div className="page-content profile-content">
-        <div className="card profile-hero" style={{ padding: '24px 20px', textAlign: 'center' }}>
-          <div className="avatar-xl" style={{ margin: '0 auto 12px' }}>{player.initials}</div>
-          <h3><CommunityPlayerName name={player.name} nickname={!publicProfile && params.playerId ? getPlayer(playerId)?.nickname : undefined} /></h3>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{publicProfile ? 'Public venue player' : player.username || '@' + player.name.toLowerCase()}</p>
-          {isOwnProfile && currentUser.globalRole && currentUser.globalRole !== 'member' && <span className="badge badge-upcoming" style={{ marginTop: 8 }}>{currentUser.globalRole === 'master_admin' ? 'Master admin' : currentUser.globalRole === 'admin' ? 'Admin' : 'Partner'}</span>}
+        <div className="profile-hero pitch-banner">
+          <div className="avatar-xl">{player.initials}</div>
+          <div><h2><CommunityPlayerName name={player.name} nickname={!publicProfile && params.playerId ? getPlayer(playerId)?.nickname : undefined} /></h2>
+          <p>{publicProfile ? 'Public venue player' : player.username || '@' + player.name.toLowerCase()}</p></div>
+          {isOwnProfile && currentUser.globalRole && currentUser.globalRole !== 'member' && <span className="badge badge-upcoming">{currentUser.globalRole === 'master_admin' ? 'Master admin' : currentUser.globalRole === 'admin' ? 'Admin' : 'Partner'}</span>}
         </div>
-        {isOwnProfile && ['admin', 'master_admin'].includes(currentUser.globalRole) && <Link to="/admin" className="card profile-theme-card profile-admin-link">
-          <div className="profile-theme-copy">
-            <span className="profile-theme-icon"><ShieldCheck size={18} aria-hidden="true" /></span>
-            <span><strong>Admin settings</strong><small>Manage communities and account access</small></span>
-          </div>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>}
-        {isOwnProfile && <div className="card profile-theme-card">
-          <div className="profile-theme-copy">
-            <span className="profile-theme-icon">{theme === 'light' ? <Sun size={18} /> : <Moon size={18} />}</span>
-            <span><strong>Light theme</strong><small>{theme === 'light' ? 'Bright background enabled' : 'Switch to a bright background'}</small></span>
-          </div>
-          <button className={`theme-switch ${theme === 'light' ? 'is-on' : ''}`} type="button" role="switch" aria-checked={theme === 'light'} aria-label="Toggle light theme" onClick={toggleTheme}>
-            <span />
-          </button>
-        </div>}
         <div className="profile-section">
-          <div className="section-label" style={{ marginBottom: 10 }}>{publicProfile ? 'Public Match Stats' : 'Season Stats'}</div>
+          <h3 className="profile-heading">{publicProfile ? 'Public match stats' : 'Season stats'}</h3>
           <div className="profile-stat-grid profile-stat-grid-primary">
             <div className="stat-box"><div className="stat-value">{stats.appearances}</div><div className="stat-label">Appearances</div></div>
             <div className="stat-box"><div className="stat-value">{stats.goalContributions}</div><div className="stat-label">Goal Contributions</div></div>
@@ -110,8 +94,8 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
           </div>
         </div>
         <div className="profile-section">
-          <div className="section-label" style={{ marginBottom: 10 }}>Recent Matches</div>
-          {fixtures.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>No past matches yet.</p> : <div className="card" style={{ overflow: 'hidden' }}>
+          <h3 className="profile-heading">Recent matches</h3>
+          {fixtures.length === 0 ? <p className="list-empty">No past matches yet.</p> : <div className="card" style={{ overflow: 'hidden' }}>
             {fixtures.map((fixture) => {
               const score = getScore(fixture);
               const goals = fixture.stats[player.id]?.goals || 0;
@@ -123,6 +107,22 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
             })}
           </div>}
         </div>
+        {isOwnProfile && ['admin', 'master_admin'].includes(currentUser.globalRole) && <Link to="/admin" className="card profile-theme-card profile-admin-link">
+          <div className="profile-theme-copy">
+            <span className="profile-theme-icon"><ShieldCheck size={18} aria-hidden="true" /></span>
+            <span><strong>Admin settings</strong><small>Manage communities and account access</small></span>
+          </div>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>}
+        {isOwnProfile && <div className="card profile-theme-card profile-preference">
+          <div className="profile-theme-copy">
+            <span className="profile-theme-icon">{theme === 'light' ? <Sun size={18} /> : <Moon size={18} />}</span>
+            <span><strong>Light theme</strong><small>{theme === 'light' ? 'Bright background enabled' : 'Switch to a bright background'}</small></span>
+          </div>
+          <button className={`theme-switch ${theme === 'light' ? 'is-on' : ''}`} type="button" role="switch" aria-checked={theme === 'light'} aria-label="Toggle light theme" onClick={toggleTheme}>
+            <span />
+          </button>
+        </div>}
       </div>
 
     </>

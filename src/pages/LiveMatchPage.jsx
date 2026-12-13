@@ -106,14 +106,14 @@ export function LiveMatchPage({ params, navigate }) {
   const changeStat = (playerId, field, delta) => saveDecision(() => updateStat(fixture.id, playerId, field, delta));
 
   return <>
-    <div className="live-header">
+    <div className="live-header pitch-banner">
       <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button><span className="live-badge">LIVE</span><span className="live-topbar-spacer" /></div>
       <div className="live-timer-wrap"><LiveTimer key={`${fixture.id}:${fixture.timer?.pausedAt || ''}:${fixture.timer?.pausedDurationSeconds || 0}`} fixture={fixture} getElapsed={getElapsed} isPaused={isPaused} />{isPaused && <span className="timer-paused">PAUSED</span>}</div>
       {canHost && <button className={`timer-control ${isPaused ? 'resume' : 'pause'}`} onClick={toggleTimer} disabled={timerBusy}>{isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}{timerBusy ? 'Saving…' : isPaused ? 'Resume timer' : 'Pause timer'}</button>}
-      <div className="live-score"><div><small>Team A</small><strong>{score.a}</strong></div><span>–</span><div><small>Team B</small><strong>{score.b}</strong></div></div>
+      <div className="live-score"><div><small>Team A</small><strong key={score.a}>{score.a}</strong></div><span>–</span><div><small>Team B</small><strong key={score.b}>{score.b}</strong></div></div>
     </div>
 
-    <div className="live-tabs">{['stats', 'events'].map((item) => <button key={item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item === 'stats' ? 'Stats' : `Events${events.length ? ` (${events.length})` : ''}`}</button>)}</div>
+    <div className="live-tabs" role="group" aria-label="Match view">{['stats', 'events'].map((item) => <button key={item} aria-pressed={tab === item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item === 'stats' ? 'Stats' : `Events${events.length ? ` (${events.length})` : ''}`}</button>)}</div>
     <div className={`page-content live-content${canHost ? ' live-content-host' : ''}`}>
       {tab === 'stats' && <>
         <div className="live-table-heading"><span>Player</span><span>Goals</span><span>Assists</span>

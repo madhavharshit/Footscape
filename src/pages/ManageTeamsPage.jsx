@@ -63,7 +63,7 @@ export function ManageTeamsPage({ params }) {
   return <>
     <header className="page-header">
       <Link className="back-btn" aria-label="Back to fixture" to={fixturePath}><ArrowLeft size={18} /></Link>
-      <h1>Manage Teams</h1>
+      <h1>Manage teams</h1>
     </header>
     <main className="page-content">
       <div className="team-management-counts">

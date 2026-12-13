@@ -1,4 +1,4 @@
-.season-content { max-width: 1130px; }
+.season-content { max-width: var(--wide); }
 .season-heading {
   display: flex;
   align-items: center;
@@ -10,7 +10,7 @@
 }
 .season-heading h2 { font-size: clamp(23px, 5vw, 34px); font-weight: 800; line-height: 1.15; letter-spacing: -.04em; }
 .season-kicker { display: block; margin-bottom: 4px; color: var(--green); font-size: 13px; font-weight: 800; }
-.season-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(7px, 2vw, 16px); }
+.season-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26%, 180px), 1fr)); gap: clamp(7px, 2vw, 16px); }
 .season-totals > div { padding: clamp(9px, 2vw, 16px); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .season-totals dd { order: -1; color: var(--green); font-size: clamp(21px, 4vw, 32px); font-weight: 800; }
 .season-totals dt { color: var(--text-secondary); font-size: 12px; font-weight: 650; }

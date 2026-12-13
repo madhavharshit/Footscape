@@ -40,7 +40,7 @@ export function ScheduleVenueMatchPage({ navigate }) {
   };
 
   return <>
-    <div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('venues')}><ArrowLeft size={18} /> Back</button><h2>Schedule a public match</h2><span style={{ width: 50 }} /></div>
+    <div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('venues')}><ArrowLeft size={18} /></button><h1>Schedule a public match</h1></div>
     <main className="page-content schedule-venue-content">
       {access === 'checking' ? <div className="venue-empty venue-permission-empty"><MapPin size={24} /><strong>Checking organizer access…</strong></div> : access !== 'allowed' ? <div className="venue-empty venue-permission-empty"><MapPin size={24} /><strong>{access === 'error' ? 'Could not check organizer access' : 'Organizer access required'}</strong><span>{access === 'error' ? 'Please check your connection and try again.' : `Signed in as ${currentUser?.email || 'an unknown account'}. Public matches can currently be scheduled by the approved organizer account.`}</span><button className="btn btn-secondary" onClick={() => navigate('venues')}>Back to venues</button></div> : <>
         <div className="schedule-intro"><span className="venues-eyebrow">OPEN TO EVERYONE</span><h3>Set up the game</h3><p>Players will find this match in Venues and can book a place on either side.</p></div>

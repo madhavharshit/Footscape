@@ -56,7 +56,7 @@ export function VenueMatchPage({ navigate, params }) {
         description: `${match.title} · Side ${side}`,
         order_id: result.order.id,
         prefill: { name: currentUser?.name, email: currentUser?.email },
-        theme: { color: '#54e879' },
+        theme: { color: '#b2fa39' },
         handler: async (payment) => {
           try {
             const verified = await apiRequest(`/venues/matches/${match.id}/bookings/verify`, { method: 'POST', body: JSON.stringify({ bookingId: result.bookingId, ...payment }) });
@@ -88,7 +88,7 @@ export function VenueMatchPage({ navigate, params }) {
   };
 
   if (loading) return <div className="page-content"><LoadingState label="Loading match…" /></div>;
-  if (!match) return <><div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('venues')}><ArrowLeft size={18} /> Venues</button></div><main className="page-content"><div className="venue-empty"><strong>Match unavailable</strong><span>{message || 'This public match could not be found.'}</span></div></main></>;
+  if (!match) return <><div className="page-header"><button className="back-btn" aria-label="Back to venues" onClick={() => navigate('venues')}><ArrowLeft size={18} /></button></div><main className="page-content"><div className="venue-empty"><strong>Match unavailable</strong><span>{message || 'This public match could not be found.'}</span></div></main></>;
 
   const sideA = match.bookings.filter((booking) => booking.side === 'A');
   const sideB = match.bookings.filter((booking) => booking.side === 'B');
@@ -99,9 +99,9 @@ export function VenueMatchPage({ navigate, params }) {
   const selectedFull = (side === 'A' ? sideA : sideB).length >= match.sideCapacity;
 
   return <>
-    <div className="page-header"><button className="back-btn" aria-label="Go back" onClick={() => navigate('venues')}><ArrowLeft size={18} /> Venues</button><span className="venue-detail-header-label">PUBLIC MATCH</span><span style={{ width: 50 }} /></div>
+    <div className="page-header"><button className="back-btn" aria-label="Back to venues" onClick={() => navigate('venues')}><ArrowLeft size={18} /></button><h1>Public match</h1></div>
     <main className="page-content venue-detail-content">
-      <section className="venue-detail-hero"><div className="venue-detail-hero-shade" /><div className="venue-detail-hero-content"><span className="venue-format-pill">{match.format}</span><span className="venue-verified"><ShieldCheck size={14} /> {started ? 'STARTED' : full ? 'FULL' : 'OPEN MATCH'}</span><h1>{match.title}</h1><p><MapPin size={15} /> {match.venueName} · {match.city}</p></div></section>
+      <section className="venue-detail-hero pitch-banner"><div className="venue-detail-hero-content"><span className="venue-format-pill">{match.format}</span><span className="venue-verified"><ShieldCheck size={14} /> {started ? 'STARTED' : full ? 'FULL' : 'OPEN MATCH'}</span><h2>{match.title}</h2><p><MapPin size={15} /> {match.venueName} · {match.city}</p></div></section>
       <section className="venue-detail-summary card"><h2>{match.venueName}</h2><p className="venue-detail-address"><MapPin size={15} /> {match.address}, {match.city}</p><div className="venue-detail-chips"><span><CalendarDays size={14} /> {fullDate(match.dateTime)}</span><span><Clock3 size={14} /> {timeLabel(match.dateTime)} · {match.duration} min</span></div><div className="venue-detail-price"><strong>{match.price ? `₹${match.price}` : 'Free'}</strong><span>per player</span><span className="venue-detail-price-sep">·</span><span>{match.format}</span></div>{match.description && <p className="venue-description">{match.description}</p>}</section>
 
       <section className="venue-side-section"><div className="section-label">CHOOSE YOUR SIDE</div><div className="venue-side-grid">{[['A', sideA], ['B', sideB]].map(([key, players]) => {
