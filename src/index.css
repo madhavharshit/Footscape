@@ -259,12 +259,7 @@ p { font-size: 14px; line-height: 1.5; }
 .password-toggle:active { transform: translateY(-50%) scale(0.92); }
 .password-toggle:focus-visible { outline: 2px solid rgba(84,232,121,0.62); outline-offset: 1px; }
 
-.otp-panel { position: relative; align-items: stretch; padding: 22px 18px 18px; }
-.otp-back { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; border: 0; padding: 3px 0; background: transparent; color: #b3cbb9; cursor: pointer; font: 700 12px/1 'Manrope', sans-serif; }
 .otp-icon { width: 55px; height: 55px; display: grid; place-items: center; margin: 3px auto 1px; border: 1px solid rgba(96,240,130,0.34); border-radius: 18px; color: #6ef18d; background: radial-gradient(circle at 35% 30%, rgba(105,247,139,0.3), rgba(16,110,46,0.2)); box-shadow: 0 0 25px rgba(64,228,99,0.13); }
-.otp-copy { text-align: center; }.otp-copy h2 { color: #effff2; font-size: 20px; }.otp-copy p { margin-top: 7px; color: #a9bfae; font-size: 12px; line-height: 1.55; }.otp-copy strong { color: #d9ffe2; overflow-wrap: anywhere; }
-.otp-input-wrap { position: relative; }.otp-input-wrap > svg { position: absolute; z-index: 1; top: 50%; left: 14px; transform: translateY(-50%); color: #7de799; }.otp-input { padding-left: 44px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; font-weight: 800; letter-spacing: 8px; text-align: center; }
-.otp-resend { border: 0; padding: 4px; background: transparent; color: #7df19d; cursor: pointer; font: 700 12px/1.4 'Manrope', sans-serif; }.otp-resend:disabled { opacity: 0.5; cursor: wait; }
 /* Nav bar */
 
 /* Page header */
@@ -741,9 +736,6 @@ button.profile-match-row:hover { background: rgba(84,232,121,0.06); }
 :root[data-theme="light"] .timer-control.resume { color: #0e6f34; background: #e8f8ed; border-color: #b7dfc4; }
 :root[data-theme="light"] .auth-panel { background: linear-gradient(145deg, rgba(255,255,255,0.97), rgba(242,250,244,0.98)); border-color: #cde4d4; box-shadow: 0 22px 46px rgba(24, 75, 42, 0.13); }
 :root[data-theme="light"] .auth-tabs { background: #edf7f0; }
-:root[data-theme="light"] .otp-copy h2 { color: #163b25; }
-:root[data-theme="light"] .otp-copy p { color: #5a7665; }
-:root[data-theme="light"] .otp-copy strong { color: #163b25; }
 
 .profile-theme-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; }
 .profile-theme-copy { display: flex; min-width: 0; align-items: center; gap: 11px; }

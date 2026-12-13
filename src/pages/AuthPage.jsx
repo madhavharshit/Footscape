@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, MailCheck, Moon, Sun, UserPlus } from 'lucide-react';
-import { Brand } from '../components/Navigation';
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, Moon, Sun, UserRound } from 'lucide-react';
+import { AuthPitch } from './AuthPitch';
 import { GoogleSignIn } from '../components/GoogleSignIn';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
+import './AuthPage.css';
 
 const emailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -28,22 +29,56 @@ function assertSuccessful(result) {
   if (!result.ok) throw Object.assign(new Error(result.message), { field: result.field });
 }
 
-function PasswordField({ value, onChange, isLogin, error, label = 'Password' }) {
+function PasswordField({ value, onChange, isLogin, error, label = 'Password', onForgot, busy }) {
   const [visible, setVisible] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const checkCapsLock = event => setCapsLock(event.getModifierState('CapsLock'));
 
   return <div className="input-group">
-    <label htmlFor="auth-password">{label}</label>
-    <div className="password-control">
+    <div className="auth-label-row">
+      <label htmlFor="auth-password">{label}</label>
+      {onForgot && <button className="auth-link" type="button" disabled={busy} onClick={onForgot}>Forgot password?</button>}
+    </div>
+    <div className="auth-field password-control">
+      <LockKeyhole size={18} aria-hidden="true" />
       <input id="auth-password" {...errorAttributes('auth-password', error)} required minLength={isLogin ? undefined : 6} className="input-field"
-        type={visible ? 'text' : 'password'} value={value} onChange={onChange}
-        placeholder={isLogin ? 'Your password' : 'At least 6 characters'}
+        type={visible ? 'text' : 'password'} value={value} onChange={onChange} readOnly={busy}
+        onKeyDown={checkCapsLock} onKeyUp={checkCapsLock} onBlur={() => setCapsLock(false)}
+        placeholder={isLogin ? 'Enter your password' : 'At least 6 characters'}
         autoComplete={isLogin ? 'current-password' : 'new-password'} />
       <button className="password-toggle" type="button" onClick={() => setVisible(!visible)} aria-label={visible ? 'Hide password' : 'Show password'}>
         {visible ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
     </div>
+    {capsLock && <small role="status">Caps Lock is on</small>}
     <FieldError id="auth-password" message={error} />
   </div>;
+}
+
+function SubmitButton({ busy, children }) {
+  return <button className="btn btn-primary auth-submit" type="submit" disabled={busy}>
+    {busy ? <>Please wait <LoaderCircle className="auth-spinner" size={19} aria-hidden="true" /></>
+      : <>{children} <ArrowRight size={19} aria-hidden="true" /></>}
+  </button>;
+}
+
+function ResendCode({ busy, onResend }) {
+  // Match the one-minute resend delay in the API. Check elapsed time
+  // rather than counting ticks so switching to the mail app is safe.
+  const [remaining, setRemaining] = useState(60);
+  useEffect(() => {
+    const deadline = Date.now() + 60000;
+    const timer = setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (!seconds) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return <button className="auth-link auth-resend" type="button" disabled={busy || remaining > 0} onClick={onResend}>
+    {remaining ? `Resend code in ${remaining}s` : 'Send a new code'}
+  </button>;
 }
 
 const resetRequest = (email) => apiRequest('/auth/password/reset/request', {
@@ -65,6 +100,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const emailInput = useRef(null);
+  const heading = useRef(null);
   const isLogin = mode === 'login';
   const isReset = mode === 'reset';
 
@@ -76,16 +112,22 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
 
   const changeMode = (nextMode) => {
     setMode(nextMode);
+    window.requestAnimationFrame(() => heading.current?.focus());
     setVerification(null);
     setCode('');
     setError('');
     setFieldErrors({});
     setNotice('');
-    setForm(previous => ({ ...previous, password: '' }));
+    setForm(previous => ({
+      ...previous,
+      email: nextMode !== 'login' && !emailFormat.test(previous.email.trim()) ? '' : previous.email,
+      password: '',
+    }));
   };
 
   const run = async (action) => {
     setBusy(true);
+    setNotice('');
     setError('');
     setFieldErrors({});
     try { await action(); }
@@ -99,8 +141,10 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
   };
 
   const requestCode = () => run(async () => {
-    const result = isReset ? await resetRequest(verification?.email ?? form.email) : await requestSignupOtp({ ...form, email: verification?.email ?? form.email });
+    const email = verification?.email ?? form.email.trim();
+    const result = isReset ? await resetRequest(email) : await requestSignupOtp({ ...form, email });
     if (!isReset) assertSuccessful(result);
+    if (verification) setNotice('New code requested. Check your inbox.');
     setVerification(result);
     setCode('');
   });
@@ -155,98 +199,106 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
     });
   };
 
-  return <main className="entry-layout auth-layout">
-    <div className="entry-image">
-      <Link to="/" aria-label="Footscape home" style={{ color: 'inherit' }}><Brand /></Link>
-      <div className="auth-theme-picker" role="group" aria-label="Appearance">
-        <button type="button" aria-label="Light theme" aria-pressed={theme === 'light'} onClick={theme === 'dark' ? toggleTheme : undefined}>
-          <Sun size={17} aria-hidden="true" />
-        </button>
-        <button type="button" aria-label="Dark theme" aria-pressed={theme === 'dark'} onClick={theme === 'light' ? toggleTheme : undefined}>
-          <Moon size={17} aria-hidden="true" />
+  const title = verification
+    ? (isReset ? 'Choose a new password' : 'Verify your email')
+    : { reset: 'Reset your password', login: 'Welcome back', signup: 'Join Footscape' }[mode];
+
+  const editEmail = () => {
+    setVerification(null);
+    setCode('');
+    setError('');
+    setFieldErrors({});
+    setNotice('');
+    if (isReset) setForm(previous => ({ ...previous, password: '' }));
+    window.requestAnimationFrame(() => emailInput.current?.focus());
+  };
+
+  return <main className="auth-layout">
+    <AuthPitch />
+    <section className="auth-content" aria-labelledby="auth-title">
+      <div className="auth-top">
+        <button type="button" className="auth-theme" onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+          {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
       </div>
-    </div>
-    <section className="entry-content auth-content">
       <div className="auth-card">
-        {invitePath && <div className="entry-actions">
-          <Link className="btn-ghost" to={invitePath}><ArrowLeft size={16} aria-hidden="true" /> Back to invitation</Link>
-        </div>}
-        {!verification ? <>
-          <header className="entry-title">
-            <h1>{isReset ? 'Reset your password' : isLogin ? 'Welcome back.' : 'Join Footscape.'}</h1>
-            <p>{isReset ? 'Enter the email address you used for Footscape.' : inviteName ? `Continue to your invitation to join ${inviteName}.` : isLogin ? 'See your fixtures and your crew.' : 'Find games and track your season.'}</p>
-          </header>
-          <form noValidate onSubmit={submit} className="auth-panel" aria-busy={busy}>
-            {isReset ? <button className="otp-back" type="button" onClick={() => changeMode('login')} disabled={busy}><ArrowLeft size={16} /> Back to sign in</button> :
-              <div role="group" aria-label="Account access" className={`auth-tabs ${isLogin ? 'is-login' : 'is-signup'}`}>
-                <span className="auth-tab-indicator" aria-hidden="true" />
-                <button type="button" aria-pressed={isLogin} className={isLogin ? 'active' : ''} disabled={busy} onClick={() => changeMode('login')}>Sign in</button>
-                <button type="button" aria-pressed={!isLogin} className={!isLogin ? 'active' : ''} disabled={busy} onClick={() => changeMode('signup')}>Sign up</button>
-              </div>}
-            {!isReset && <GoogleSignIn busy={busy} onBusyChange={setBusy} onPasswordSignIn={() => {
-              if (!isLogin) changeMode('login');
-              window.requestAnimationFrame(() => emailInput.current?.focus());
-            }} />}
-            <div key={mode} className="auth-mode-content">
-              {mode === 'signup' && <div className="input-group">
-                <label htmlFor="auth-name">Name</label>
-                <input id="auth-name" {...errorAttributes('auth-name', fieldErrors.name)} required maxLength={80} className="input-field" value={form.name} onChange={set('name')} autoComplete="name" />
-                <FieldError id="auth-name" message={fieldErrors.name} />
-              </div>}
-              <div className="input-group">
-                <label htmlFor="auth-email">{isLogin ? 'Email or username' : 'Email'}</label>
-                <input ref={emailInput} id="auth-email" autoCapitalize="none" spellCheck={false} {...errorAttributes('auth-email', fieldErrors.email)} required type={isLogin ? 'text' : 'email'} className="input-field"
-                  value={form.email} onChange={set('email')} autoComplete={isLogin ? 'username' : 'email'} />
-                <FieldError id="auth-email" message={fieldErrors.email} />
+        {invitePath && !verification && !isReset &&
+          <Link className="auth-back" to={invitePath}><ArrowLeft size={16} aria-hidden="true" /> Back to invitation</Link>}
+        {verification || isReset ? <button className="auth-back" type="button" disabled={busy}
+          onClick={verification ? editEmail : () => changeMode('login')}>
+          <ArrowLeft size={16} aria-hidden="true" /> {verification ? 'Change email' : 'Back to sign in'}
+        </button> : null}
+        <header className="auth-heading" aria-live="polite">
+          <h1 ref={heading} id="auth-title" tabIndex={-1}>{title}<span>.</span></h1>
+          {verification ? <p>
+            {isReset ? 'If there’s an account for ' : 'We sent a six-digit code to '}
+            <strong>{verification.email}</strong>{isReset ? ', a code is on its way.' : '.'} It expires in 10 minutes.
+          </p> : <p>{isReset ? 'Enter your account email to request a reset code.'
+            : inviteName ? `Continue to your invitation to join ${inviteName}.`
+              : isLogin ? 'Sign in to see your fixtures and your squad.' : 'Create an account to find games and track your season.'}</p>}
+        </header>
+        {notice && <p className="auth-notice" role="status"><CheckCircle2 size={17} aria-hidden="true" />{notice}</p>}
+        {!verification ? <form noValidate onSubmit={submit} className="auth-panel" aria-busy={busy}>
+          {!isReset && <GoogleSignIn busy={busy} onBusyChange={setBusy} onPasswordSignIn={() => {
+            if (!isLogin) changeMode('login');
+            window.requestAnimationFrame(() => emailInput.current?.focus());
+          }} />}
+          <div key={mode} className="auth-mode-content">
+            {mode === 'signup' && <div className="input-group">
+              <label htmlFor="auth-name">Name</label>
+              <div className="auth-field">
+                <UserRound size={18} aria-hidden="true" />
+                <input id="auth-name" {...errorAttributes('auth-name', fieldErrors.name)} required maxLength={80} className="input-field"
+                  value={form.name} onChange={set('name')} readOnly={busy} autoComplete="name" placeholder="Your full name" />
               </div>
-              {!isReset && <PasswordField error={fieldErrors.password} isLogin={isLogin} value={form.password} onChange={set('password')} />}
-              {isLogin && <button className="otp-back auth-forgot" type="button" disabled={busy} onClick={() => changeMode('reset')}>Forgot password?</button>}
-              {notice && <p className="auth-notice" role="status">{notice}</p>}
-              {error && <p className="form-error" role="alert">{error}</p>}
-              <button className="btn btn-primary" type="submit" disabled={busy}>
-                {isLogin ? <LogIn size={17} /> : isReset ? <MailCheck size={17} /> : <UserPlus size={17} />}
-                {busy ? 'Please wait…' : isLogin ? 'Sign in' : 'Email me a code'}
-              </button>
+              <FieldError id="auth-name" message={fieldErrors.name} />
+            </div>}
+            <div className="input-group">
+              <label htmlFor="auth-email">{isLogin ? 'Email or username' : 'Email'}</label>
+              <div className="auth-field">
+                <Mail size={18} aria-hidden="true" />
+                <input ref={emailInput} id="auth-email" autoCapitalize="none" spellCheck={false} {...errorAttributes('auth-email', fieldErrors.email)}
+                  required type={isLogin ? 'text' : 'email'} className="input-field" placeholder={isLogin ? 'Email address or @username' : 'you@example.com'}
+                  value={form.email} onChange={set('email')} readOnly={busy} autoComplete={isLogin ? 'username' : 'email'} />
+              </div>
+              <FieldError id="auth-email" message={fieldErrors.email} />
             </div>
-          </form>
-        </> : <form noValidate className="auth-panel otp-panel" onSubmit={confirmCode} aria-busy={busy}>
-          <button className="otp-back" type="button" disabled={busy} onClick={() => { setVerification(null); setCode(''); setError(''); setFieldErrors({}); }}>
-            <ArrowLeft size={16} /> Change email
-          </button>
-          <div className="otp-icon"><MailCheck size={26} /></div>
-          <div className="otp-copy">
-            <h2>{isReset ? 'Choose a new password' : 'Verify your email'}</h2>
-            <p>{isReset ? 'If a Footscape account exists for ' : 'We sent a six-digit code to '}
-              <strong>{verification.email}</strong>{isReset ? ', a six-digit code is on its way.' : '.'} The code expires in 10 minutes.</p>
+            {!isReset && <PasswordField error={fieldErrors.password} isLogin={isLogin} value={form.password} onChange={set('password')}
+              busy={busy} onForgot={isLogin ? () => changeMode('reset') : undefined} />}
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <SubmitButton busy={busy}>{isLogin ? 'Sign in' : isReset ? 'Send reset code' : 'Email me a code'}</SubmitButton>
           </div>
+          {!isReset && <p className="auth-switch">
+            {isLogin ? 'New to Footscape?' : 'Already have an account?'}{' '}
+            <button className="auth-link" type="button" onClick={() => changeMode(isLogin ? 'signup' : 'login')} disabled={busy}>
+              {isLogin ? 'Sign up' : 'Sign in'}
+            </button>
+          </p>}
+        </form> : <form noValidate className="auth-panel auth-mode-content" onSubmit={confirmCode} aria-busy={busy}>
           <div className="input-group">
             <label htmlFor="auth-code">Verification code</label>
-            <div className="otp-input-wrap">
-              <KeyRound size={18} />
-              <input id="auth-code" {...errorAttributes('auth-code', fieldErrors.code)} required className="input-field otp-input" inputMode="numeric" autoComplete="one-time-code"
-                pattern="[0-9]{6}" maxLength={6} value={code} onChange={event => {
-                  setError('');
-                  setFieldErrors(previous => ({ ...previous, code: undefined }));
-                  setCode(event.target.value.replace(/\D/g, ''));
-                }} placeholder="000000" autoFocus />
-            </div>
+            <input key={verification.verificationId} id="auth-code" {...errorAttributes('auth-code', fieldErrors.code)} required
+              className="input-field auth-code" inputMode="numeric" autoComplete="one-time-code" readOnly={busy}
+              pattern="[0-9]{6}" value={code} onChange={event => {
+                setError('');
+                setFieldErrors(previous => ({ ...previous, code: undefined }));
+                setCode(event.target.value.replace(/\D/g, '').slice(0, 6));
+              }} placeholder="000000" autoFocus />
             <FieldError id="auth-code" message={fieldErrors.code} />
           </div>
-          {isReset && <PasswordField error={fieldErrors.password} label="New password" value={form.password} onChange={set('password')} />}
+          {isReset && <PasswordField error={fieldErrors.password} label="New password" value={form.password} onChange={set('password')} busy={busy} />}
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="btn btn-primary" type="submit" disabled={busy}>
-            {busy ? 'Please wait…' : isReset ? 'Update password' : 'Verify and create account'}
-          </button>
-          <button className="otp-resend" type="button" disabled={busy} onClick={requestCode}>Send a new code</button>
+          <SubmitButton busy={busy}>{isReset ? 'Update password' : 'Verify and create account'}</SubmitButton>
+          <ResendCode key={verification.verificationId} busy={busy} onResend={requestCode} />
         </form>}
-        <nav className="auth-public-links" aria-label="Explore Footscape">
-          <Link to="/leaderboards">Leaderboards</Link>
-          <Link to="/install">Install the app</Link>
-          <Link to="/about">About</Link>
-          <Link to="/privacy">Privacy</Link>
-        </nav>
       </div>
+      <nav className="auth-public-links" aria-label="Explore Footscape">
+        <Link to="/about">About</Link>
+        <Link to="/leaderboards">Leaderboards</Link>
+        <Link to="/install">Get the app</Link>
+        <Link to="/privacy">Privacy</Link>
+      </nav>
     </section>
   </main>;
 }

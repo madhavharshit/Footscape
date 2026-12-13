@@ -100,7 +100,7 @@ export function GoogleSignIn({ busy, onBusyChange, onPasswordSignIn }) {
           if (!width || pending.current || lastAppearance === nextAppearance) return;
           node.replaceChildren();
           identity.renderButton(node, {
-            type: 'standard', text: 'continue_with', shape: 'rectangular', size: 'large', logo_alignment: 'center', width, theme: selectedTheme,
+            type: 'standard', text: 'continue_with', shape: 'pill', size: 'large', logo_alignment: 'center', width, theme: selectedTheme,
           });
           lastAppearance = nextAppearance;
         };
