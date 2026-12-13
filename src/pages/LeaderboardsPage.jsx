@@ -38,7 +38,7 @@ export function LeaderboardsPage() {
   return <>
     <header className="page-header">
       <h1>Leaderboards</h1>
-      {!currentUser && <Link to="/auth" className="leaderboard-sign-in">Sign in</Link>}
+      {!currentUser && <Link to="/auth?mode=login" className="leaderboard-sign-in">Sign in</Link>}
     </header>
     <main className="page-content season-content">
       <div className={`auth-tabs leaderboard-switch ${communityView ? 'is-signup' : 'is-login'}`} role="group" aria-label="Leaderboard scope">
@@ -61,7 +61,7 @@ export function LeaderboardsPage() {
         <Season key={community.id} fixtures={fixtures} players={players} getScore={getScore} metric={metric} setMetric={setMetric} />
       </> : <section className="venue-empty">
         <h2>{currentUser ? 'Join a community to see its standings' : 'Sign in to see your community standings'}</h2>
-        <Link to={currentUser ? '/connect' : '/auth'} className="btn btn-secondary">{currentUser ? 'Create or join a community' : 'Sign in'}</Link>
+        <Link to={currentUser ? '/connect' : '/auth?mode=login'} className="btn btn-secondary">{currentUser ? 'Create or join a community' : 'Sign in'}</Link>
       </section> : <>
         <section className="card season-heading">
           <div><h2>Global standings</h2><p>Results from completed public venue matches.</p></div>

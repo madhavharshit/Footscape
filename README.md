@@ -1,37 +1,111 @@
-# https://footscape-phi.vercel.app/
+[![Footscape — Your football, organised. Find a game. Plan a match. Track your season.](public/brand/preview.jpg)](https://footscape-phi.vercel.app/)
 
-## Public venue matches
+<p align="center">
+  <a href="https://footscape-phi.vercel.app/"><strong>Open Footscape</strong></a> &nbsp; · &nbsp;
+  <a href="https://footscape-phi.vercel.app/about#platform">Try the interactive tour</a> &nbsp; · &nbsp;
+  <a href="https://footscape-phi.vercel.app/leaderboards">Leaderboards</a> &nbsp; · &nbsp;
+  <a href="https://footscape-phi.vercel.app/install">Get the app</a>
+</p>
 
-- Public matches are listed in the Venues tab and do not require a community membership.
-- Set `VENUE_MATCH_ORGANIZER_EMAIL` in the backend environment to the account allowed to publish public matches. It defaults to `mittal.sawaransh@gmail.com`.
-- Paid bookings use Razorpay Checkout. Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` to the backend environment before accepting paid bookings. Use Razorpay test credentials while integrating; `RAZORPAY_CURRENCY` defaults to `INR`.
-- Matches can be published before payment is configured. Free matches can be booked immediately; paid bookings stay disabled until the Razorpay API keys and webhook secret are configured.
-- In the Razorpay Dashboard, add the deployed backend webhook URL `/api/venues/razorpay-webhook` and subscribe to `payment.captured`.
-- Configure the keys in both local and deployed backend environments. Never put the Razorpay secrets in the frontend environment.
-- Set `VITE_API_URL` in the Vercel project to the deployed backend URL ending in `/api`.
+# Footscape
 
-### Checkout setup checklist
+Footscape brings local football games, team organisation and season stats together. Run your weekly five-a-side with a private group or find an open spot at a nearby pitch.
 
-1. In Razorpay Test Mode, generate a Key ID and Key Secret under **Account & Settings → API Keys**. Keep the secret on the backend only.
-2. Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and a separate `RAZORPAY_WEBHOOK_SECRET` to `backend/.env` locally and to the deployed backend's environment variables.
-3. Make sure the backend is reachable over HTTPS. In **Account & Settings → Webhooks**, add `https://<your-backend-host>/api/venues/razorpay-webhook`, use the same webhook secret, and select `payment.captured`.
-4. Deploy the backend web service and copy its assigned public `onrender.com` URL. In Vercel, set `VITE_API_URL` to `<backend-url>/api`. On the backend, set `CLIENT_URL` to the Footscape site origin so browser requests are allowed. The root `render.yaml` blueprint prompts for required secrets without committing them.
-5. Enable automatic payment capture in Razorpay. Footscape only confirms a paid place after Razorpay reports the payment as captured.
-6. Create a paid test match, complete one test checkout, then confirm the booking appears under the selected side. Test mode simulates payment and does not collect real money.
+## A match from start to finish
 
-Razorpay references: [generate API keys](https://razorpay.com/docs/api/authentication/), [Standard Checkout integration and signature verification](https://razorpay.com/docs/server-integration/python/test-app/), [webhooks](https://razorpay.com/docs/webhooks/).
+| Stage | What you can do |
+| --- | --- |
+| **Bring the squad together** | Create a community and share an invite link or code. Keep the group’s fixtures and standings private. |
+| **Set the fixture** | Choose a pitch, kick-off time and player limit. Track RSVPs, fill both teams and manage a waitlist. |
+| **Run the game** | Start the match clock and record goals, assists, cards and match events as they happen. You can also enter the result after the game. |
+| **Look back** | Revisit the match timeline, check player contributions and see how the result changed the season rankings. |
 
-## Signup and password recovery
+**Playing solo?** Search public matches by venue or city and reserve a place on either side. You can join without a community. Free games confirm immediately, while paid bookings confirm after payment capture.
 
-Signup requires a one-time email code before the account is created. Sign-in also offers **Forgot password?**. Both codes expire after 10 minutes. Changing a password ends the account's existing sessions.
+## Two ways to follow a season
 
-For free Render hosting, connect [Brevo transactional email](https://developers.brevo.com/docs/send-a-transactional-email). Verify a sender in Brevo, enable transactional sending, and generate an API key. Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` in the Render backend's environment and redeploy. Keep the API key in the backend environment. Brevo's [free plan](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) includes up to 300 emails a day. For local development, the existing Gmail SMTP configuration works with `EMAIL_USER` and `EMAIL_APP_PASSWORD` when SMTP is reachable. [Render's free tier blocks common SMTP ports](https://render.com/docs/free#other-limitations).
+**Community standings** show how players in your group compare on goals, assists and appearances. Your profile also tracks results, goal contributions and win rate.
 
-After setting the sender, smoke-test a new signup and a password reset with an inbox you control.
+**[Public leaderboards](https://footscape-phi.vercel.app/leaderboards)** use completed public venue matches. Filter by city or open a player’s public profile. Private fixtures stay out of public rankings.
 
-To enable **Continue with Google**, create a Google OAuth web client with
-`https://footscape-phi.vercel.app` as an authorized JavaScript origin. Use an
-external audience that allows the intended school accounts. Set the client ID
-as `GOOGLE_CLIENT_ID` on Render. The browser loads the public ID from the backend.
-Google signup accepts Gmail and verified Google Workspace addresses. Existing
-password accounts continue to use their password or email recovery.
+## Explore without an account
+
+[Try the demo](https://footscape-phi.vercel.app/about#platform) with Sunday Kickers. Open the next fixture, choose a team, score a goal for Kabir and check the standings. The tour uses sample data and never creates a real booking.
+
+On mobile, [add Footscape to your home screen](https://footscape-phi.vercel.app/install) for quick access on matchday.
+
+---
+
+## Inside the platform
+
+| Layer | Technology |
+| --- | --- |
+| Web | React 19, Vite, React Router, Lucide |
+| Match updates | Socket.IO for live fixtures and notifications |
+| API and storage | Node.js, Express, MongoDB and Mongoose |
+| Accounts | Email verification, Google sign-in and JWT sessions |
+| Paid matches | Razorpay Checkout with payment capture verification |
+
+### Local development
+
+Use Node.js 22.12+ or a newer supported release, npm and MongoDB. To explore the landing page and demo, only the web client is needed.
+
+```sh
+git clone https://github.com/sawaransh/Footscape.git
+cd Footscape
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite. The public showcase is available at `/about`. At `/`, signed-in players go straight to Home.
+
+<details>
+<summary><strong>Run the API and configure accounts</strong></summary>
+
+From the repository root, run `npm ci --prefix backend`. Create `backend/.env` with values for your local environment.
+
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/footscape
+JWT_SECRET=replace-with-a-random-secret
+CLIENT_URL=http://localhost:5173
+PORT=8000
+```
+
+Generate a secret with `openssl rand -hex 32`. Start the API in a second terminal with `npm start --prefix backend`. Check [API health](http://localhost:8000/api/health) once MongoDB connects.
+
+- **Email signup and recovery** require a sender. Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` for a [verified Brevo sender](https://developers.brevo.com/docs/send-a-transactional-email). For local Gmail SMTP, use `EMAIL_USER` and `EMAIL_APP_PASSWORD` instead. Verification and reset codes expire after ten minutes.
+- **Google sign-in** uses `GOOGLE_CLIENT_ID` on the API. Register the frontend origins on the OAuth web client. Google signup accepts Gmail and verified Workspace addresses.
+- **Custom API host** requires `VITE_API_URL` ending in `/api` and `VITE_SOCKET_URL` set to the server origin in the root `.env`. The defaults are `http://localhost:8000/api` and `http://localhost:8000`.
+
+</details>
+
+<details>
+<summary><strong>Configure venue matches and payments</strong></summary>
+
+Partners, admins and designated organisers can schedule public matches. Set `VENUE_MATCH_ORGANIZER_EMAIL` or a comma-separated `VENUE_MATCH_ORGANIZER_EMAILS` list on the backend. Review the built-in organiser in [venue routes](backend/routes/venueRoutes.js) before deploying a separate instance.
+
+Free matches work without payment credentials. For paid bookings, start in Razorpay test mode.
+
+1. Generate [API keys](https://razorpay.com/docs/api/authentication/) and set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and a separate `RAZORPAY_WEBHOOK_SECRET` on the backend. Currency defaults to INR.
+2. Configure a [webhook](https://razorpay.com/docs/webhooks/) at `https://<api-host>/api/venues/razorpay-webhook` with the same webhook secret. Subscribe to `payment.captured` and enable automatic capture.
+3. Complete a test checkout and verify that the confirmed player appears on the chosen side. Use live credentials only after verifying the full flow.
+
+</details>
+
+<details>
+<summary><strong>Test and deploy</strong></summary>
+
+Run from the repository root with both sets of dependencies installed.
+
+```sh
+npm run lint
+node --test test/*.test.js backend/test/*.test.js
+npm run build
+npm run preview
+```
+
+- **API** — [render.yaml](render.yaml) defines the Render web service and health check. Set `CLIENT_URL` to the deployed frontend origin. Keep database, signing, email and payment secrets on the server.
+- **Web** — Deploy the Vite build from `dist/` on Vercel. Set both `VITE_API_URL` and `VITE_SOCKET_URL` before building. [vercel.json](vercel.json) handles client-side routes.
+- **Before launch** — Check signup and recovery, open an invite on another device, confirm live score updates across both screens, and verify that community results stay out of public rankings.
+
+</details>

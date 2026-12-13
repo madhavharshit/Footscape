@@ -157,7 +157,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
 
   return <main className="entry-layout auth-layout">
     <div className="entry-image">
-      <Brand />
+      <Link to="/" aria-label="Footscape home" style={{ color: 'inherit' }}><Brand /></Link>
       <div className="auth-theme-picker" role="group" aria-label="Appearance">
         <button type="button" aria-label="Light theme" aria-pressed={theme === 'light'} onClick={theme === 'dark' ? toggleTheme : undefined}>
           <Sun size={17} aria-hidden="true" />
