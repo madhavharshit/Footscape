@@ -14,7 +14,9 @@
 .season-totals > div { padding: clamp(9px, 2vw, 16px); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .season-totals dd { order: -1; color: var(--green); font-size: clamp(21px, 4vw, 32px); font-weight: 800; }
 .season-totals dt { color: var(--text-secondary); font-size: 12px; font-weight: 650; }
-.season-columns { display: grid; gap: 16px; align-items: start; }
+.season-stack { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.season-stack .honour-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.season-columns, .season-stack { display: grid; gap: 16px; align-items: start; }
 .season-panel { min-width: 0; padding: clamp(12px, 2vw, 20px); }
 .season-panel-heading h3 { display: flex; gap: 8px; align-items: center; font-weight: 800; }
 .season-panel-heading svg { color: var(--green); flex: none; }

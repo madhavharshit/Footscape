@@ -23,6 +23,7 @@ export function MatchSummaryPage({ params }) {
   const cancelled = fixture.status === 'cancelled';
   const score = getScore(fixture);
   const { performances, awards, events } = matchRecap(fixture, getPlayer);
+  const contributors = performances.filter(p => p.goals > 0 || p.assists > 0);
   const cards = playerCards(fixture.events);
   const date = new Date(fixture.dateTime);
   const place = [fixture.venue, fixture.city].filter(Boolean).join(' · ');
@@ -60,7 +61,10 @@ export function MatchSummaryPage({ params }) {
           <h3 id="recap-award-heading">Top contributors</h3>
           {awards.length ? <>
             <ul>{awards.map(player => <li key={player.id}>
-              <strong><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /></strong><span>{player.goals} {player.goals === 1 ? 'goal' : 'goals'} · {player.assists} {player.assists === 1 ? 'assist' : 'assists'}</span>
+              <strong><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /></strong><span>{[
+                player.goals && `${player.goals} ${player.goals === 1 ? 'goal' : 'goals'}`,
+                player.assists && `${player.assists} ${player.assists === 1 ? 'assist' : 'assists'}`,
+              ].filter(Boolean).join(' · ')}</span>
             </li>)}</ul>
             <p>{awards.length > 1 ? 'Joint leaders · ' : ''}Highest combined goals and assists.</p>
           </> : <p>No goals or assists recorded.</p>}
@@ -90,15 +94,15 @@ export function MatchSummaryPage({ params }) {
 
         <section className="card recap-panel" aria-labelledby="recap-stats-heading">
           <h3 id="recap-stats-heading">Player stats</h3>
-          {performances.length ? <table className="recap-stats" aria-labelledby="recap-stats-heading">
+          {contributors.length ? <table className="recap-stats" aria-labelledby="recap-stats-heading">
             <thead><tr><th scope="col">Player</th><th scope="col">Goals</th><th scope="col">Assists</th></tr></thead>
-            <tbody>{performances.map(player => <tr key={player.id}>
+            <tbody>{contributors.map(player => <tr key={player.id}>
               <th scope="row">
                 <span className="recap-player"><Avatar initials={player.initials} /><span><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /><small className={player.team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {player.team}</small><PlayerCardStatus type={cards.get(player.id)} /></span></span>
               </th>
-              <td>{player.goals}</td><td>{player.assists}</td>
+              <td>{player.goals || '–'}</td><td>{player.assists || '–'}</td>
             </tr>)}</tbody>
-          </table> : <p className="recap-empty">No player stats were recorded for this match.</p>}
+          </table> : <p className="recap-empty">No goals or assists recorded.</p>}
         </section>
       </div>}
 

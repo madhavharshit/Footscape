@@ -13,8 +13,10 @@ test('season totals count assigned players once and share ranks for ties', () =>
   assert.equal(season.goals, 3);
   assert.equal(season.draws, 1);
   assert.deepEqual(rankPlayers(season.players, 'goals').map(({ id, rank, appearances }) => [id, rank, appearances]),
-    [['a', 1, 2], ['b', 1, 1], ['c', 3, 2]]);
-  assert.equal(rankPlayers(season.players, 'assists')[0].id, 'c');
+    [['a', 1, 2], ['b', 1, 1]]);
+  assert.deepEqual(rankPlayers(season.players, 'assists').map(p => p.id), ['c']);
+  assert.equal(rankPlayers(season.players, 'appearances').length, 3);
+  assert.deepEqual(rankPlayers([{ goals: 0 }, { goals: 0 }], 'goals'), []);
 });
 
 test('only completed season matches count, with legacy defaults and India kickoff boundaries', () => {

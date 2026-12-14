@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Dropdown } from '../components/Dropdown';
 import { Lineup } from '../components/Lineup';
 import { apiRequest } from '../services/api';
 import { ArrowLeft, UserPlus } from 'lucide-react';
@@ -25,6 +26,7 @@ export function ManageTeamsPage({ params }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const [guestError, setGuestError] = useState('');
   const [name, setName] = useState('');
   const [side, setSide] = useState('A');
   if (!fixture) return null;
@@ -35,27 +37,37 @@ export function ManageTeamsPage({ params }) {
 
   const { rsvpIds, waitlistIds = [], teams, capacity } = fixture;
   const teamCapacity = fixture.teamCapacity ?? fixture.playersPerSide ?? (capacity == null ? null : Math.ceil(capacity / 2));
+  const full = capacity != null && rsvpIds.length >= capacity;
+  const teamOptions = sides.map(value => {
+    const count = teams[value].length;
+    const disabled = full || (teamCapacity != null && count >= teamCapacity);
+    const spaces = teamCapacity == null ? '' : ' · ' + count + '/' + teamCapacity;
+    return { value, disabled, label: 'Team ' + value + (disabled ? ' · Full' : spaces) };
+  });
+  const guestSide = teamOptions.find(t => !t.disabled && t.value === side) ?? teamOptions.find(t => !t.disabled);
   const confirmed = rsvpIds.map(getPlayer).filter(Boolean);
   const waiting = waitlistIds.map(getPlayer).filter(Boolean);
   const responded = new Set([...rsvpIds, ...waitlistIds]);
   const notJoined = players.filter(player => !responded.has(player.id) && (currentUser.isAdmin || player.isGuest));
 
-  async function save(action) {
+  async function save(action, report = setError) {
     setSaving(true);
     setError('');
     try { await action(); }
-    catch (e) { setError(e.message); }
+    catch (e) { report(e.message); }
     finally { setSaving(false); }
   }
 
   function addGuest(event) {
     event.preventDefault();
+    if (!guestSide || saving || !name.trim()) return;
+    setGuestError('');
     save(async () => {
-      await apiRequest(fixturePath + '/guests', { method: 'POST', body: JSON.stringify({ name, team: side }) });
+      await apiRequest(fixturePath + '/guests', { method: 'POST', body: JSON.stringify({ name, team: guestSide.value }) });
       setName('');
       const result = await selectCommunity(fixture.communityId);
-      if (!result.ok) setError('Player saved. Refresh to see the new roster.');
-    });
+      if (!result.ok) setGuestError('Player saved. Refresh to see the new roster.');
+    }, setGuestError);
   }
 
   function handleAssign(playerId, team) {
@@ -93,17 +105,6 @@ export function ManageTeamsPage({ params }) {
       {error && <p className="form-error" role="alert">{error}</p>}
       {fixture.startedAt && <Lineup busy={saving} match={fixture}
         change={data => save(() => changeFixture(fixture.id, 'lineup', { ...data, revision: fixture.revision }))} />}
-      <form className="card player-tools" onSubmit={addGuest}>
-        <h3><UserPlus size={17} /> Add a guest</h3>
-        <small>Saved to this community for future matches. Check the player list before creating a new guest.</small>
-        <div className="player-inputs">
-          <input className="input-field" placeholder="Player name" aria-label="Guest name" required maxLength={80} value={name} onChange={e => setName(e.target.value)} />
-          <select className="input-field" aria-label="Guest team" value={side} onChange={e => setSide(e.target.value)}>
-            {sides.map(s => <option key={s} value={s}>Team {s}</option>)}
-          </select>
-          <button className="btn btn-primary" disabled={saving || !name.trim()}>Add</button>
-        </div>
-      </form>
       <AttendanceList label="Confirmed players" members={confirmed} empty="No players have joined this match yet."
         hint="Tap A or B to assign a player. Tap their current side again to remove them from the team."
         renderActions={renderAssignment} />
@@ -111,6 +112,24 @@ export function ManageTeamsPage({ params }) {
       <AttendanceList label={currentUser.isAdmin ? 'Not joined yet' : 'Available guests'} members={notJoined} empty="No available players."
         hint={currentUser.isAdmin ? 'Adding a player sends them a notification.' : undefined}
         renderActions={player => renderAssignment(player, true)} />
+      <form className="card player-tools guest-entry" onSubmit={addGuest}>
+        <h3><UserPlus size={18} aria-hidden="true" /> Add a guest</h3>
+        <small>{guestSide ? 'Guests stay in your community for future matches.' : 'Both sides are full. Free a spot to add a guest.'}</small>
+        <div className="guest-fields">
+          <label>Player name
+            <input className="input-field" placeholder="Enter a name" required maxLength={80} value={name}
+              disabled={saving || !guestSide} onChange={e => setName(e.target.value)} />
+          </label>
+          <div>
+            <label htmlFor="guest-team">Team</label>
+            <Dropdown id="guest-team" label="Guest team" options={teamOptions} value={guestSide?.value ?? side}
+              onChange={setSide} disabled={saving || !guestSide}
+              leadingIcon={<span className={`guest-colour attendance-team-${(guestSide?.value ?? side).toLowerCase()}`} />} />
+          </div>
+          <button className="btn btn-primary" disabled={saving || !guestSide || !name.trim()}>Add guest</button>
+        </div>
+        {guestError && <p className="form-error" role="alert">{guestError}</p>}
+      </form>
       {fixture.startedAt && <Link className="btn btn-primary" to={fixturePath + (fixture.liveTracking === false ? '/result' : '/live')}>Track Scores</Link>}
       <Link className="btn btn-secondary" to={fixturePath}>Done</Link>
     </main>

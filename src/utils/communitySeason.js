@@ -24,7 +24,7 @@ export function summarizeSeason(fixtures, players, getScore) {
 }
 
 export function rankPlayers(players, metric) {
-  const sorted = [...players].sort((a, b) => b[metric] - a[metric] || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const sorted = players.filter(player => player[metric] > 0).sort((a, b) => b[metric] - a[metric] || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   let rank = 0;
   return sorted.map((player, index) => {
     if (index === 0 || player[metric] !== sorted[index - 1][metric]) rank = index + 1;

@@ -480,19 +480,28 @@
 
 /* Fixture tools and account settings */
 .player-tools, .account-steps, .account-steps label { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
-.player-tools h3, .player-inputs, .score-tools, .account-steps .account-consent { display:flex; align-items:center; gap:10px; }
+.player-tools h3, .score-tools, .account-steps .account-consent { display:flex; align-items:center; gap:10px; }
 .player-tools h3 svg { color:var(--green); }
 .player-tools small, .score-tools small { color:var(--text-secondary); line-height:1.5; }
 .player-tools .input-field { width:100%; min-width:0; }
-.player-inputs select.input-field, .player-inputs .btn, .score-tools .btn { width:auto; flex:none; }
+.score-tools .btn { width:auto; flex:none; }
 .score-tools { justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; }
 .account-steps { border-top:1px solid var(--border-light); padding-top:15px; }
 .account-steps label { font-size:14px; gap:6px; }
 .account-steps .account-consent input { accent-color:var(--green); }
-@media (max-width:480px) {
-  .player-inputs:has(select) { flex-wrap:wrap; }
-  .player-inputs select.input-field { flex:1; }
-  .player-inputs:has(select) .btn { flex:1; }
+.guest-entry { padding: clamp(16px, 3vw, 24px); gap: 6px; }
+.guest-fields { margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; gap: 12px; align-items: end; }
+.guest-fields label, .guest-fields > div { display: grid; gap: 7px; min-width: 0; font-size: 13px; font-weight: 700; }
+.guest-fields .dropdown-trigger, .guest-fields .btn { width: 100%; min-height: 50px; }
+.guest-fields .dropdown-trigger { background: var(--bg); border-radius: 13px; }
+.guest-colour { width: 10px; height: 10px; border-radius: 50%; background: var(--team-color); flex: none; }
+@media (max-width: 640px) {
+  .guest-fields { grid-template-columns: minmax(0,1fr) auto; gap: 12px 9px; }
+  .guest-fields > label { grid-column: 1 / -1; }
+  .guest-fields .btn { padding-inline: 15px; }
+}
+@media (max-width: 410px) {
+  .guest-fields { grid-template-columns: minmax(0,1fr); }
 }
 .event-list.untimed .event-item { grid-template-columns:minmax(0,1fr); }
 .recap-timeline.untimed li { grid-template-columns:30px minmax(0,1fr); }

@@ -113,7 +113,7 @@ function GlobalStandings({ city, metric, setMetric }) {
   </section>;
   if (!data) return <LoadingState label="Loading global standings…" />;
   return <>
-    <SeasonTotals stats={[{ label: 'Completed matches', total: data.matches }, { label: 'Ranked players', total: data.players.length }]} />
+    <SeasonTotals stats={[{ label: 'Completed matches', total: data.matches }, { label: 'Ranked players', total: data.players.filter(player => player[metric] > 0).length }]} />
     {error && <p className="form-error" role="status">Couldn’t refresh the rankings. Showing the last loaded results.</p>}
     <PlayerStandings players={data.players} metric={metric} setMetric={setMetric} publicCity={city}
       empty={city ? `No public venue results from ${city} yet.` : 'No public venue results have been recorded yet.'} />
@@ -168,7 +168,7 @@ function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, em
           : <span className="season-player">{name}</span>}
         <strong key={metric} className="season-score" aria-label={`${total} ${label}`}>{total}</strong>
       </li>)}
-    </ol> : <p className="season-empty">{empty}</p>}
+    </ol> : <p className="season-empty">{players.length ? `No ${label} recorded yet.` : empty}</p>}
   </section>;
 }
 
@@ -199,10 +199,12 @@ function Season({ fixtures, players, getScore, metric, setMetric }) {
           options={[...years.map(item => ({ value: String(item), label: String(item) })), { value: 'all', label: 'All seasons' }]} />
       </div>
       <SeasonTotals stats={stats} />
-      <SeasonAwards key={activeYear} results={results} players={season.players} year={activeYear} excluded={history.length - results.length} />
       <div className="season-columns">
-        <PlayerStandings players={season.players} metric={metric} setMetric={setMetric} memberIds={memberIds}
-          empty="Player stats appear once a season match with assigned teams is completed." />
+        <div className="season-stack">
+          <PlayerStandings players={season.players} metric={metric} setMetric={setMetric} memberIds={memberIds}
+            empty="Player stats appear once a season match with assigned teams is completed." />
+          <SeasonAwards key={activeYear} results={results} players={season.players} year={activeYear} excluded={history.length - results.length} />
+        </div>
         <section className="card season-panel" aria-labelledby="season-results">
           <div className="season-panel-heading"><h3 id="season-results"><CalendarDays size={19} aria-hidden="true" /> Match results</h3></div>
           {history.length ? <ul className="season-results">
