@@ -12,6 +12,10 @@
   ],
   "rewrites": [
     {
+      "source": "/share/:path*/",
+      "destination": "https://footscape.onrender.com/api/share/:path*"
+    },
+    {
       "source": "/share/:path*",
       "destination": "https://footscape.onrender.com/api/share/:path*"
     },

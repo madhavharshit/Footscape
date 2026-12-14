@@ -47,6 +47,13 @@ test("social links expose scoped, escaped HTML and real JPEG previews before scr
   ]) {
     if (path.startsWith("fixture")) { match.status = "scheduled"; match.result = null; }
     const response = await get(path);
+    const versioned = path.replace(/\/(\d+)$/, "/v2-$1");
+    const slash = await get(versioned + "/");
+    assert.equal(slash.status, 200);
+    assert.ok((await slash.text()).includes("https://example.com/share/" + versioned + "/card.jpg"));
+    const thumbnail = await get(versioned + "/card.jpg/");
+    assert.equal(thumbnail.headers.get("content-type"), "image/jpeg");
+    await thumbnail.arrayBuffer();
     assert.equal(response.status, 200);
     const body = await response.text();
     assert.ok(body.includes(label));

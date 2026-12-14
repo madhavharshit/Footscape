@@ -56,62 +56,65 @@ async function shareImage(card) {
     ctx.fillStyle = color;
     ctx.fillText(line, x, y, width);
   }
-  const gradient = ctx.createRadialGradient(920, 180, 0, 920, 180, 920);
+  const gradient = ctx.createRadialGradient(600, 240, 0, 600, 240, 720);
   gradient.addColorStop(0, "#20543b");
   gradient.addColorStop(.6, "#0d251e");
   gradient.addColorStop(1, "#08100e");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 1200, 630);
-  ctx.save();
-  ctx.translate(960, 250);
-  ctx.rotate(-.35);
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = "#bcffd822";
-  for (let i = -6; i <= 6; i += 2) {
+  // Chat clients sometimes take a square crop from the middle of a wide card.
+  // Keep the title, kickoff and score inside that square.
+  for (let x = 0; x < 1200; x += 200) {
     ctx.fillStyle = "#e0ffc806";
-    ctx.fillRect(i * 96, -500, 96, 1000);
+    ctx.fillRect(x + 50, 0, 100, 630);
   }
-  ctx.beginPath();
-  ctx.moveTo(0, -600);
-  ctx.lineTo(0, 600);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, 0, 142, 0, 2 * Math.PI);
-  ctx.stroke();
-  ctx.fillStyle = "#caffd43d";
-  ctx.beginPath();
-  ctx.arc(0, 0, 9, 0, 2 * Math.PI);
-  ctx.fill();
-  ctx.restore();
-  ctx.drawImage(await mark, 52, 34, 65, 65);
-  text("Footscape", 134, 81, 41, 265);
-  text(card.community?.toUpperCase(), 1140, 76, 28, 710, silver, "right");
-  text(card.badge.toUpperCase(), 60, 183, 64, 1070, lime, "left", true);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#bcffd822";
+  for (const side of [0, 1]) {
+    ctx.save();
+    if (side) { ctx.translate(1200, 0); ctx.scale(-1, 1); }
+    ctx.strokeRect(-2, 124, 172, 382);
+    ctx.strokeRect(-2, 228, 72, 174);
+    ctx.beginPath();
+    ctx.arc(114, 315, 101, -.98, .98);
+    ctx.stroke();
+    ctx.fillStyle = "#caffd43d";
+    ctx.beginPath();
+    ctx.arc(114, 315, 6, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.drawImage(await mark, 480, 29, 55, 55);
+  text("Footscape", 545, 71, 34, 196);
+  text(card.badge.toUpperCase(), 600, 153, 56, 562, lime, "center", true);
   if (card.score) {
-    text(card.title, 60, 247, 49, 1080);
-    text("TEAM A", 60, 345, 58, 230, kits[0], "left", true);
-    text("TEAM B", 1140, 345, 58, 230, kits[1], "right", true);
+    text(card.title, 600, 211, 38, 570, white, "center");
     const result = card.score.a + " – " + card.score.b;
-    ctx.font = '800 146px "Barlow Condensed"';
-    const scale = Math.min(1, 565 / ctx.measureText(result).width);
-    text(result, 600, 377 - 50 * (1 - scale), 146 * scale, 570, white, "center", true);
-    card.scorers?.forEach((team, i) => {
-      const lines = team.map(p => p.name + '  ×' + p.count);
-      const shown = lines.length > 3 ? [...lines.slice(0, 2), '+' + (lines.length - 2) + ' more'] : lines;
-      shown.forEach((label, n) => text(label, i ? 1140 : 60, 396 + n * 38, 28, 488, white, i ? "right" : "left"));
-    });
+    ctx.font = '800 149px "Barlow Condensed"';
+    const scale = Math.min(1, 292 / ctx.measureText(result).width);
+    text(result, 600, 347 - 50 * (1 - scale), 149 * scale, 300, white, "center", true);
+    for (const i of [0, 1]) {
+      const x = i ? 820 : 380;
+      text(i ? "TEAM B" : "TEAM A", x, 311, 47, 135, kits[i], "center", true);
+      const lines = (card.scorers?.[i] || []).map(p => p.name + "  ×" + p.count);
+      const shown = lines.length > 3 ? [...lines.slice(0, 2), "+" + (lines.length - 2) + " more"] : lines;
+      shown.forEach((label, n) => text(label, i ? 885 : 315, 397 + n * 35, 26, 276, white, i ? "right" : "left"));
+    }
   } else {
     const words = card.title.toUpperCase().split(/\s+/);
-    ctx.font = '800 100px "Barlow Condensed"';
+    ctx.font = '800 88px "Barlow Condensed"';
     let first = words.shift();
-    while (words.length && ctx.measureText(first + " " + words[0]).width <= 1070) first += " " + words.shift();
-    text(first, 57, words.length ? 309 : 359, 100, 1080, white, "left", true);
-    if (words.length) text(words.join(" "), 57, 411, 100, 1080, white, "left", true);
+    while (words.length && ctx.measureText(first + " " + words[0]).width <= 568) first += " " + words.shift();
+    text(first, 600, words.length ? 275 : 318, 88, 570, white, "center", true);
+    if (words.length) text(words.join(" "), 600, 364, 88, 570, white, "center", true);
   }
+  if (card.community) text(card.community, 600, card.score ? 565 : 448, 29, 560, silver, "center");
   ctx.fillStyle = lime;
-  ctx.fillRect(60, 507, 1080, 4);
-  text(card.subtitle, 60, 578, 32, 540);
-  text(card.detail, 1140, 578, 29, 514, silver, "right");
+  ctx.fillRect(315, 495, 570, 4);
+  if (!card.score) {
+    text(card.subtitle, 600, card.detail ? 548 : 568, 34, 576, white, "center");
+    text(card.detail, 600, 592, 28, 576, silver, "center");
+  } else if (!card.community) text(card.subtitle, 600, 568, 32, 576, silver, "center");
   return canvas.encode("jpeg", 84);
 }
 

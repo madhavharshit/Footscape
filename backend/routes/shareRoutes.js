@@ -67,12 +67,12 @@ async function preview(kind, id, key) {
 router.use(rateLimit({ windowMs: 60_000, limit: 100, legacyHeaders: false, standardHeaders: "draft-8" }));
 router.get(["/:kind/:id/:key/:version", "/:kind/:id/:key/:version/card.jpg"], async (req, res) => {
   const { kind, id, key, version } = req.params;
-  const card = /^\d{1,16}$/.test(version) && await preview(kind, id, key);
+  const card = /^(?:v2-)?\d{1,16}$/.test(version) && await preview(kind, id, key);
   if (!card) return res.status(404).type("text").send("This Footscape link is unavailable.");
   const origin = new URL(process.env.SHARE_SITE_URL || process.env.CLIENT_URL?.split(",")[0] || "https://footscape-phi.vercel.app").origin;
   const url = `${origin}/share/${kind}/${id}/${key}/${version}`;
-  res.set({ "Cache-Control": "public, max-age=30, s-maxage=60", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" });
-  if (req.path.endsWith("/card.jpg")) return res.type("image/jpeg").send(await shareImage(card));
+  res.set({ "Cache-Control": "public, max-age=30, s-maxage=60", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" });
+  if (/\/card\.jpg\/?$/i.test(req.path)) return res.type("image/jpeg").send(await shareImage(card));
   return res.type("html").send(shareHtml(card, url, origin));
 });
 
