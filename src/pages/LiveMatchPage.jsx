@@ -3,10 +3,11 @@ import { DeleteFixture } from '../components/DeleteFixture';
 import { MatchScore, MatchTabs } from '../components/MatchTabs';
 import { MatchPoster } from '../components/MatchPoster';
 import { Lineup } from '../components/Lineup';
-import { NicknameBadge } from '../components/CommunityPlayer';
+import { useMatchView } from '../utils/useMatchView';
+import { NicknameBadge, PlayerLink } from '../components/CommunityPlayer';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy, Undo2 } from 'lucide-react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { canHostFixture, useApp } from '../context/AppContext';
 import { StatCounter } from '../components/shared';
 import { CardMark } from '../components/MatchCard';
@@ -50,7 +51,7 @@ function LiveTimer({ fixture, getElapsed, isPaused }) {
 export function LiveMatchPage({ params, navigate, correcting = false, scoring = false }) {
   const { community, players, getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch } = useApp();
   const fixture = getFixture(params.fixtureId);
-  const [tab, setTab] = useState(correcting || scoring ? 'stats' : 'lineup');
+  const [tab, setTab] = useMatchView(correcting || scoring ? 'stats' : 'lineup');
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [customEvent, setCustomEvent] = useState('');
   const [isSavingEvent, setIsSavingEvent] = useState(false);
@@ -83,7 +84,6 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
     return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
   }
   const score = getScore(fixture);
-  const Player = host ? 'div' : Link;
   const kickoffLabel = new Date(fixture.dateTime).toLocaleString('en-IN', {
     day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
   });
@@ -129,13 +129,15 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
     finally { setDecisionBusy(false); }
   };
   const renderPlayer = (playerId, team) => {
-    const player = getPlayer(playerId) ?? (correcting ? { name: 'Former player', initials: '?' } : null);
+    const member = getPlayer(playerId);
+    const Player = member ? PlayerLink : 'div';
+    const player = member ?? (correcting ? { name: 'Former player', initials: '?' } : null);
     if (!player) return null;
     const stats = fixture.stats[playerId] || { goals: 0, assists: 0 };
     const card = cards.get(playerId);
     const short = labels.get(playerId);
     return <div className="live-stat-row" key={playerId} data-team={team}>
-      <Player {...(!host && { to: '/players/' + playerId, state: { fromFixture: '/fixtures/' + fixture.id } })}
+      <Player {...(member && { id: playerId })}
         className="live-player" title={[player.name, player.nickname].filter(Boolean).join(' · ')}>
         <div className="avatar">{player.initials}</div>
         <div>
@@ -198,7 +200,7 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
       </small>}
       {endError && !confirmEnd && <p className="form-error" role="alert">{endError}</p>}
       {tab === 'lineup' && (hasPlayers
-        ? <Lineup match={fixture} displayOnly />
+        ? <Lineup match={fixture} displayOnly scoringOpen={canHost} busy={busy} />
         : <p className="live-empty">Teams have not been assigned yet.</p>)}
       {tab === 'stats' && <>
         <div className="live-table-heading"><span>Player</span><span>Goals</span><span>Assists</span>

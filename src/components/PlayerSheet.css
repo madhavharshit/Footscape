@@ -1,0 +1,40 @@
+.player-sheet {
+  --kit: #86d9fb;
+  --accent: var(--blue);
+  display: grid; gap: 12px; grid-template-columns: minmax(0,1fr);
+}
+.player-sheet[data-side=B] { --kit: #ff9978; --accent: var(--red); }
+.player-sheet[data-role=GK] { --kit: #ffe176; }
+.player-sheet[data-role=GK][data-side=B] { --kit: #e8b6ff; }
+.player-identity {
+  display: flex; align-items: center; gap: 14px; border-radius: 18px; padding: 16px;
+  background: linear-gradient(110deg,color-mix(in srgb,var(--kit) 14%,var(--surface)),var(--surface-2) 85%);
+}
+.player-shirt { flex: none; width: 58px; }
+.player-shirt .match-kit { width: 100%; filter: drop-shadow(0 6px 7px #0003); }
+.player-identity small { color: var(--accent); font-size: 12px; font-weight: 800; }
+.player-identity h3 { font: 800 clamp(20px,5.6vw,25px)/1.2 Manrope,sans-serif; letter-spacing: -.035em; margin-top: 4px; }
+.player-identity p, .player-save { font-size: 13px; color: var(--text-secondary); }
+.player-medal { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--booking-ink); }
+.player-numbers {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.player-numbers[data-editable=true] {
+  grid-template-columns: repeat(2,minmax(0,1fr)) 54px;
+  --step-width: 1fr; --number-width: 27px;
+}
+.player-numbers > div { display: grid; justify-items: center; align-items: center; gap: 6px; padding-block: 6px; }
+.player-numbers > div + div { border-left: 1px solid var(--border-light); }
+.player-numbers[data-editable=true] > div { border: 0; }
+.player-numbers small { font-size: 12px; color: var(--text-secondary); font-weight: 700; }
+.player-numbers strong { font: 800 24px/1.25 Manrope,sans-serif; }
+.player-numbers .card-control { width: 44px; }
+.player-save { margin: -6px 0 2px; text-align: center; font-size: 12px; }
+.player-tools-row { display: flex; gap: 8px; }
+.player-tools-row:empty { display: none; }
+.player-tools-row .btn { flex: 1; font-size: 13px; padding: 9px 5px; gap: 6px; min-height: 44px; }
+@media (max-width: 360px) {
+  .player-tools-row .btn { font-size: 12px; }
+  .player-tools-row .btn svg { display: none; }
+}

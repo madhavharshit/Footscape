@@ -43,8 +43,8 @@
 .match-card-status.is-booked { background: var(--booking-bg); color: var(--booking-ink); }
 .match-card-status.is-sent-off { background: var(--team-b-bg); color: var(--red); }
 
-.live-content, .recap-content { --booking-ink: #ffe08a; --booking-bg: #f5ce581c; }
-:root[data-theme="light"] :is(.live-content, .recap-content) { --booking-ink: #6f4f04; --booking-bg: #fff2ce; }
+.live-content, .recap-content, .player-sheet { --booking-ink: #ffe08a; --booking-bg: #f5ce581c; }
+:root[data-theme="light"] :is(.live-content, .recap-content, .player-sheet) { --booking-ink: #6f4f04; --booking-bg: #fff2ce; }
 .recap-player .match-card-status { margin-top: 4px; }
 .match-card-event-label { display: flex; gap: 8px; align-items: center; }
 .event-item.yellow-card { border-inline-start: 3px solid #f5ce58; }

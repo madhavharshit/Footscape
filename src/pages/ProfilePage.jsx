@@ -3,7 +3,7 @@ import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { useEffect, useMemo, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, ChevronRight, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
 function calculateLocalStats(fixtures, playerId, getScore) {
@@ -32,10 +32,10 @@ function calculateLocalStats(fixtures, playerId, getScore) {
 export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   const { currentUser, fixtures: currentFixtures, getPlayer, getScore, logout, loadPlayerProfile, theme, toggleTheme } = useApp();
   const { state } = useLocation();
+  const go = useNavigate();
   const playerId = params.playerId?.toLowerCase() || currentUser?.id;
   const isOwnProfile = !publicProfile && playerId === currentUser?.id;
-  const backPath = publicProfile ? `/leaderboards?scope=global${state?.city ? `&city=${encodeURIComponent(state.city)}` : ''}`
-    : state?.fromFixture || (state?.fromLeaderboard ? '/leaderboards?scope=community' : '/community');
+  const backPath = publicProfile ? '/leaderboards?scope=global' : '/community';
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
   const localProfile = useMemo(() => {
@@ -58,7 +58,9 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
     return () => controller.abort();
   }, [loadPlayerProfile, playerId, publicProfile]);
 
-  const back = <Link className="back-btn" aria-label="Go back" to={backPath}><ArrowLeft size={18} /></Link>;
+  const back = state?.fromPlayerLink
+    ? <button className="back-btn" aria-label="Go back" onClick={() => go(-1)}><ArrowLeft size={18} /></button>
+    : <Link className="back-btn" aria-label="Go back" to={backPath}><ArrowLeft size={18} /></Link>;
   if (error && !localProfile) return <><div className="page-header">{back}<h1>Profile</h1></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
   if ((!profile || profile.player.id !== playerId) && !localProfile) return <div className="page-content"><LoadingState label="Loading profile…" /></div>;
 
@@ -68,7 +70,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   return (
     <>
       <div className="page-header">
-        {(!isOwnProfile || state?.fromFixture) && back}
+        {(!isOwnProfile || state?.fromPlayerLink) && back}
         <h1>{isOwnProfile ? 'Your profile' : 'Player profile'}</h1>
         {isOwnProfile && <button className="btn-ghost" onClick={logout} aria-label="Log out"><LogOut size={20} color="var(--text-secondary)" /></button>}
       </div>

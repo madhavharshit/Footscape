@@ -3,6 +3,9 @@ import { useClock } from '../utils/useClock';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Crosshair, Footprints, Medal, Trophy, UsersRound } from 'lucide-react';
 import { MatchVote } from './MatchVote';
+import { BottomSheet } from './BottomSheet';
+import { CommunityPlayerName, PlayerLink } from './CommunityPlayer';
+import { Avatar } from './shared';
 import { Dropdown } from './Dropdown';
 import { canHostFixture, useApp } from '../context/AppContext';
 import { AdminConfirmation } from './AdminConfirmation';
@@ -10,7 +13,36 @@ import { potmWinners, seasonAwards, seasonYear } from '../utils/communitySeason'
 
 const icons = { goals: Footprints, assists: Crosshair, appearances: UsersRound, wins: Medal };
 
-export function SeasonAwards({ results, players, year }) {
+function AwardCard({ award, memberIds }) {
+  const [open, setOpen] = useState(false);
+  const { title, metric, leaders, value } = award;
+  const Icon = icons[metric];
+  const label = leaders.length > 2 ? 'Shared award' : leaders.map(player => player.name).join(' · ') || 'Unclaimed';
+  const [first] = leaders;
+  const shared = leaders.length > 1;
+  const available = leaders.some(player => memberIds.has(player.id));
+  return <article>
+    <Icon size={22} aria-hidden="true" /><h4>{title}</h4>
+    <strong>{!available ? label : shared ?
+      <button className="award-action" type="button" aria-haspopup="dialog" aria-label={title + ' · View all winners'}
+        onClick={() => setOpen(true)}>{label}</button> :
+      <PlayerLink className="award-action" id={first.id} aria-label={title + ' · ' + label}>{label}</PlayerLink>}
+    </strong>
+    <span>{value}</span>
+    {open && <BottomSheet title={title + ' · ' + value} onClose={() => setOpen(false)}>
+      <ul className="award-winners">
+        {leaders.map(player => <li key={player.id}>
+          {memberIds.has(player.id) ? <PlayerLink id={player.id}>
+            <Avatar initials={player.initials} />
+            <CommunityPlayerName name={player.name} nickname={player.nickname} />
+          </PlayerLink> : <span>{player.name}</span>}
+        </li>)}
+      </ul>
+    </BottomSheet>}
+  </article>;
+}
+
+export function SeasonAwards({ results, players, year, memberIds }) {
   const now = useClock(results.map(match => Date.parse(match.potm?.closesAt)));
   const awards = seasonAwards(results, players, now);
   const pending = results.filter(match => Date.parse(match.potm?.closesAt) > now);
@@ -19,14 +51,7 @@ export function SeasonAwards({ results, players, year }) {
     <header><Trophy size={20} /><h3 id="honours">{year === 'all' ? 'All-time leaders' : 'Season awards'}</h3>
       <small>{year === 'all' ? 'All seasons' : ongoing ? 'Current leaders' : 'Winners'}</small></header>
     <div className="honour-grid">
-      {awards.map(({ title, metric, value, leaders }) => {
-        const Icon = icons[metric];
-        return <article key={metric}>
-          <Icon aria-hidden="true" size={22} /><h4>{title}</h4>
-          <strong>{leaders.length > 2 ? 'Shared award' : leaders.map(player => player.name).join(' · ') || 'Unclaimed'}</strong>
-          <span>{value}</span>
-        </article>;
-      })}
+      {awards.map(award => <AwardCard key={award.metric} award={award} memberIds={memberIds} />)}
     </div>
     {pending.length > 0 && <p>Voting open · {pending.map(match =>
       <Link key={match.id} to={'/fixtures/' + match.id + '/summary'}>{match.title} ↗ </Link>)}</p>}

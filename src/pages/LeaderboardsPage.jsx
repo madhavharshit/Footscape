@@ -1,5 +1,5 @@
 import { ViewSwitch } from '../components/ViewSwitch';
-import { CommunityPlayerName } from '../components/CommunityPlayer';
+import { CommunityPlayerName, PlayerLink } from '../components/CommunityPlayer';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
 import { ArrowRight, CalendarDays, Globe2, MapPin, Trophy, UsersRound } from 'lucide-react';
@@ -156,9 +156,8 @@ function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, em
       {ranked.map(({ id, name, initials, nickname, rank, [metric]: total }) => <li key={id} className="season-row">
         <span className="season-rank" data-leading={rank === 1} aria-label={`Rank ${rank}`}>{rank}</span>
         <Avatar initials={initials} />
-        {publicCity !== undefined || memberIds?.has(id) ? <Link className="season-player"
-          to={`/players/${id}${publicCity !== undefined ? '/public' : ''}`}
-          state={{ fromLeaderboard: true, city: publicCity }}><CommunityPlayerName name={name} nickname={publicCity === undefined ? nickname : undefined} /></Link>
+        {publicCity !== undefined || memberIds?.has(id) ? <PlayerLink className="season-player" id={id} publicProfile={publicCity !== undefined}>
+          <CommunityPlayerName name={name} nickname={publicCity === undefined ? nickname : undefined} /></PlayerLink>
           : <span className="season-player">{name}</span>}
         <strong key={metric} className="season-score" aria-label={`${total} ${label}`}>{total}</strong>
       </li>)}
@@ -203,7 +202,7 @@ function Season({ fixtures, players, getScore, metric, setMetric, community, com
         <div className="season-stack">
           <PlayerStandings players={season.players} metric={metric} setMetric={setMetric} memberIds={memberIds}
             empty="Player stats appear once a season match with assigned teams is completed." />
-          <SeasonAwards key={activeYear} results={results} players={season.players} year={activeYear} />
+          <SeasonAwards memberIds={memberIds} key={activeYear} results={results} players={season.players} year={activeYear} />
         </div>
         <section className="card season-panel" aria-labelledby="season-results">
           <div className="season-panel-heading"><h3 id="season-results"><CalendarDays size={19} aria-hidden="true" /> Match results</h3></div>

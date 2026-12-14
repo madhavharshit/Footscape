@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Armchair, Check, ChevronDown, Lock, Move, Plus, Unlock } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { canHostFixture, useApp } from '../context/AppContext';
+import { PlayerSheet } from './PlayerSheet';
 import { lineup, lineupName, matchLabels, moveIntent, pitchPoint } from '../utils/lineup';
 import { ballPath, bootPath, lacePath, stackLimit } from '../utils/contributionMarks';
 import { kitLayers } from '../utils/kit';
@@ -125,27 +126,54 @@ function Queue({ ids, busy, onWait, labels }) {
 }
 
 export function Lineup(props) {
-  const { players, currentUser, getScore } = useApp();
+  const { players, currentUser, getScore, changeFixture } = useApp();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const { match } = props;
   const score = !match.bookings && (match.status === 'completed' || match.startedAt) ? getScore(match) : null;
-  return <PitchLineup {...props} players={players} currentUser={currentUser} score={score} />;
+  const past = match.status === 'completed';
+  const manager = !match.bookings && (past ? currentUser?.isAdmin :
+    match.status === 'scheduled' && canHostFixture(currentUser, match));
+  const canScore = manager && Boolean(past || match.startedAt || (match.liveTracking === false && props.scoringOpen));
+
+  async function adjust(data) {
+    setSaving(true);
+    setError('');
+    try {
+      await changeFixture(match.id, 'lineup', {
+        ...data, revision: match.revision, correctionRevision: past ? match.revision : undefined,
+      });
+    } catch (failure) { setError(failure.message || 'Could not save the lineup.'); }
+    finally { setSaving(false); }
+  }
+  return <>
+    {error && <p className="form-error" role="alert">{error}</p>}
+    <PitchLineup {...props} players={players} currentUser={currentUser} score={score}
+      busy={props.busy || saving} canScore={canScore}
+      change={props.change ?? (manager && props.displayOnly ? adjust : undefined)} />
+  </>;
 }
 
-export function PitchLineup({ match, players, currentUser, score, busy, onPick, change, selected, onWait, onlySide, displayOnly = false }) {
+export function PitchLineup({ match, players, currentUser, score, busy, onPick, change, selected, onWait,
+  onlySide, displayOnly: overview = false, canScore = false }) {
   const viewer = currentUser?.id ?? null;
   const labels = matchLabels(match, players);
   const teams = lineup(match, players, labels);
   const correcting = Boolean(change && currentUser?.isAdmin && match.status === 'completed' && !match.bookings);
   const liveEditor = correcting || Boolean(change && match.startedAt && match.status === 'scheduled' && !match.bookings);
-  const locked = displayOnly || (!liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed'));
+  const locked = (overview && !change) || (!liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed'));
   const full = match.capacity != null && match.rsvpIds?.length >= match.capacity && !match.rsvpIds.includes(viewer);
   const [editing, edit] = useState(false);
   const [picked, pick] = useState(null);
-  const moving = !!(editing && change && !locked);
-  const source = moving && picked?.revision === match.revision ? picked : null;
+  const [inspected, inspect] = useState(null);
+  const source = editing && change && !locked && picked?.revision === match.revision ? picked : null;
+  const moving = !!(editing && change && !locked && (!overview || source));
+  const displayOnly = overview && !source;
   const drag = useRef(null);
   const suppress = useRef(false);
   const all = teams.flatMap(t => [...t.rows.flat(), ...t.bench].map(s => ({...s, side:t.side})));
+  const detail = inspected && all.find(s => s.player?.id === inspected.id &&
+    (viewer || s.player.name === inspected.name));
   const mine = all.find(s => s.player?.id === viewer);
   const waiting = match.waitlistIds?.indexOf(viewer) ?? -1;
   const isOpen = s => !s.player && !s.held && !locked && !full && onPick && (!onlySide || onlySide === s.side);
@@ -154,12 +182,17 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
   const origin = s => ({ player: s.player.id, name: s.player.label, side:s.side, revision:match.revision });
   function deliver(from, to) {
     pick(null);
+    if (overview) edit(false);
     const data = moveIntent(match, from, to, liveEditor);
     if (data && !busy && moving) change(data);
   }
   function activate(s) {
     if (busy) return;
-    if (!moving) { if (isOpen(s)) onPick(s.side, s.slot); return; }
+    if (!moving) {
+      if (s.player) inspect({ id: s.player.id, name: s.player.name });
+      else if (isOpen(s)) onPick(s.side, s.slot);
+      return;
+    }
     if (source) deliver(source, s);
     else if (s.player) pick(origin(s));
   }
@@ -206,7 +239,7 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
     const self = player?.id === viewer;
     const active = moving ? player && source?.player === player.id : selected?.side === side && selected.slot === slot;
     const canUse = !busy && (moving ? !held && !!(player || source) &&
-      (!match.bookings || !source || source.side === side) : isOpen(s));
+      (!match.bookings || !source || source.side === side) : !!player || isOpen(s));
     const description = ['Team ' + side, role, player ? player.name : held ? 'Held' : isOpen(s) || moving ? 'Open' : 'Unavailable',
       player?.nickname, player?.captain && 'Captain', self && 'You',
       player?.goals && (player.goals === 1 ? '1 goal' : player.goals + ' goals'),
@@ -217,8 +250,9 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
       'data-filled': !!player, 'data-gk': role === 'GK', style: coords,
       'aria-label': description, title: description,
     };
-    if (displayOnly) return <span {...props} key={side + slot} role="img"><PlayerKit player={player} /></span>;
-    return <button type="button" key={side + slot} {...props} aria-pressed={!!active}
+    return <button type="button" key={side + slot} {...props}
+      aria-haspopup={player && !moving ? 'dialog' : undefined}
+      aria-pressed={player && !moving ? undefined : !!active}
       aria-disabled={!canUse} tabIndex={canUse ? 0 : -1}
       onPointerDown={e => start(e,s)} onPointerMove={move} onPointerUp={e => finish(e)}
       onPointerCancel={e => finish(e,true)} onLostPointerCapture={e => finish(e,true)}
@@ -269,8 +303,22 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
       <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length}{!displayOnly && ' / ' + t.bench.length}<ChevronDown size={16} aria-hidden="true" /></summary>
       <div>{t.bench.map(s => spot(t,s))}</div>
     </details>)}
-    {!displayOnly && !correcting && match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
-    {!displayOnly && !correcting && change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
+    {!overview && !correcting && match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
+    {!overview && !correcting && change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
       {locked ? <Unlock size={15}/> : <Lock size={15}/>}{locked ? 'Reopen lineup' : 'Confirm & lock lineup'}</button>}
+    {detail && <PlayerSheet key={detail.player.id} match={match} spot={detail} canScore={canScore}
+      member={!!viewer && !match.bookings && players.some(p => p.id === detail.player.id)}
+      onClose={() => inspect(null)}
+      onMove={change && !locked && !busy ? () => {
+        inspect(null);
+        edit(true);
+        pick(origin(detail));
+      } : undefined}
+      onCaptain={change && !locked && !match.bookings && !busy ? () => {
+        inspect(null);
+        change({ side: detail.side, captain: detail.player.captain ? '' : detail.player.id });
+      } : undefined}>
+      <Kit captain={detail.player.captain} />
+    </PlayerSheet>}
   </section>;
 }

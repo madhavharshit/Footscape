@@ -1,21 +1,18 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMatchView } from '../utils/useMatchView';
 import { Goal, MessageSquare, Undo2 } from 'lucide-react';
 import { Avatar } from './shared';
 import { MatchScore, MatchTabs } from './MatchTabs';
-import { CommunityPlayerName, NicknameBadge } from './CommunityPlayer';
+import { CommunityPlayerName, NicknameBadge, PlayerLink } from './CommunityPlayer';
 import { CardMark, PlayerCardStatus } from './MatchCard';
 import { cardLabels, matchClock, playerCards, refereeLabels } from '../utils/matchRecap';
 
-function PlayerEntry({ player, fixture, publicView, children }) {
+function PlayerEntry({ player, publicView, children }) {
   if (publicView) return <div className="recap-player">{children}</div>;
-  return <Link className="recap-player" to={'/players/' + player.id} state={{ fromFixture: '/fixtures/' + fixture.id + '/summary' }}>
-    {children}
-  </Link>;
+  return <PlayerLink className="recap-player" id={player.id}>{children}</PlayerLink>;
 }
 
 export function RecapDetails({ fixture, performances, events, getPlayer, children, publicView = false }) {
-  const [view, setView] = useState('lineup');
+  const [view, setView] = useMatchView();
   const live = fixture.status === 'scheduled';
   const cards = playerCards(fixture.events);
   const contributors = live ? performances : performances.filter(p => p.goals > 0 || p.assists > 0 || cards.has(p.id));
@@ -28,7 +25,7 @@ export function RecapDetails({ fixture, performances, events, getPlayer, childre
         <thead><tr><th scope="col">Player</th><th scope="col">Goals</th><th scope="col">Assists</th></tr></thead>
         <tbody>{contributors.map(player => <tr key={player.id}>
           <th scope="row">
-            <PlayerEntry player={player} fixture={fixture} publicView={publicView}>
+            <PlayerEntry player={player} publicView={publicView}>
               <Avatar initials={player.initials} />
               <span><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} />
                 <small className={player.team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {player.team}</small>
