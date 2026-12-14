@@ -460,3 +460,22 @@
   .admin-stat-card span { font-size: 10px; }
   .community-content .badge { font-size: 9px; padding-inline: 6px; }
 }
+
+/* Fixture tools and account settings */
+.player-tools, .account-steps, .account-steps label { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.player-tools h3, .player-inputs, .score-tools, .account-steps .account-consent { display:flex; align-items:center; gap:10px; }
+.player-tools h3 svg { color:var(--green); }
+.player-tools small, .score-tools small { color:var(--text-secondary); line-height:1.5; }
+.player-tools .input-field { width:100%; min-width:0; }
+.player-inputs select.input-field, .player-inputs .btn, .score-tools .btn { width:auto; flex:none; }
+.score-tools { justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; }
+.account-steps { border-top:1px solid var(--border-light); padding-top:15px; }
+.account-steps label { font-size:14px; gap:6px; }
+.account-steps .account-consent input { accent-color:var(--green); }
+@media (max-width:480px) {
+  .player-inputs:has(select) { flex-wrap:wrap; }
+  .player-inputs select.input-field { flex:1; }
+  .player-inputs:has(select) .btn { flex:1; }
+}
+.event-list.untimed .event-item { grid-template-columns:minmax(0,1fr); }
+.recap-timeline.untimed li { grid-template-columns:30px minmax(0,1fr); }

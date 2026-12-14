@@ -19,8 +19,11 @@ function getTransporter() {
   });
 }
 
-async function sendAuthOtp({ to, code, purpose }) {
+async function sendAuthOtp({ to, code, purpose, otherEmail = "" }) {
+  const other = otherEmail.replace(/[<>&"']/g, c => "&#" + c.charCodeAt(0) + ";");
   const action = {
+    mergeSource: "authorize deleting this account and transferring its history to " + other + ". Never share this code",
+    mergeTarget: "authorize importing the history of " + other + " into this account. Never share this code",
     signup: "finish creating your Footscape account",
     reset: "reset your Footscape password",
     login: "sign in to Footscape",

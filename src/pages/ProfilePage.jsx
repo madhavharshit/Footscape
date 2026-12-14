@@ -1,3 +1,4 @@
+import { AccountSettings } from '../components/AccountSettings';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { useEffect, useMemo, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
@@ -61,7 +62,9 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   if (error && !localProfile) return <><div className="page-header">{back}<h1>Profile</h1></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
   if ((!profile || profile.player.id !== playerId) && !localProfile) return <div className="page-content"><LoadingState label="Loading profile…" /></div>;
 
-  const { player, stats, fixtures } = profile?.player.id === playerId ? profile : localProfile;
+  const data = profile?.player.id === playerId ? profile : localProfile;
+  const { stats, fixtures } = data;
+  const player = isOwnProfile ? currentUser : (!publicProfile && getPlayer(playerId)) || data.player;
   return (
     <>
       <div className="page-header">
@@ -73,7 +76,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
         <div className="profile-hero pitch-banner">
           <div className="avatar-xl">{player.initials}</div>
           <div><h2><CommunityPlayerName name={player.name} nickname={!publicProfile && params.playerId ? getPlayer(playerId)?.nickname : undefined} /></h2>
-          <p>{publicProfile ? 'Public venue player' : player.username || '@' + player.name.toLowerCase()}</p></div>
+          <p>{publicProfile ? 'Public venue player' : player.isGuest ? 'Community guest' : player.username || '@' + player.name.toLowerCase()}</p></div>
           {isOwnProfile && currentUser.globalRole && currentUser.globalRole !== 'member' && <span className="badge badge-upcoming">{currentUser.globalRole === 'master_admin' ? 'Master admin' : currentUser.globalRole === 'admin' ? 'Admin' : 'Partner'}</span>}
         </div>
         <div className="profile-section">
@@ -107,6 +110,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
             })}
           </div>}
         </div>
+        {isOwnProfile && <AccountSettings />}
         {isOwnProfile && ['admin', 'master_admin'].includes(currentUser.globalRole) && <Link to="/admin" className="card profile-theme-card profile-admin-link">
           <div className="profile-theme-copy">
             <span className="profile-theme-icon"><ShieldCheck size={18} aria-hidden="true" /></span>

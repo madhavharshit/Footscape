@@ -17,10 +17,16 @@ Footscape brings local football games, team organisation and season stats togeth
 | --- | --- |
 | **Bring the squad together** | Create a community and share an invite link or code. Keep the group’s fixtures and standings private. |
 | **Set the fixture** | Choose a pitch, kick-off time and player limit. Tap an open position to join a side. Use **Edit lineup** to drag shirts or tap a player and a destination. Hosts can swap across sides, change formations, name captains and lock the lineup. The bench shows the waitlist in order. Use **Match-day poster → Latest lineup** to share both teams in feed or story format. |
-| **Run the game** | Start the match clock and record goals, assists, cards and match events as they happen. You can also enter the result after the game. |
+| **Run the game** | Use **Track Scores** with or without a clock. Each goal, assist or card saves immediately. Hosts can switch players in **Manage Teams** during play. Goals stay with the team that scored them. Select **End Match** to finalize the result. |
 | **Look back** | Revisit the timeline, vote for Player of the Match and download a full-time poster. |
 
 **Playing solo?** Search public matches by venue or city and reserve a place on either side. You can join without a community. Free games confirm immediately, while paid bookings confirm after payment capture.
+
+## Keep a player’s history together
+
+- **Manage Teams → Add a guest** saves a named player to the community. Reuse their entry at the next match.
+- **Community → Link guest history** lets the guest’s creator or a community admin transfer the record once the player joins with their own account.
+- **Profile** lets players edit their display name. To combine two accounts, sign in to the account to keep, select **Merge Accounts**, verify both inboxes, then confirm deletion of the old account. Shared appearances count once. Conflicting teams or duplicate active bookings stop the transfer.
 
 ## Two ways to follow a season
 

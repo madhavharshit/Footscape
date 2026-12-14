@@ -25,7 +25,7 @@ function assignConfirmedTeams(fixture) {
 const { place, sideSize } = require("./pitch.mjs");
 
 function changeRoster(fixture, change) {
-  if (fixture.lineupLocked) return { error: "The host has confirmed the lineup." };
+  if (fixture.lineupLocked && !fixture.startedAt) return { error: "The host has confirmed the lineup." };
   const result = changeMembership(fixture, change);
   if (result.error) return result;
   const { roster } = result;

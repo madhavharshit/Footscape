@@ -22,9 +22,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
+    guestCreatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    guestCommunity: { type: mongoose.Schema.Types.ObjectId, ref: "Community" },
     passwordHash: {
       type: String,
-      required() { return !this.googleSubject; },
+      required() { return !this.googleSubject && !this.guestCommunity; },
       select: false,
     },
     googleSubject: { type: String, unique: true, sparse: true, select: false },

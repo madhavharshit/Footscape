@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lineup, lineupName, pitchPoint, moveIntent } from '../src/utils/lineup.js';
+import { lineup, matchLabels, lineupName, pitchPoint, moveIntent } from '../src/utils/lineup.js';
 import { drawPoster } from '../src/utils/poster.js';
 import { changeRoster } from '../backend/utils/roster.js';
 
@@ -90,4 +90,14 @@ test('host gestures cancel on new revisions, kickoff, lock and self drops', () =
     assert.equal(moveIntent({...f,...update},from,to),null);
   }
   assert.equal(moveIntent(f,from,{player:{id:'one'}}),null);
+});
+
+test('lineup labels are unique across the pitch and bench and stable on swaps', () => {
+  const players = ['Aryan', 'Aryan Chopra', 'Aryan Chadha', 'Aryan', 'Raj Singh'].map((name, i) => ({ id: String(i), name }));
+  const fixture = { ...match, teams: { A: ['0','2'], B: ['1','4'] }, waitlistIds: ['3'] };
+  const labels = matchLabels(fixture, players);
+  assert.deepEqual(players.map(p => labels.get(p.id)), ['ARYAN','ARYAN.C','ARYAN.C.2','ARYAN.2','RAJ']);
+  assert.deepEqual(matchLabels({ ...fixture, teams: { A: ['1','4'], B: ['2','0'] } }, players), labels);
+  const f = { status: 'scheduled', revision: 1, startedAt: 'today', lineupLocked: true };
+  assert.ok(moveIntent(f, { side:'B', player:'1', revision:1 }, { side:'A', slot:1 }, true));
 });

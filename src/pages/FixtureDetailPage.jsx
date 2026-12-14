@@ -1,3 +1,4 @@
+import { DeleteFixture } from '../components/DeleteFixture';
 import { Lineup } from '../components/Lineup';
 import { FixtureAttendance } from '../components/FixtureAttendance';
 import { MatchPoster } from '../components/MatchPoster';
@@ -28,7 +29,7 @@ export function FixtureDetailPage({ params, navigate }) {
   const dateStr = date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const timeStr = date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 
-  const handleLiveMatch = () => navigate('live', { fixtureId: fixture.id });
+  const handleLiveMatch = () => navigate(liveTracking ? 'live' : 'record-result', { fixtureId: fixture.id });
   const handleManageTeams = () => navigate('manage-teams', { fixtureId: fixture.id });
   const saveKickoff = async (action) => {
     setError('');
@@ -55,11 +56,11 @@ export function FixtureDetailPage({ params, navigate }) {
 
       <div className="page-content">
         <section className="pitch-banner fixture-overview">
-          <div><StatusBadge status={status} /> <small className="match-type">{fixture.category === 'friendly' ? 'Friendly' : 'Season match'}</small></div>
+          <div><StatusBadge status={status === 'live' && !liveTracking ? 'recording' : status} /> <small className="match-type">{fixture.category === 'friendly' ? 'Friendly' : 'Season match'}</small></div>
           <h2>{fixture.title}</h2>
           {status === 'upcoming' && <p className="attendance-hint">{liveTracking
             ? 'The match starts when the host starts the timer.'
-            : 'The host will record player stats after the match.'}</p>}
+            : 'Scoring opens at kickoff. The first saved action closes signups.'}</p>}
 
           <div className="fixture-facts">
             <span><CalendarDays size={16} /> {dateStr} · {timeStr}</span>
@@ -76,11 +77,9 @@ export function FixtureDetailPage({ params, navigate }) {
           {liveTracking ? <button type="button" className="btn btn-primary" disabled={pending} onClick={() => saveKickoff('start')}>
             <Play size={17} /> {pending && !callingOff ? 'Starting…' : 'Start timer'}
           </button> : <button type="button" className="btn btn-primary" disabled={pending}
-            onClick={() => navigate('record-result', { fixtureId: fixture.id })}><ClipboardList size={17} /> Record result</button>}
+            onClick={() => navigate('record-result', { fixtureId: fixture.id })}><ClipboardList size={17} /> Track Scores</button>}
           <button type="button" className="btn btn-secondary" disabled={pending}
             onClick={() => navigate('edit-fixture', { fixtureId: fixture.id })}><Pencil size={17} /> Edit fixture</button>
-          <button type="button" className="btn admin-danger-button" disabled={pending}
-            onClick={() => { setError(''); setCallingOff(true); }}><XCircle size={17} /> Call off match</button>
         </section>}
         {error && !callingOff && <p className="form-error" role="alert">{error}</p>}
         {status === 'upcoming' && <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />}
@@ -89,11 +88,14 @@ export function FixtureDetailPage({ params, navigate }) {
         {/* Action buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {status === 'live' && <button className="btn btn-primary" onClick={handleLiveMatch}>
-            <BarChart3 size={17} /> {canHost ? 'Manage Live Match' : 'View live stats and events'}
+            <BarChart3 size={17} /> {canHost ? 'Track Scores' : 'View stats and events'}
           </button>}
           {status === 'live' && canHost && <button className="btn btn-secondary" onClick={handleManageTeams}>Manage Teams</button>}
           {status === 'live' && <MatchPoster match={fixture} community={community?.name} />}
           <ShareButton title={fixture.title} />
+          {status === 'upcoming' && canHost && <button type="button" className="btn admin-danger-button" disabled={pending}
+            onClick={() => { setError(''); setCallingOff(true); }}><XCircle size={17} /> Call off match</button>}
+          <DeleteFixture fixture={fixture} />
         </div>
       </div>
       {callingOff && <AdminConfirmation title="Call off this match?"

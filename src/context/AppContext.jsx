@@ -32,6 +32,10 @@ export function AppProvider({ children }) {
   }, []);
   const [fixtures, setFixtures] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const removeFixture = useCallback(({ id }) => {
+    setFixtures(current => current.filter(f => f.id !== id));
+    setNotifications(current => current.filter(n => n.fixtureId !== id));
+  }, []);
   const notificationCutoff = useRef(null);
   const notificationLoad = useRef(null);
   const deletedCommunities = useRef(new Set());
@@ -206,11 +210,12 @@ export function AppProvider({ children }) {
     socket.on('account:deleted', logout);
     socket.on('community:members-updated', refreshMembers);
     socket.on('fixture:updated', applyFixture);
+    socket.on('fixture:deleted', removeFixture);
     socket.on('notification:new', applyNotification);
     socket.on('notifications:cleared', applyNotificationClear);
     socket.on('admin:changed', () => setAdminRevision(value => value + 1));
     return () => { subscription.socket = null; socket.disconnect(); };
-  }, [applyFixture, applyNotification, applyNotificationClear, authenticatedUser, community?.id, loadCommunities, loadNotifications, logout]);
+  }, [applyFixture, applyNotification, applyNotificationClear, authenticatedUser, community?.id, loadCommunities, loadNotifications, logout, removeFixture]);
 
   const setSignedInUser = useCallback(async ({ user, token, isNewUser }) => {
     setAuthToken(token);
@@ -268,6 +273,12 @@ export function AppProvider({ children }) {
       setPlayers(current => current.map(player => player.id === playerId ? { ...player, nickname: result.nickname } : player));
     }
   }, []);
+  const updateName = useCallback(async name => {
+    const result = await apiRequest('/users/me/name', { method: 'PATCH', body: JSON.stringify({ name }) });
+    setAuthenticatedUser(user => user && ({ ...user, ...result }));
+    setPlayers(rows => rows.map(p => p.id === authenticatedUser.id ? { ...p, ...result } : p));
+    return result.name;
+  }, [authenticatedUser]);
   const selectCommunity = useCallback(async (communityId) => {
     try { await loadCommunity(communityId); return { ok: true }; }
     catch (error) { return { ok: false, message: error.message }; }
@@ -286,7 +297,7 @@ export function AppProvider({ children }) {
   }, []);
   const getScore = useCallback((fixture) => fixture.result
     ? { a: fixture.result.scoreA, b: fixture.result.scoreB }
-    : {
+    : fixture.score ?? {
       a: fixture.teams.A.reduce((score, id) => score + (fixture.stats[id]?.goals || 0), 0),
       b: fixture.teams.B.reduce((score, id) => score + (fixture.stats[id]?.goals || 0), 0),
     }, []);
@@ -362,6 +373,6 @@ export function AppProvider({ children }) {
     publicProfile ? `/leaderboards/players/${playerId}` : `/users/${playerId}/profile`, { signal },
   ), []);
 
-  return <AppContext.Provider value={{ watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, updateMemberNickname, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, updateMemberNickname, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

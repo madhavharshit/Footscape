@@ -98,7 +98,7 @@ export function HomePage({ navigate }) {
       <section className="matchday-hero pitch-banner">
         <PitchPlay className="banner-play" />
         <div className="banner-copy">
-          <span className="pitch-label">{next ? (live.length ? 'Live now' : future.length ? 'Next fixture' : 'Awaiting kickoff') : 'Your community'}</span>
+          <span className="pitch-label">{next ? (live.length ? (next.liveTracking === false ? 'Recording scores' : 'Live now') : future.length ? 'Next fixture' : 'Awaiting kickoff') : 'Your community'}</span>
           <h2>{next?.title || community?.name || 'Find your crew.'}</h2>
           {next ? <><p><CalendarDays size={16} />{new Date(next.dateTime).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{next.venue && <span><MapPin size={15} />{next.venue}</span>}</p>
             <Link className="hero-action" to={'/fixtures/' + next.id}>View fixture <ArrowUpRight size={18} /></Link></> :
@@ -120,7 +120,7 @@ export function HomePage({ navigate }) {
           <Medal size={19} /><span>Vote for Player of the Match · {match.title}</span><ArrowUpRight size={18} />
         </Link>)}
         <div className="fixture-columns">
-          {otherLive.length > 0 && <FixtureList title="Also live" fixtures={otherLive} />}
+          {otherLive.length > 0 && <FixtureList title="Also in progress" fixtures={otherLive} />}
           {(otherUpcoming.length > 0 || !upcoming.length) && <FixtureList title="Upcoming fixtures" fixtures={otherUpcoming} empty="No upcoming fixtures scheduled." />}
           <FixtureList title="Past matches" fixtures={past} empty="Completed matches will appear here." />
         </div>

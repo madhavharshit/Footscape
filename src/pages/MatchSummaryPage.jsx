@@ -1,3 +1,4 @@
+import { DeleteFixture } from '../components/DeleteFixture';
 import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlayer';
 import { ArrowLeft, CalendarDays, Goal, MapPin, MessageSquare, Trophy, Undo2 } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
@@ -66,10 +67,10 @@ export function MatchSummaryPage({ params }) {
         </div>
       </section>}
 
-      {!cancelled && <div className={fixture.liveTracking === false ? undefined : 'recap-columns'}>
-        {fixture.liveTracking !== false && <section className="card recap-panel" aria-labelledby="recap-timeline-heading">
+      {!cancelled && <div className={fixture.liveTracking === false && !events.length ? undefined : 'recap-columns'}>
+        {(fixture.liveTracking !== false || events.length > 0) && <section className="card recap-panel" aria-labelledby="recap-timeline-heading">
           <h3 id="recap-timeline-heading">Match timeline</h3>
-          {events.length ? <ol className="recap-timeline">
+          {events.length ? <ol className={fixture.liveTracking === false ? 'recap-timeline untimed' : 'recap-timeline'}>
             {events.map((event, index) => {
               const isGoal = event.type === 'goal';
               const card = cardLabels[event.type];
@@ -78,7 +79,7 @@ export function MatchSummaryPage({ params }) {
               const iconClass = card ? event.type === 'yellow-card' ? 'recap-booking-icon' : 'recap-dismissal-icon' : '';
               const label = card || decision || (isGoal ? [event.team && `Team ${event.team}`, 'Goal'].filter(Boolean).join(' · ') : 'Match update');
               return <li key={event.id || index} className={event.overturned ? 'event-overturned' : isGoal ? 'recap-goal' : undefined}>
-                <span className="recap-clock" aria-label={`Elapsed time ${matchClock(event.elapsedSeconds)}`}>{matchClock(event.elapsedSeconds)}</span>
+                {fixture.liveTracking !== false && <span className="recap-clock" aria-label={`Elapsed time ${matchClock(event.elapsedSeconds)}`}>{matchClock(event.elapsedSeconds)}</span>}
                 <span className={`recap-event-icon ${iconClass}`}>{card ? <CardMark type={event.type} /> : <Icon size={16} aria-hidden="true" />}</span>
                 <div><strong>{label}{event.overturned && (isGoal ? ' · Overturned' : ' · Revoked')}</strong>
                   <p>{isGoal && event.scorer ? <CommunityPlayerName name={event.scorer} nickname={getPlayer(event.playerId)?.nickname} /> : <>{event.message}<NicknameBadge nickname={getPlayer(event.playerId)?.nickname} /></>}</p></div>
@@ -102,6 +103,7 @@ export function MatchSummaryPage({ params }) {
       </div>}
 
       <ShareButton title={fixture.title} label={cancelled ? 'Share fixture' : 'Share match recap'} />
+      <DeleteFixture fixture={fixture} />
     </main>
   </>;
 }

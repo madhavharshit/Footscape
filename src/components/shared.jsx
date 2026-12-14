@@ -33,6 +33,7 @@ export function AvatarStack({ playerIds, max = 5 }) {
 // ── Status Badge ───────────────────────────────────────────────
 export function StatusBadge({ status }) {
   const map = {
+    recording: { cls: 'badge-upcoming', label: 'Recording' },
     live:      { cls: 'badge-live',     label: 'LIVE', icon: Circle },
     upcoming:  { cls: 'badge-upcoming', label: 'Upcoming' },
     past:      { cls: 'badge-past',     label: 'Past' },
@@ -61,7 +62,7 @@ export function FixtureTile({ fixture }) {
     >
       <div className="fixture-main">
         <div>
-          <StatusBadge status={status === 'past' ? fixture.status : status} />
+          <StatusBadge status={status === 'past' ? fixture.status : status === 'live' && fixture.liveTracking === false ? 'recording' : status} />
           <small className="match-type">{fixture.category === 'friendly' ? 'Friendly' : 'Season match'}</small>
           <h4>{fixture.title}</h4>
           <span className="fixture-meta"><CalendarDays size={15} />{dateStr} · {timeStr}</span>
@@ -70,7 +71,7 @@ export function FixtureTile({ fixture }) {
         {(fixture.status === 'completed' || (status === 'live' && (fixture.teams.A.length || fixture.teams.B.length))) ?
           <div className="tile-score">
             <strong key={score.a + '-' + score.b}>{score.a} – {score.b}</strong>
-            <small>{fixture.status === 'completed' ? 'Full time' : 'Live score'}</small>
+            <small>{fixture.status === 'completed' ? 'Full time' : fixture.liveTracking === false ? 'Score' : 'Live score'}</small>
           </div> : null}
       </div>
       <div className="fixture-foot">

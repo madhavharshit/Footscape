@@ -160,7 +160,7 @@ function FixtureForm({ navigate, fixture }) {
             <div>
               <strong id="live-tracking-label">Live tracking</strong>
               <p id="live-tracking-hint">{form.liveTracking ? 'Use the match timer and record stats as you play.'
-                : 'Enter player goals and assists after the match.'}</p>
+                : 'Track scores and cards without a timer. End the match when ready.'}</p>
             </div>
             <button className={`theme-switch${form.liveTracking ? ' is-on' : ''}`} type="button" role="switch"
               aria-checked={form.liveTracking} aria-labelledby="live-tracking-label" aria-describedby="live-tracking-hint"

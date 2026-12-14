@@ -152,7 +152,7 @@ async function checkCredentials(req, res) {
 
   const username = identifier.startsWith("@") ? identifier : "@" + identifier;
   const user = await User.findOne({ $or: [{ email: identifier }, { username }] }).select("+passwordHash");
-  if (user && !user.deletedAt && user.passwordHash && await bcrypt.compare(password, user.passwordHash)) return user;
+  if (user && !user.guestCommunity && !user.deletedAt && user.passwordHash && await bcrypt.compare(password, user.passwordHash)) return user;
   res.status(401).json({ message: "Email, username, or password is incorrect." });
   return null;
 }
@@ -253,7 +253,7 @@ router.post("/verify-otp", async (req, res) => {
   }
 
   const user = await User.findById(otp.user);
-  if (!user || user.deletedAt || (user.sessionVersion ?? 0) !== otp.sessionVersion) return res.status(401).json({ message: "Sign in again to request a new code." });
+  if (!user || user.guestCommunity || user.deletedAt || (user.sessionVersion ?? 0) !== otp.sessionVersion) return res.status(401).json({ message: "Sign in again to request a new code." });
   return res.json({ user: toPublicUser(user), token: createToken(user), isNewUser: false });
 });
 
@@ -262,7 +262,7 @@ router.post("/password/reset/request", requireMail, limitCodeRequests, async (re
   if (!validEmail(email)) return fieldError(res, "email", "Enter a valid email address.");
 
   const user = await User.findOne({ email });
-  return startChallenge({ purpose: "reset", email, user, deliver: Boolean(user && !user.deletedAt) }, res);
+  return startChallenge({ purpose: "reset", email, user, deliver: Boolean(user && !user.guestCommunity && !user.deletedAt) }, res);
 });
 
 router.post("/password/reset/confirm", async (req, res) => {

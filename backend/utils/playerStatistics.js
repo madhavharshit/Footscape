@@ -1,16 +1,4 @@
-const { idOf } = require("./fixture");
-
-function scoreForFixture(fixture) {
-  if (fixture.result) return { a: fixture.result.scoreA, b: fixture.result.scoreB };
-
-  const goalsFor = (playerIds) => playerIds.reduce((total, playerId) => {
-    const playerKey = idOf(playerId);
-    const stat = fixture.stats.find((item) => idOf(item.player) === playerKey);
-    return total + (stat?.goals || 0);
-  }, 0);
-
-  return { a: goalsFor(fixture.teams.A), b: goalsFor(fixture.teams.B) };
-}
+const { idOf, scoreForFixture } = require("./fixture");
 
 function outcomeForScore({ a, b }) {
   if (a === b) return "draw";

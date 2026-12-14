@@ -116,6 +116,7 @@
 .touchline header span { color:#afc3bb }
 .touchline button { margin-left:auto; font-size:12px; padding:0 12px; min-height:32px; color:var(--lime) }
 .touchline ol {
+  position:relative;
   list-style:none; display:flex; gap:8px; flex-wrap:wrap; padding:12px 0 0; margin:0; justify-content:center;
 }
 .touchline li {

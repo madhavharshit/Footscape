@@ -1,7 +1,7 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Armchair, Check, Lock, Move, Plus, Unlock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { lineup, lineupName, moveIntent, pitchPoint } from '../utils/lineup';
+import { lineup, lineupName, matchLabels, moveIntent, pitchPoint } from '../utils/lineup';
 import { kitLayers } from '../utils/kit';
 import './Lineup.css';
 
@@ -35,19 +35,50 @@ function Name({ name }) {
   return <b style={{ '--letters': Array.from(label).length }}>{label}</b>;
 }
 
-function Queue({ ids, busy, onWait }) {
+function Queue({ ids, busy, onWait, labels }) {
+  const list = useRef(null);
+  const previous = useRef(null);
+  useLayoutEffect(() => {
+    const root = list.current;
+    const old = previous.current;
+    const next = new Map();
+    const animate = old && root.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const options = { duration: 330, easing: 'cubic-bezier(.2,.8,.25,1)' };
+    for (const node of root.querySelectorAll('[data-seat]')) {
+      const id = node.dataset.seat;
+      const x = node.offsetLeft, y = node.offsetTop;
+      next.set(id, { node, x, y, width: node.offsetWidth });
+      if (!animate) continue;
+      const last = old.get(id);
+      if (last && last.x === x && last.y === y) continue;
+      node.animate([last ? { transform: `translate(${last.x-x}px, ${last.y-y}px)` }
+        : { opacity: 0, transform: 'translateY(14px) scale(.82)' },
+      { opacity: 1, transform: 'none' }], options);
+    }
+    if (animate) for (const [id, seat] of old) {
+      if (next.has(id)) continue;
+      const ghost = seat.node.cloneNode(true);
+      ghost.removeAttribute('data-seat');
+      ghost.setAttribute('inert', '');
+      Object.assign(ghost.style, { position: 'absolute', top: seat.y+'px', left: seat.x+'px', width: seat.width+'px' });
+      root.appendChild(ghost);
+      ghost.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-16px) scale(.8)' }],
+        { ...options, duration: 210 }).finished.then(() => ghost.remove(), () => ghost.remove());
+    }
+    previous.current = next;
+  }, [ids]);
   const { players, currentUser } = useApp();
   const waiting = ids.includes(currentUser.id);
   return <section className="touchline" aria-label="Waitlist bench">
     <header><Armchair size={16} /> Waitlist <span>{ids.length}</span>
       {onWait && <button disabled={busy} onClick={onWait}>{waiting ? 'Leave waitlist' : 'Join waitlist'}</button>}
     </header>
-    <ol>
+    <ol ref={list}>
       {ids.map((id, i) => {
         const person = players.find(p => p.id === id);
-        return <li key={id} data-mine={id === currentUser.id}>
+        return <li key={id} data-seat={id} data-mine={id === currentUser.id}>
           <i aria-label={'Waitlist place ' + (i+1)}>{i+1}</i>
-          <Name name={person?.name} />
+          <Name name={labels.get(id) || person?.name} />
         </li>;
       })}
       {Array.from({ length: Math.max(0, 5 - ids.length) }, (_, i) =>
@@ -58,8 +89,10 @@ function Queue({ ids, busy, onWait }) {
 
 export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide }) {
   const { players, currentUser } = useApp();
-  const teams = lineup(match, players);
-  const locked = !!(match.lineupLocked || match.startedAt || match.status === 'completed');
+  const labels = matchLabels(match, players);
+  const teams = lineup(match, players, labels);
+  const liveEditor = Boolean(change && match.startedAt && match.status === 'scheduled' && !match.bookings);
+  const locked = !liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed');
   const full = match.capacity != null && match.rsvpIds?.length >= match.capacity && !match.rsvpIds.includes(currentUser.id);
   const [editing, edit] = useState(false);
   const [picked, pick] = useState(null);
@@ -73,10 +106,10 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
   const isOpen = s => !s.player && !s.held && !locked && !full && onPick && (!onlySide || onlySide === s.side);
   const hint = locked ? 'Lineups confirmed' : moving && match.bookings ? 'Move or swap within a booked side.' : moving ? source ? 'Select a destination or another player to swap.' : 'Drag a shirt or tap a player, then a destination.'
     : !onPick ? 'Team selection closed' : full ? 'Match full' : mine ? 'Tap an open spot to move.' : 'Tap + to pick a position.';
-  const origin = s => ({ player: s.player.id, name: s.player.name, side:s.side, revision:match.revision });
+  const origin = s => ({ player: s.player.id, name: s.player.label, side:s.side, revision:match.revision });
   function deliver(from, to) {
     pick(null);
-    const data = moveIntent(match, from, to);
+    const data = moveIntent(match, from, to, liveEditor);
     if (data && !busy && moving) change(data);
   }
   function activate(s) {
@@ -134,7 +167,7 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
     return <button type="button" className="shirt" key={side + slot} data-spot={side+slot} data-side={side}
       data-mine={self} data-filled={!!player} data-gk={role === 'GK'} style={coords}
       aria-label={description} aria-pressed={!!active}
-      title={player ? lineupName(player.name) + ' · ' + role + (player.captain ? ' · Captain' : '') : description}
+      title={player ? player.label + ' · ' + role + (player.captain ? ' · Captain' : '') : description}
       aria-disabled={!canUse} tabIndex={canUse ? 0 : -1}
       onPointerDown={e => start(e,s)} onPointerMove={move} onPointerUp={e => finish(e)}
       onPointerCancel={e => finish(e,true)} onLostPointerCapture={e => finish(e,true)}
@@ -142,7 +175,7 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
       <span className="kit-content" key={player?.id || 'empty'}>
         {player ? <>
           <Kit captain={player.captain} />
-          <Name name={player.name} />
+          <Name name={player.label} />
         </> : <>
           <i>{held || (!isOpen(s) && !moving) ? <Lock size={13}/> : <Plus size={17}/>}</i>
           <b>{held ? 'Held' : role}</b>
@@ -189,8 +222,8 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
       <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length} / {t.bench.length}</summary>
       <div>{t.bench.map(s => spot(t,s))}</div>
     </details>)}
-    {match.waitlistIds && <Queue ids={match.waitlistIds} busy={busy} onWait={onWait} />}
-    {change && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
+    {match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
+    {change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
       {locked ? <Unlock size={15}/> : <Lock size={15}/>}{locked ? 'Reopen lineup' : 'Confirm & lock lineup'}</button>}
   </section>;
 }

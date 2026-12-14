@@ -133,10 +133,10 @@ export function drawPoster(ctx, { match, community, score, story, teams }, pitch
             });
             ctx.fill();
           }
-          label(lineupName(player.name), x, cy+39*scale, 23*scale, width, white, 'center');
+          label((player.label || lineupName(player.name)), x, cy+39*scale, 23*scale, width, white, 'center');
         } else label(role + (held ? ' · Held' : ' · —'), x, cy+6, 21*scale, width, kit, 'center');
       }));
-      subs[index].forEach(({ player }, i) => label(side + ' · ' + lineupName(player.name),
+      subs[index].forEach(({ player }, i) => label(side + ' · ' + (player.label || lineupName(player.name)),
         74 + i % 4 * 234, base + field + 21 + (index * benchRows[0] + Math.floor(i / 4)) * 26, 16, 226, kit));
     });
     label(format({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ' IST', 72, bottom + 12, 27, 408, lime);

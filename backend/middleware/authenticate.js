@@ -4,7 +4,7 @@ const User = require("../models/User");
 async function sessionUser(token) {
   const { userId, sessionVersion = 0 } = jwt.verify(token, process.env.JWT_SECRET);
   const user = await User.findById(userId);
-  return user && !user.deletedAt && (user.sessionVersion ?? 0) === sessionVersion ? user : null;
+  return user && !user.guestCommunity && !user.deletedAt && (user.sessionVersion ?? 0) === sessionVersion ? user : null;
 }
 
 async function authenticate(req, res, next) {

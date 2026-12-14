@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Trophy, ArrowLeft, ChevronRight, Pencil, UsersRound, Building2, Plus, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { GuestLinker } from '../components/AccountSettings';
 import { useApp } from '../context/AppContext';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { Dropdown } from '../components/Dropdown';
@@ -31,6 +32,7 @@ function CommunityMembers({ community, players, navigate }) {
         <button type="button" className="community-member-row" onClick={() => navigate('player-profile', { playerId: player.id })}>
           <div className="avatar">{player.initials}</div>
           <CommunityPlayerName name={player.name} nickname={player.nickname} />
+          {player.isGuest && <span className="badge badge-upcoming">Guest</span>}
           {player.isAdmin && <span className="badge badge-upcoming">Admin</span>}
           <ChevronRight size={16} aria-hidden="true" />
         </button>
@@ -105,6 +107,7 @@ export function CommunityPage({ navigate }) {
             <ShareButton key={community.id} label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
               url={new URL('/join/' + community.id + '/' + encodeURIComponent(community.inviteCode), window.location.origin).href} />
           </section>
+          <GuestLinker key={community.id + "-guests"} />
           <Link className="btn btn-secondary" to="/leaderboards?scope=community"><Trophy size={18} /> Season awards &amp; standings <ChevronRight size={16} /></Link>
         </div>
         <CommunityMembers key={community.id} community={community} players={players} navigate={navigate} />

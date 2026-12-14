@@ -48,7 +48,7 @@ function targetError(actor, target) {
 
 router.get("/overview", async (req, res) => {
   const [users, communities, membershipCounts] = await Promise.all([
-    User.find({ deletedAt: null }).select("name email username globalRole createdAt").sort({ name: 1 }).lean(),
+    User.find({ deletedAt: null, guestCommunity: null }).select("name email username globalRole createdAt").sort({ name: 1 }).lean(),
     Community.find().populate("admin", "name email").sort({ name: 1 }).lean(),
     Membership.aggregate([{ $group: { _id: "$community", count: { $sum: 1 } } }]),
   ]);
@@ -64,9 +64,9 @@ router.get("/communities/:communityId", async (req, res) => {
   const community = await Community.findById(req.params.communityId).populate("admin", "name email");
   if (!community) return res.status(404).json({ message: "Community not found." });
   const roster = await Membership.find({ community: community._id })
-    .populate({ path: "user", select: "name email username globalRole", match: { deletedAt: null } });
+    .populate({ path: "user", select: "name email username globalRole guestCommunity", match: { deletedAt: null } });
   const members = roster.filter(row => row.user).map(row => ({
-    ...person(row.user), role: row.role, isLead: id(row.user) === id(community.admin),
+    ...person(row.user), isGuest: Boolean(row.user.guestCommunity), role: row.role, isLead: id(row.user) === id(community.admin),
   })).sort((a, b) => Number(b.isLead) - Number(a.isLead) || a.name.localeCompare(b.name));
   return res.json({ community: serializeCommunity(community, members.length), members, canDeleteCommunity: isMasterAdmin(req.user) });
 });
@@ -82,6 +82,7 @@ router.delete("/communities/:communityId", async (req, res) => {
     await Membership.deleteMany(filter, { session });
     await Fixture.deleteMany(filter, { session });
     await Notification.deleteMany(filter, { session });
+    await User.deleteMany({ guestCommunity: community._id }, { session });
     return { community, recipients: [...new Set([req.user.id, id(community.admin), ...members.map(row => id(row.user))])] };
   });
   if (!result) return res.status(404).json({ message: "Community not found." });
@@ -105,6 +106,7 @@ router.patch("/users/:userId/role", async (req, res) => {
     return res.status(403).json({ message: "You cannot assign that access level." });
   }
   const user = await User.findById(req.params.userId);
+  if (user?.guestCommunity) return res.status(403).json({ message: "Guests cannot have platform access." });
   const error = targetError(req.user, user);
   if (error) return res.status(error.status).json({ message: error.message });
   if (effectiveRole(user) === role) return res.json({ user: person(user) });
@@ -132,7 +134,7 @@ router.post("/communities/:communityId/members", async (req, res) => {
     if (!community) return { status: 404, message: "Community not found." };
     // Claim a write on the account so concurrent account deletion also checks this membership.
     const user = await User.findOneAndUpdate(
-      { deletedAt: null, $or: [{ email: identifier }, { username }] },
+      { deletedAt: null, guestCommunity: null, $or: [{ email: identifier }, { username }] },
       { $currentDate: { updatedAt: true } }, { session, new: true, timestamps: false },
     );
     if (!user) return { status: 404, message: "No active Footscape account matches that email or username." };
@@ -189,7 +191,7 @@ router.patch("/communities/:communityId/lead", async (req, res) => {
     const member = await Membership.findOne({ community: community.id, user: userId }).session(session);
     if (!member) return { status: 400, message: "Choose a current member." };
     const nextLead = await User.findOneAndUpdate(
-      { _id: userId, deletedAt: null }, { $currentDate: { updatedAt: true } }, { session, new: true, timestamps: false },
+      { _id: userId, deletedAt: null, guestCommunity: null }, { $currentDate: { updatedAt: true } }, { session, new: true, timestamps: false },
     );
     if (!nextLead) return { status: 404, message: "This account is no longer active." };
     community.admin = nextLead._id;

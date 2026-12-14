@@ -34,15 +34,25 @@ export function LiveMatchPage({ params, navigate }) {
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [matchUpdate, setMatchUpdate] = useState('');
 
+  const [now, setNow] = useState(() => Date.now());
+  const kickoff = Date.parse(fixture?.dateTime);
+  const early = fixture?.liveTracking === false && kickoff > now;
+  useEffect(() => {
+    if (!early) return;
+    const timeout = setTimeout(() => setNow(Date.now()), Math.min(kickoff - Date.now(), 2147483647));
+    return () => clearTimeout(timeout);
+  }, [early, kickoff, now]);
+
   if (!fixture) return null;
-  if (fixture.liveTracking === false) return <Navigate to={`/fixtures/${fixture.id}/result`} replace />;
+  const timed = fixture.liveTracking !== false;
+  const host = canHostFixture(currentUser, fixture);
   const matchStatus = getStatus(fixture);
-  if (matchStatus === 'upcoming') return <Navigate to={`/fixtures/${fixture.id}`} replace />;
+  if (matchStatus === 'upcoming' && (timed || !host)) return <Navigate to={`/fixtures/${fixture.id}`} replace />;
   if (matchStatus === 'past') {
     return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
   }
   const score = getScore(fixture);
-  const canHost = canHostFixture(currentUser, fixture);
+  const canHost = host && !early;
   const isPaused = Boolean(fixture.timer?.paused);
   const events = [...(fixture.events || [])].reverse().sort((a, b) => b.elapsedSeconds - a.elapsedSeconds);
   const cards = playerCards(fixture.events);
@@ -107,14 +117,18 @@ export function LiveMatchPage({ params, navigate }) {
 
   return <>
     <div className="live-header pitch-banner">
-      <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button><span className="live-badge">LIVE</span><span className="live-topbar-spacer" /></div>
-      <div className="live-timer-wrap"><LiveTimer key={`${fixture.id}:${fixture.timer?.pausedAt || ''}:${fixture.timer?.pausedDurationSeconds || 0}`} fixture={fixture} getElapsed={getElapsed} isPaused={isPaused} />{isPaused && <span className="timer-paused">PAUSED</span>}</div>
-      {canHost && <button className={`timer-control ${isPaused ? 'resume' : 'pause'}`} onClick={toggleTimer} disabled={timerBusy}>{isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}{timerBusy ? 'Saving…' : isPaused ? 'Resume timer' : 'Pause timer'}</button>}
+      <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate('fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button>{timed ? <span className="live-badge">LIVE</span> : <strong>Track Scores</strong>}<span className="live-topbar-spacer" /></div>
+      {timed && <div className="live-timer-wrap"><LiveTimer key={`${fixture.id}:${fixture.timer?.pausedAt || ''}:${fixture.timer?.pausedDurationSeconds || 0}`} fixture={fixture} getElapsed={getElapsed} isPaused={isPaused} />{isPaused && <span className="timer-paused">PAUSED</span>}</div>}
+      {timed && canHost && <button className={`timer-control ${isPaused ? 'resume' : 'pause'}`} onClick={toggleTimer} disabled={timerBusy}>{isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}{timerBusy ? 'Saving…' : isPaused ? 'Resume timer' : 'Pause timer'}</button>}
       <div className="live-score"><div><small>Team A</small><strong key={score.a}>{score.a}</strong></div><span>–</span><div><small>Team B</small><strong key={score.b}>{score.b}</strong></div></div>
     </div>
 
     <div className="live-tabs" role="group" aria-label="Match view">{['stats', 'events'].map((item) => <button key={item} aria-pressed={tab === item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item === 'stats' ? 'Stats' : `Events${events.length ? ` (${events.length})` : ''}`}</button>)}</div>
     <div className={`page-content live-content${canHost ? ' live-content-host' : ''}`}>
+      {host && <div className="score-tools">
+        <small role="status">{early ? 'Scoring opens at the scheduled kickoff.' : decisionBusy || isSavingEvent ? 'Saving…' : 'Changes save automatically'}</small>
+        {(!fixture.lineupLocked || fixture.startedAt) && <button className="btn btn-secondary" onClick={() => navigate('manage-teams', { fixtureId: fixture.id })}>Manage Teams</button>}
+      </div>}
       {tab === 'stats' && <>
         <div className="live-table-heading"><span>Player</span><span>Goals</span><span>Assists</span>
           {canHost && <span className="live-cards-heading">Cards</span>}
@@ -125,17 +139,17 @@ export function LiveMatchPage({ params, navigate }) {
       {tab === 'events' && <>
         {canHost && <form className="event-composer" onSubmit={saveCustomEvent}><MessageSquarePlus size={18} /><input aria-label="Match update" value={customEvent} onChange={(event) => setCustomEvent(event.target.value)} maxLength={240} placeholder="Add a match update…" /><button type="submit" disabled={isSavingEvent || !customEvent.trim()} aria-label="Add event"><Send size={16} /></button></form>}
         {eventError && <p className="live-event-error">{eventError}</p>}
-        {events.length === 0 ? <div className="live-empty"><Trophy size={25} /><p>Goals, cards, and match updates will appear here.</p></div> : <div className="event-list">
+        {events.length === 0 ? <div className="live-empty"><Trophy size={25} /><p>Goals, cards, and match updates will appear here.</p></div> : <div className={timed ? 'event-list' : 'event-list untimed'}>
           {events.map(item => {
             const card = cardLabels[item.type];
             const decision = refereeLabels[item.type];
             const goal = item.type === 'goal';
             const label = card || decision || (goal ? 'Goal' : 'Match update');
             return <div className={`event-item ${item.type}${item.overturned ? ' event-overturned' : ''}`} key={item.id}>
-              <span className="event-time">{formatTime(item.elapsedSeconds)}</span>
+              {timed && <span className="event-time">{formatTime(item.elapsedSeconds)}</span>}
               <div><strong className="match-card-event-label">
                 {card && <CardMark type={item.type} />}{decision && <Undo2 size={15} aria-hidden="true" />}
-                {label}{item.overturned && (goal ? ' · Overturned' : ' · Revoked')}
+                {label}{item.team && ` · Team ${item.team}`}{item.overturned && (goal ? ' · Overturned' : ' · Revoked')}
               </strong>
                 <p>{item.message}<NicknameBadge nickname={getPlayer(item.playerId)?.nickname} /></p>
                 {canHost && item.playerId && !item.overturned && (goal || card) && <button type="button"
@@ -150,7 +164,7 @@ export function LiveMatchPage({ params, navigate }) {
       </>}
       {matchUpdate && <p className="attendance-status" role="status">{matchUpdate}</p>}
       {endError && <p className="form-error" role="alert">{endError}</p>}
-      {canHost && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending || decisionBusy}>{ending ? 'Finalizing…' : 'End Match'}</button>}
+      {canHost && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending || decisionBusy || isSavingEvent}>{ending ? 'Finalizing…' : 'End Match'}</button>}
     </div>
   </>;
 }

@@ -8,6 +8,7 @@ const { calculatePlayerStatistics } = require("../utils/playerStatistics");
 
 const router = express.Router();
 router.use(authenticate);
+router.use(require("./accountRoutes"));
 
 router.get("/:userId/profile", async (req, res, next) => {
   try {
@@ -31,7 +32,7 @@ router.get("/:userId/profile", async (req, res, next) => {
     const serializedFixtures = fixtures.map(serializeFixture);
     const stats = calculatePlayerStatistics(fixtures, player._id.toString());
     return res.json({
-      player: { id: player._id.toString(), name: player.name, username: player.username, initials: player.initials },
+      player: { id: player._id.toString(), name: player.name, isGuest: Boolean(player.guestCommunity), username: player.username, initials: player.initials },
       stats,
       fixtures: serializedFixtures.slice(0, 5),
     });

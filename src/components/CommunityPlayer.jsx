@@ -15,6 +15,7 @@ export function CommunityPlayerLink({ player, showChevron = false }) {
   return <Link className="community-player-link" to={`/players/${player.id}`} state={{ fromFixture: pathname }}>
     <Avatar initials={player.initials} />
     <CommunityPlayerName name={player.name} nickname={player.nickname} />
+    {player.isGuest && <span className="badge badge-upcoming">Guest</span>}
     {showChevron && <ChevronRight size={14} aria-hidden="true" />}
   </Link>;
 }

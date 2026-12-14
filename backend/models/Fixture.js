@@ -10,6 +10,7 @@ const statSchema = new mongoose.Schema({
 const eventSchema = new mongoose.Schema({
   type: { type: String, enum: ["goal", "custom", "yellow-card", "second-yellow", "red-card", "goal-disallowed", "card-revoked"], required: true },
   player: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  team: { type: String, enum: ["A", "B"] },
   overturned: { type: Boolean, default: false },
   reverses: { type: mongoose.Schema.Types.ObjectId },
   message: { type: String, required: true, trim: true, maxlength: 240 },

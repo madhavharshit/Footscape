@@ -43,7 +43,7 @@ export function matchRecap(fixture, getPlayer) {
 
   const events = [...(fixture.events || [])]
     .sort((a, b) => a.elapsedSeconds - b.elapsedSeconds)
-    .map(event => ({ ...event, team: players.get(event.playerId)?.team, scorer: getPlayer(event.playerId)?.name }));
+    .map(event => ({ ...event, team: event.team || players.get(event.playerId)?.team, scorer: getPlayer(event.playerId)?.name }));
   return { performances, awards, events };
 }
 

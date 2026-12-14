@@ -88,6 +88,10 @@ test("admin actions protect admins and leads, update membership, revoke accounts
       if (String(fixtures[i].community) === String(filter.community)) fixtures.splice(i, 1);
     }
   });
+  const deleteGuests = t.mock.method(User, "deleteMany", async filter => {
+    assert.deepEqual(Object.keys(filter), ["guestCommunity"]);
+    assert.equal(String(filter.guestCommunity), community.id);
+  });
   t.mock.method(AuthOtp, "deleteMany", async () => {});
   t.mock.method(Notification, "deleteMany", async filter => {
     for (let i = notifications.length - 1; i >= 0; i -= 1) {
@@ -172,6 +176,7 @@ test("admin actions protect admins and leads, update membership, revoke accounts
   assert.equal((await request(master, "GET", detail)).body.members.length, 2);
   assert.equal((await request(master, "DELETE", detail)).status, 200);
   assert.equal((await request(master, "DELETE", detail)).status, 404);
+  assert.equal(deleteGuests.mock.callCount(), 1);
   assert.equal((await request(master, "GET", detail)).status, 404);
   assert.equal(members.size, 0);
   assert.equal(fixtures.length, 1);

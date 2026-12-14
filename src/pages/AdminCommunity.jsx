@@ -99,10 +99,10 @@ export function AdminCommunity({ communityId }) {
           <ul className="admin-list admin-members">
             {members.map(member => <li className="card admin-row admin-member-row" key={member.id}>
               <div className="avatar admin-avatar">{member.name.trim().slice(0, 1).toUpperCase()}</div>
-              <div className="admin-row-main"><strong>{member.name}</strong><span>{member.email}</span></div>
+              <div className="admin-row-main"><strong>{member.name}</strong><span>{member.isGuest ? 'Community guest' : member.email}</span></div>
               {member.isLead ? <span className="admin-role-pill">Community lead</span> : <div className="admin-member-actions">
-                <button type="button" className="admin-icon-button" aria-label={`Make ${member.name} community lead`} disabled={pending}
-                  onClick={() => setConfirmation({ type: 'lead', member })}><ShieldCheck size={17} /></button>
+                {!member.isGuest && <button type="button" className="admin-icon-button" aria-label={`Make ${member.name} community lead`} disabled={pending}
+                  onClick={() => setConfirmation({ type: 'lead', member })}><ShieldCheck size={17} /></button>}
                 <button type="button" className="admin-icon-button admin-danger-icon" aria-label={`Remove ${member.name}`} disabled={pending}
                   onClick={() => setConfirmation({ type: 'remove', member })}><UserMinus size={17} /></button>
               </div>}

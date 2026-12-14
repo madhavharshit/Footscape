@@ -23,6 +23,26 @@ function voteSummary(fixture) {
   return { counts, closesAt: voteDeadline(fixture) };
 }
 
+function scoreForFixture(fixture) {
+  if (fixture.result) return { a: fixture.result.scoreA, b: fixture.result.scoreB };
+
+  const goalsFor = (playerIds) => playerIds.reduce((total, playerId) => {
+    const playerKey = idOf(playerId);
+    const stat = fixture.stats.find((item) => idOf(item.player) === playerKey);
+    return total + (stat?.goals || 0);
+  }, 0);
+
+  const score = { a: goalsFor(fixture.teams.A), b: goalsFor(fixture.teams.B) };
+  // Goals belong to the team at the time of the event, even after a swap.
+  for (const e of fixture.events || []) {
+    if (!e.team || e.type !== "goal" || e.overturned) continue;
+    const current = ["A", "B"].find(side => fixture.teams[side].some(id => idOf(id) === idOf(e.player)));
+    if (current) score[current.toLowerCase()]--;
+    score[e.team.toLowerCase()]++;
+  }
+  return score;
+}
+
 const serializeFixture = (fixture) => ({
   id: fixture._id.toString(),
   communityId: idOf(fixture.community),
@@ -39,6 +59,7 @@ const serializeFixture = (fixture) => ({
   liveTracking: fixture.liveTracking !== false,
   startedAt: fixture.startedAt ?? null,
   endedAt: fixture.endedAt,
+  score: scoreForFixture(fixture),
   result: fixture.result ? {
     scoreA: fixture.result.scoreA,
     scoreB: fixture.result.scoreB,
@@ -65,7 +86,7 @@ const serializeFixture = (fixture) => ({
   teams: { A: fixture.teams.A.map(idOf), B: fixture.teams.B.map(idOf) },
   stats: Object.fromEntries(fixture.stats.map((stat) => [idOf(stat.player), { goals: stat.goals, assists: stat.assists }])),
   events: (fixture.events || []).map((event) => ({
-    id: event._id.toString(), type: event.type, playerId: idOf(event.player), message: event.message, elapsedSeconds: event.elapsedSeconds, createdAt: event.createdAt,
+    id: event._id.toString(), type: event.type, team: event.team, playerId: idOf(event.player), message: event.message, elapsedSeconds: event.elapsedSeconds, createdAt: event.createdAt,
     overturned: Boolean(event.overturned), reverses: idOf(event.reverses),
   })),
 });
@@ -75,4 +96,4 @@ function forMember(fixture, userId) {
   return { ...serializeFixture(fixture), myVote: idOf(ballot?.nominee) ?? null };
 }
 
-module.exports = { VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };
+module.exports = { scoreForFixture, VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };
