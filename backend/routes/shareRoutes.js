@@ -9,6 +9,7 @@ const { posterScorers } = require("../utils/scorers.mjs");
 const { matchesShareKey } = require("../utils/shareKey");
 const { shareImage, shareHtml } = require("../utils/shareCard");
 
+const { publicMatch } = require("../utils/publicMatch");
 const router = express.Router();
 const kickoff = new Intl.DateTimeFormat("en-IN", {
   day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata",
@@ -35,7 +36,7 @@ async function preview(kind, id, key) {
     if (!match) return null;
     return { badge: match.status === "cancelled" ? "Cancelled" : "Public match", title: match.title,
       subtitle: kickoff.format(match.dateTime) + " IST", detail: [match.venueName, match.city, match.format].filter(Boolean).join(" · "),
-      path: "/venues/matches/" + id };
+      path: "/watch/game/" + id + "/public" };
   }
   if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return null;
   const recap = kind === "recap";
@@ -51,7 +52,7 @@ async function preview(kind, id, key) {
   const info = { title: match.title, badge, community: match.community.name, score,
     subtitle: kickoff.format(match.dateTime) + " IST",
     detail: [venue, match.playersPerSide && `${match.playersPerSide} v ${match.playersPerSide}`].filter(Boolean).join("  ·  "),
-    path: "/fixtures/" + id + (recap ? "/summary" : "") };
+    path: `/watch/${kind}/${id}/${key}` };
   if (recap) {
     // Render short pitch labels only. The HTML never includes rosters, notes, ballots or raw events.
     const { teams, stats, events } = match;
@@ -65,6 +66,25 @@ async function preview(kind, id, key) {
 }
 
 router.use(rateLimit({ windowMs: 60_000, limit: 100, legacyHeaders: false, standardHeaders: "draft-8" }));
+router.get("/:kind/:id/:key/data", async (req, res) => {
+  res.set({ "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" });
+  const { kind, id, key } = req.params;
+  const unavailable = () => res.status(404).json({ message: "This match link is unavailable." });
+  if (!/^[a-f0-9]{24}$/.test(id)) return unavailable();
+  if (kind === "game" && key === "public") {
+    const game = await VenueMatch.findById(id)
+      .select("title venueName city dateTime format sideCapacity status bookings.status result __v")
+      .populate("result.teams.A result.teams.B", "name").lean();
+    return game ? res.json(publicMatch(game, true)) : unavailable();
+  }
+  if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return unavailable();
+  const match = await Fixture.findById(id)
+    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt timer result teams stats events positions formations captains potmWinner __v")
+    .populate("community", "name").populate("teams.A teams.B", "name").lean();
+  if (!match?.community || (kind === "recap" && match.status !== "completed")) return unavailable();
+  return res.json(publicMatch(match));
+});
+
 router.get(["/:kind/:id/:key/:version", "/:kind/:id/:key/:version/card.jpg"], async (req, res) => {
   const { kind, id, key, version } = req.params;
   const card = /^(?:v2-)?\d{1,16}$/.test(version) && await preview(kind, id, key);

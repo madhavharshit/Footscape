@@ -32,7 +32,6 @@
 .venue-match-list > .venue-match-card,
 .season-rankings > li,
 .season-results > li,
-.notification-list > .notification-item,
 .live-stat-row,
 .event-list > .event-item,
 .recap-timeline > li,
@@ -52,7 +51,7 @@
 }
 
 :is(.btn, .btn-ghost, .back-btn, .destination, .hero-action, .dropdown-trigger, .fixture-tile,
-  .venue-match-card, .venue-directory-card, .community-member-row, .notification-item,
+  .venue-match-card, .venue-directory-card, .community-member-row,
   .season-metrics button, .admin-tabs button, .live-tabs button, .admin-icon-button, .live-stat button,
   button.profile-match-row, .timer-control, a.season-player, .season-result, .auth-theme, .google-auth-control) {
   transition:
@@ -81,7 +80,6 @@
   from { background-color: var(--surface); }
 }
 
-.notification-panel { animation: footscape-pop 170ms var(--motion-out); transform-origin: top right; }
 .admin-confirmation[open] { animation: footscape-pop 190ms var(--motion-out); }
 .admin-confirmation[open]::backdrop { animation: footscape-fade 170ms ease-out; }
 details[open] > :not(summary) { animation: footscape-reveal 160ms var(--motion-out); }

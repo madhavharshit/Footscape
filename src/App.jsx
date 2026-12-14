@@ -8,6 +8,7 @@ import { PublicInfoPage } from './pages/PublicInfoPage';
 import { ShowcasePage } from './showcase/ShowcasePage';
 
 // Visitors can explore the product before downloading the match workspace.
+const PublicMatchPage = lazy(() => import('./pages/PublicMatchPage'));
 const PlatformRoutes = lazy(() => import('./PlatformRoutes'));
 
 function Opening() {
@@ -38,5 +39,9 @@ function AppRoutes() {
 }
 
 export default function App() {
+  const watch = useMatch('/watch/:kind/:id/:key');
+  if (watch) return <Suspense fallback={<Opening />}>
+    <PublicMatchPage key={watch.pathname} params={watch.params} />
+  </Suspense>;
   return <AppProvider><AppRoutes /></AppProvider>;
 }

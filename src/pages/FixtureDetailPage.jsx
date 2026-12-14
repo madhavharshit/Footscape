@@ -92,7 +92,7 @@ export function FixtureDetailPage({ params, navigate }) {
           </button>}
           {status === 'live' && canHost && <button className="btn btn-secondary" onClick={handleManageTeams}>Manage Teams</button>}
           {status === 'live' && <MatchPoster match={fixture} community={community?.name} />}
-          <ShareButton title={fixture.title} match={fixture} />
+          <ShareButton title={fixture.title} match={fixture} label={status === 'live' ? 'Share live match' : 'Share fixture'} />
           {status === 'upcoming' && canHost && <button type="button" className="btn admin-danger-button" disabled={pending}
             onClick={() => { setError(''); setCallingOff(true); }}><XCircle size={17} /> Call off match</button>}
           <DeleteFixture fixture={fixture} />

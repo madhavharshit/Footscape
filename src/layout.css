@@ -139,11 +139,6 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .home-header { justify-content: space-between; }
 .home-header h1 { display: flex; align-items: center; gap: 8px; }
 .home-header h1 img { width: 31px; height: 31px; object-fit: contain; }
-.notification-box { position: relative; }
-.notification-panel { top: calc(100% + 8px); left: auto; right: 0; width: min(360px, calc(100vw - 32px)); background: var(--surface); box-shadow: var(--shadow-md); }
-.notification-footer { position: sticky; bottom: 0; display: grid; gap: 6px; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border-light); }
-.notification-footer .btn { min-height: 44px; font-size: 12px; }
-.notification-footer p { font-size: 12px; }
 .home-toolbar, .venue-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .home-toolbar .btn, .venues-create { width: auto; }
 .community-select { max-width: min(100%, 20rem); }
@@ -227,8 +222,6 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .venue-date-block { color: var(--green); border-color: var(--border-light); background: var(--green-light); }
 .venue-date-block span { font-size: 10px; }
 .venue-match-meta { font-variant-numeric: tabular-nums; }
-.notification-panel-header button, .notification-dot { color: var(--green); }
-.notification-panel-header button { min-height: 36px; }
 .fixture-section:only-child { grid-column: 1 / -1; }
 .team-a-text, .team-mark-a { color: var(--blue); }
 .team-b-text, .team-mark-b { color: var(--red); }

@@ -217,6 +217,8 @@ export function AppProvider({ children }) {
     socket.on('fixture:updated', applyFixture);
     socket.on('fixture:deleted', removeFixture);
     socket.on('notification:new', applyNotification);
+    socket.on('notification:read', applyNotification);
+    socket.on('notifications:read-all', () => loadNotifications().catch(() => {}));
     socket.on('notifications:cleared', applyNotificationClear);
     socket.on('admin:changed', () => setAdminRevision(value => value + 1));
     return () => { subscription.socket = null; socket.disconnect(); };
@@ -371,14 +373,16 @@ export function AppProvider({ children }) {
   }, [applyFixture]);
 
   const markNotificationRead = useCallback(async (notificationId) => {
+    const token = getAuthToken();
     const { notification } = await apiRequest(`/notifications/${notificationId}/read`, { method: 'PATCH' });
-    applyNotification(notification);
+    if (token === getAuthToken()) applyNotification(notification);
     return notification;
   }, [applyNotification]);
   const markAllNotificationsRead = useCallback(async () => {
+    const token = getAuthToken();
     await apiRequest('/notifications/read-all', { method: 'PATCH' });
-    setNotifications((current) => current.map((notification) => ({ ...notification, read: true })));
-  }, []);
+    if (token === getAuthToken()) await loadNotifications();
+  }, [loadNotifications]);
   const clearOlderNotifications = useCallback(async () => {
     const token = getAuthToken();
     const result = await apiRequest('/notifications/clear-older', { method: 'PATCH' });
@@ -388,6 +392,6 @@ export function AppProvider({ children }) {
     publicProfile ? `/leaderboards/players/${playerId}` : `/users/${playerId}/profile`, { signal },
   ), []);
 
-  return <AppContext.Provider value={{ updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, addCommunityGuest, updateMemberNickname, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, loadNotifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, addCommunityGuest, updateMemberNickname, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

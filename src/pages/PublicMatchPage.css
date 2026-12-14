@@ -1,0 +1,26 @@
+.watch-page { overflow-wrap: anywhere; padding-top: env(safe-area-inset-top); }
+.watch-header { max-width: 1050px; padding: 20px var(--gutter); margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.watch-header a { color: inherit; }
+.watch-header .btn { width: auto; min-height: 42px; font-size: 13px; padding: 9px 14px; }
+.watch-page .watch-board { gap: 6px; }
+.watch-board h1 { font-size: clamp(26px, 5vw, 46px); line-height: 1.1; font-weight: 800; letter-spacing: -.05em; }
+.watch-board p, .watch-result { font-size: 14px; }
+.watch-board .recap-meta { margin-top: 12px; padding-top: 16px; border-top: 1px solid #ffffff25; width: 100%; }
+.watch-board .recap-scoreline strong { font: 800 clamp(58px, 10vw, 88px)/1 'Barlow Condensed', sans-serif; letter-spacing: -.02em; }
+.watch-status, .watch-result { color: var(--lime); }
+.watch-status { display: inline-flex; gap: 7px; align-items: center; background: #122009; border: 1px solid #b2fa393d; border-radius: 24px; padding: 6px 12px; margin-bottom: 6px; text-transform: uppercase; font-size: 11px; font-weight: 800; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+.watch-status[data-live=true]::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+@media (prefers-reduced-motion:no-preference) {
+  .watch-status[data-live=true]::before { animation: watch-pulse 2s infinite; }
+  @keyframes watch-pulse { 60% { box-shadow: 0 0 0 5px transparent; } 0%,100% { box-shadow: 0 0 0 0 #b2fa3955; } }
+}
+.watch-note { color: var(--text-secondary); font-size: 14px; text-align: center; }
+.watch-winner, .watch-error { display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 15px; background: var(--surface); padding: 15px; font-weight: 700; font-size: 14px; }
+.watch-winner svg, .watch-winner strong, .watch-error button { color: var(--green); }
+.watch-winner { flex-wrap: wrap; }
+.watch-error button { background: none; border: 0; font-weight: 800; min-height: 42px; }
+@media (max-width: 390px) {
+  .watch-header .brand-lockup { font-size: 18px; gap: 5px; }
+  .watch-header .brand-lockup img { width: 30px; height: 30px; }
+  .watch-header .btn { padding-inline: 10px; font-size: 12px; }
+}

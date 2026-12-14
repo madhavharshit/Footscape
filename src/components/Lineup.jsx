@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Armchair, Check, Lock, Move, Plus, Unlock } from 'lucide-react';
+import { Armchair, Check, ChevronDown, Lock, Move, Plus, Unlock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { lineup, lineupName, matchLabels, moveIntent, pitchPoint } from '../utils/lineup';
 import { ballPath, bootPath, lacePath, stackLimit } from '../utils/contributionMarks';
@@ -124,15 +124,21 @@ function Queue({ ids, busy, onWait, labels }) {
   </section>;
 }
 
-export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide, displayOnly = false }) {
+export function Lineup(props) {
   const { players, currentUser, getScore } = useApp();
+  const { match } = props;
   const score = !match.bookings && (match.status === 'completed' || match.startedAt) ? getScore(match) : null;
+  return <PitchLineup {...props} players={players} currentUser={currentUser} score={score} />;
+}
+
+export function PitchLineup({ match, players, currentUser, score, busy, onPick, change, selected, onWait, onlySide, displayOnly = false }) {
+  const viewer = currentUser?.id ?? null;
   const labels = matchLabels(match, players);
   const teams = lineup(match, players, labels);
   const correcting = Boolean(change && currentUser?.isAdmin && match.status === 'completed' && !match.bookings);
   const liveEditor = correcting || Boolean(change && match.startedAt && match.status === 'scheduled' && !match.bookings);
   const locked = displayOnly || (!liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed'));
-  const full = match.capacity != null && match.rsvpIds?.length >= match.capacity && !match.rsvpIds.includes(currentUser.id);
+  const full = match.capacity != null && match.rsvpIds?.length >= match.capacity && !match.rsvpIds.includes(viewer);
   const [editing, edit] = useState(false);
   const [picked, pick] = useState(null);
   const moving = !!(editing && change && !locked);
@@ -140,8 +146,8 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
   const drag = useRef(null);
   const suppress = useRef(false);
   const all = teams.flatMap(t => [...t.rows.flat(), ...t.bench].map(s => ({...s, side:t.side})));
-  const mine = all.find(s => s.player?.id === currentUser.id);
-  const waiting = match.waitlistIds?.indexOf(currentUser.id) ?? -1;
+  const mine = all.find(s => s.player?.id === viewer);
+  const waiting = match.waitlistIds?.indexOf(viewer) ?? -1;
   const isOpen = s => !s.player && !s.held && !locked && !full && onPick && (!onlySide || onlySide === s.side);
   const hint = locked ? 'Lineups confirmed' : moving && match.bookings ? 'Move or swap within a booked side.' : moving ? source ? 'Select a destination or another player to swap.' : 'Drag a shirt or tap a player, then a destination.'
     : !onPick && change ? 'Adjust positions on the pitch.' : !onPick ? 'Team selection closed' : full ? 'Match full' : mine ? 'Tap an open spot to move.' : 'Tap + to pick a position.';
@@ -197,7 +203,7 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
     const { slot, player, role, held } = card;
     if (displayOnly && !player) return null;
     const s = { ...card, side };
-    const self = player?.id === currentUser.id;
+    const self = player?.id === viewer;
     const active = moving ? player && source?.player === player.id : selected?.side === side && selected.slot === slot;
     const canUse = !busy && (moving ? !held && !!(player || source) &&
       (!match.bookings || !source || source.side === side) : isOpen(s));
@@ -264,7 +270,7 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
       </div>)}
     </div>}
     {teams.map(t => (displayOnly ? t.bench.some(s => s.player) : t.bench.length > 0) && <details className="reserves" key={t.side}>
-      <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length}{!displayOnly && ' / ' + t.bench.length}</summary>
+      <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length}{!displayOnly && ' / ' + t.bench.length}<ChevronDown size={16} aria-hidden="true" /></summary>
       <div>{t.bench.map(s => spot(t,s))}</div>
     </details>)}
     {!displayOnly && !correcting && match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}

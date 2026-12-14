@@ -57,9 +57,11 @@ function fixtureDetails(body, existing) {
   return { title, duration, dateTime, venue, description, playersPerSide, liveTracking, category };
 }
 
-async function notifyFixture(req, fixture, type, title, message) {
+async function notifyFixture(req, fixture, type, title, message, participants) {
   try {
-    const members = await Membership.find({ community: fixture.community, user: { $ne: req.user._id } }).select("user");
+    const user = { $ne: req.user._id };
+    if (participants) user.$in = participants;
+    const members = await Membership.find({ community: fixture.community, user }).select("user");
     await createNotifications({
       userIds: members.map(member => member.user), communityId: fixture.community, fixtureId: fixture._id,
       type, title, message: message.slice(0, 280), io: req.app.get("io"),
@@ -67,6 +69,12 @@ async function notifyFixture(req, fixture, type, title, message) {
   } catch (error) {
     console.error("Could not send fixture notifications:", error.message);
   }
+}
+
+function notifyFullTime(req, fixture) {
+  return notifyFixture(req, fixture, "fixture-completed", "Full time · Match recap",
+    `${fixture.title} · Team A ${fixture.result.scoreA} – ${fixture.result.scoreB} Team B`,
+    [...fixture.teams.A, ...fixture.teams.B]);
 }
 
 function notifyPromotions(req, fixture, promoted) {
@@ -813,6 +821,7 @@ router.patch("/:fixtureId/result", async (req, res, next) => {
     await fixture.save();
     const result = serializeFixture(fixture);
     emitFixture(req, result);
+    await notifyFullTime(req, fixture);
     return res.json({ fixture: result });
   } catch (error) { return next(error); }
 });
@@ -835,6 +844,7 @@ router.patch("/:fixtureId/end", async (req, res, next) => {
     await fixture.save();
     const result = serializeFixture(await populateFixture(Fixture.findById(fixture._id)));
     emitFixture(req, result);
+    await notifyFullTime(req, fixture);
     return res.json({ fixture: result });
   } catch (error) { return next(error); }
 });

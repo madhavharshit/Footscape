@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AdminConfirmation } from '../components/AdminConfirmation';
 import { Dropdown } from '../components/Dropdown';
 import { Lineup } from '../components/Lineup';
 import { apiRequest } from '../services/api';
@@ -23,6 +24,7 @@ function AttendanceList({ label, members, empty, hint, renderActions }) {
 export function ManageTeamsPage({ params }) {
   const { getFixture, changeFixture, selectCommunity, assignTeam, getPlayer, currentUser, players } = useApp();
   const fixture = getFixture(params.fixtureId);
+  const [removal, setRemoval] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -45,7 +47,7 @@ export function ManageTeamsPage({ params }) {
     const count = teams[value].length;
     const disabled = full || (teamCapacity != null && count >= teamCapacity);
     const spaces = teamCapacity == null ? '' : ' · ' + count + '/' + teamCapacity;
-    return { value, disabled, label: 'Team ' + value + (disabled ? ' · Full' : spaces) };
+    return { value, team: value, disabled, label: 'Team ' + value + (disabled ? ' · Full' : spaces) };
   });
   const guestSide = teamOptions.find(t => !t.disabled && t.value === side) ?? teamOptions.find(t => !t.disabled);
   const confirmed = rsvpIds.map(id => getPlayer(id) ?? (correcting ? { id, name: 'Former player', initials: '?' } : null)).filter(Boolean);
@@ -76,8 +78,8 @@ export function ManageTeamsPage({ params }) {
   function handleAssign(playerId, team) {
     const unassigning = teams[team].includes(playerId);
     if (correcting && unassigning) {
-      const warning = fixture.potm?.winnerId === playerId ? ' You will need to choose a new Player of the Match.' : '';
-      if (!window.confirm('Remove this player from the result? Their appearance and any votes they cast or received will be removed.' + warning)) return;
+      setRemoval({ playerId, team, correctionRevision });
+      return;
     }
     save(() => assignTeam(fixture.id, playerId, unassigning ? null : team, unassigning ? team : undefined, correctionRevision));
   }
@@ -102,6 +104,14 @@ export function ManageTeamsPage({ params }) {
       <Link className="back-btn" aria-label="Back to fixture" to={back}><ArrowLeft size={18} /></Link>
       <h1>Manage teams</h1>
     </header>
+    {removal && <AdminConfirmation title={'Remove ' + (getPlayer(removal.playerId)?.name || 'this player') + ' from the result?'}
+      description={'Their appearance and votes cast or received will be removed.' +
+        (fixture.potm?.winnerId === removal.playerId ? ' You will need to choose a new Player of the Match.' : '')}
+      actionLabel="Remove player" danger onCancel={() => setRemoval(null)}
+      onConfirm={() => {
+        setRemoval(null);
+        save(() => assignTeam(fixture.id, removal.playerId, null, removal.team, removal.correctionRevision));
+      }} />}
     <main className="page-content">
       <div className="team-management-counts">
         {sides.map(side => <div className={`attendance-team-${side.toLowerCase()}`} key={side}>

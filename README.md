@@ -15,10 +15,12 @@ Footscape brings local football games, team organisation and season stats togeth
 
 | Stage | What you can do |
 | --- | --- |
-| **Bring the squad together** | Create a community and share an invite link or code. Keep the group’s fixtures and standings private. |
+| **Bring the squad together** | Create a community and share an invite link or code. Keep your fixture list and standings inside the group. |
 | **Set the fixture** | Choose a pitch, kick-off time and player limit. Tap an open position to join a side. Use **Edit lineup** to drag shirts or tap a player and a destination. Hosts can swap across sides, change formations, name captains and lock the lineup. The bench shows the waitlist in order. Use **Match-day poster → Latest lineup** to share both teams in feed or story format. |
 | **Run the game** | Use **Track Scores** with or without a clock. Each goal, assist or card saves immediately. Hosts can switch players in **Manage Teams** during play. Goals stay with the team that scored them. Select **End Match** to finalize the result. |
 | **Look back** | Revisit the timeline and vote for Player of the Match. Choose **Share** below the pitch for a recap link or a downloadable full-time poster. Community admins can use **Edit match** to correct teams, scores, cards and fixture details while preserving the original full-time and voting deadline. |
+
+**Follow a match** · Share a fixture once. Anyone with the link can see kickoff details, follow the score and open the final recap without an account. The read-only view includes short lineup names, stats and match events. Team management, profiles and voting stay in the member workspace.
 
 **Playing solo?** Search public matches by venue or city and reserve a place on either side. You can join without a community. Free games confirm immediately, while paid bookings confirm after payment capture.
 
@@ -114,7 +116,7 @@ npm run preview
 
 - **API** — [render.yaml](render.yaml) defines the Render web service and health check. Set `CLIENT_URL` to the deployed frontend origin. Keep database, signing, email and payment secrets on the server.
 - **Web** — Deploy the Vite build from `dist/` on Vercel. Set both `VITE_API_URL` and `VITE_SOCKET_URL` before building. [vercel.json](vercel.json) handles client-side routes.
-- **Link previews** — The Vercel `/share/` rewrite points to the Render API. When self-hosting, update its destination and set `SHARE_SITE_URL` to the public web origin if it differs from the first entry in `CLIENT_URL`. Match links are signed using `SHARE_SECRET` or the existing `JWT_SECRET`. Rotating the signing key invalidates existing match previews. Share only with intended recipients. Anyone with the link can fetch the preview and messaging services may cache it.
+- **Link previews** — The Vercel `/share/` rewrite points to the Render API. When self-hosting, update its destination and set `SHARE_SITE_URL` to the public web origin if it differs from the first entry in `CLIENT_URL`. Match links are signed using `SHARE_SECRET` or the existing `JWT_SECRET`. Rotating the signing key invalidates existing match links and previews. Share only with intended recipients. Anyone with the link can fetch the preview and messaging services may cache it.
 - **Before launch** — Check signup and recovery, open an invite on another device, confirm live score updates across both screens, and verify that community results stay out of public rankings.
 
 </details>

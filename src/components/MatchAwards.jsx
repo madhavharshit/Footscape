@@ -52,7 +52,7 @@ function FinalPick({ fixture, players, busy, onSave, error }) {
     <div className="vote-controls">
       <Dropdown label="Final Player of the Match" value={player ? pick : ''} onChange={setPick} disabled={!!busy}
         options={[{ value: '', label: 'Choose a player' }, ...players.map(p => ({
-          value: p.id, label: p.name + ' · Team ' + p.team,
+          value: p.id, team: p.team, label: p.name + ' · Team ' + p.team,
         }))]} />
       <button type="button" className="btn btn-secondary" disabled={!!busy || !player}
         onClick={() => setReview(true)}>Review choice</button>

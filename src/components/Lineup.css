@@ -119,7 +119,10 @@
 .coaching button { padding:0 10px; font-size:12px }
 .coaching:empty { display:none }
 .reserves { padding:10px 16px; font-size:13px }
-.reserves summary { cursor:pointer; padding:6px 0 }
+.reserves summary { display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; min-height:44px; font-weight:800; list-style:none }
+.reserves summary::-webkit-details-marker { display:none }
+.reserves summary svg { color:var(--lime); transition:transform .18s ease }
+.reserves[open] summary svg { transform:rotate(180deg) }
 .reserves > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(84px,1fr)); gap:8px; margin:10px 0 }
 .touchline { padding:10px 3% 14px; background:linear-gradient(#162221,#0f1918); border-top:1px solid #ffffff16 }
 .touchline header { display:flex; align-items:center; gap:8px; min-height:28px; font-weight:800 }

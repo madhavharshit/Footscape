@@ -67,3 +67,40 @@ test("clearing notifications keeps the three newest for the signed-in user, incl
   assert.equal(otherNotice.dismissedAt, null);
   assert.deepEqual(await (await request("/clear-older", "PATCH", other)).json(), { keepFrom: null });
 });
+
+test("read receipts and bulk read refreshes only reach the signed-in user's devices", async t => {
+  process.env.JWT_SECRET = "notification-test-key";
+  const user = new User({ name: "Player" });
+  const item = new Notification({ user: user._id, title: "Full time", type: "fixture-completed", message: "Turf match", createdAt: new Date() });
+  t.mock.method(User, "findById", async () => user);
+  t.mock.method(Notification, "findOneAndUpdate", async (filter, update) => {
+    assert.equal(String(filter.user), user.id);
+    assert.equal(filter.dismissedAt, null);
+    if (filter._id !== item.id) return null;
+    item.readAt = update.readAt;
+    return item;
+  });
+  t.mock.method(Notification, "updateMany", async filter => {
+    assert.equal(String(filter.user), user.id);
+    assert.equal(filter.readAt, null);
+    assert.equal(filter.dismissedAt, null);
+  });
+  const events = [];
+  const app = express();
+  app.set("io", { to: room => ({ emit: (name, data) => events.push({ room, name, data }) }) });
+  app.use(notifications);
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const patch = path => fetch(`http://127.0.0.1:${server.address().port}/${path}`, {
+    method: "PATCH", headers: { Authorization: `Bearer ${jwt.sign({ userId: user.id }, process.env.JWT_SECRET)}` },
+  });
+  assert.equal((await patch("a".repeat(24) + "/read")).status, 404);
+  assert.equal(events.length, 0);
+  assert.equal((await patch(item.id + "/read")).status, 200);
+  assert.equal((await patch("read-all")).status, 200);
+  assert.deepEqual(events.map(e => e.name), ["notification:read", "notifications:read-all"]);
+  assert.ok(events.every(e => e.room === "user:" + user.id));
+  assert.equal(events[0].data.read, true);
+  assert.equal(events[0].data.id, item.id);
+});

@@ -163,7 +163,8 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
     return Object.assign(Promise.resolve(membership), { session: async () => membership });
   });
   t.mock.method(Membership, "find", filter => ({
-    select: async () => accounts.filter(account => account.id !== String(filter.user.$ne)).map(account => ({ user: account._id })),
+    select: async () => accounts.filter(account => account.id !== String(filter.user.$ne) &&
+      (!filter.user.$in || filter.user.$in.map(String).includes(account.id))).map(account => ({ user: account._id })),
   }));
   const stored = new Map();
   const notices = [];
@@ -486,6 +487,10 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.equal((await request("PATCH", url + "/teams", { ...teamChange, team: "B" })).status, 200);
   const ended = (await (await request("PATCH", url + "/end", {})).json()).fixture;
   assert.deepEqual(ended.result, { scoreA: 0, scoreB: 1, outcome: "team-b" });
+  const updatesAtEnd = notices.filter(item => item.type === "fixture-completed" && String(item.fixture) === ended.id);
+  assert.deepEqual(updatesAtEnd.map(item => String(item.user)).sort(),
+    [...ended.teams.A, ...ended.teams.B].filter(id => id !== organizer.id).sort());
+  assert.match(updatesAtEnd[0].message, /Team A 0 – 1 Team B/);
   assert.deepEqual(ended.stats[player.id], { goals: 1, assists: 1 });
   assert.equal(ended.events.at(-1).type, "yellow-card");
   assert.ok(ended.events.every(e => !e.elapsedSeconds));

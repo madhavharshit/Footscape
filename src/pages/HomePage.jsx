@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { Medal, ArrowUpRight, UsersRound, Bell, CalendarDays, CheckCheck, ListMinus, MapPin, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Medal, ArrowUpRight, UsersRound, CalendarDays, MapPin, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Dropdown } from '../components/Dropdown';
+import { NotificationCenter } from '../components/NotificationCenter';
 import { BrandMark } from '../components/Navigation';
 import { PitchPlay } from './AuthPitch';
 import { FixtureTile } from '../components/shared';
@@ -20,29 +21,7 @@ export function HomePage({ navigate }) {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
-  const { fixtures, currentUser, community, communities, selectCommunity, getScore, getStatus, notifications, markNotificationRead,
-    markAllNotificationsRead, clearOlderNotifications } = useApp();
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [clearing, setClearing] = useState(false);
-  const [clearStatus, setClearStatus] = useState('');
-  const [clearError, setClearError] = useState('');
-  const notificationBox = useRef(null);
-  const trigger = useRef(null);
-  const clearStatusText = useRef(null);
-  useEffect(() => {
-    if (clearStatus) clearStatusText.current?.focus();
-  }, [clearStatus]);
-  useEffect(() => {
-    if (!showNotifications) return;
-    const dismiss = event => {
-      if (event.key === 'Escape') { setShowNotifications(false); trigger.current?.focus(); }
-      if (event.type === 'pointerdown' && !notificationBox.current?.contains(event.target)) setShowNotifications(false);
-    };
-    document.addEventListener('keydown', dismiss);
-    document.addEventListener('pointerdown', dismiss);
-    return () => { document.removeEventListener('keydown', dismiss); document.removeEventListener('pointerdown', dismiss); };
-  }, [showNotifications]);
-  const unreadCount = notifications.filter(item => !item.read).length;
+  const { fixtures, currentUser, community, communities, selectCommunity, getScore, getStatus } = useApp();
   const awaitingKickoff = fixtures.filter(fixture => getStatus(fixture) === 'upcoming');
   const future = awaitingKickoff.filter(fixture => Date.parse(fixture.dateTime) >= now)
     .sort((a, b) => Date.parse(a.dateTime) - Date.parse(b.dateTime));
@@ -57,42 +36,9 @@ export function HomePage({ navigate }) {
   const score = live.length ? getScore(next) : null;
   const otherLive = live.slice(1);
   const otherUpcoming = live.length ? upcoming : upcoming.slice(1);
-  const openNotification = async item => {
-    if (!item.read) await markNotificationRead(item.id).catch(() => {});
-    setShowNotifications(false);
-    if (item.communityId && item.communityId !== community?.id) await selectCommunity(item.communityId);
-    if (item.fixtureId) navigate('fixture', { fixtureId: item.fixtureId });
-  };
-  const clearOlder = async () => {
-    setClearing(true);
-    setClearStatus('');
-    setClearError('');
-    try {
-      await clearOlderNotifications();
-      setClearStatus('Kept the latest 3 notifications.');
-    } catch (failure) {
-      setClearError(failure.message || 'Couldn’t clear older notifications.');
-    } finally { setClearing(false); }
-  };
-
   return <>
     <header className="page-header home-header"><h1><BrandMark />Matchday</h1>
-      <div ref={notificationBox} className="notification-box">
-        <button ref={trigger} className="btn-ghost notification-trigger" onClick={() => { setClearStatus(''); setClearError(''); setShowNotifications(open => !open); }} aria-label="Notifications" aria-expanded={showNotifications}>
-          <Bell size={20} />{unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}
-        </button>
-        {showNotifications && <section className="notification-panel" aria-label="Notifications">
-          <div className="notification-panel-header"><strong>Notifications</strong>{unreadCount > 0 && <button onClick={markAllNotificationsRead}><CheckCheck size={16} /> Mark all read</button>}</div>
-          {notifications.length ? <div className="notification-list">{notifications.map(item => <button key={item.id} className={'notification-item' + (item.read ? '' : ' is-unread')} onClick={() => openNotification(item)}>
-            <span className="notification-dot" /><span><strong>{item.title}</strong><small>{item.message}</small></span></button>)}</div> : <p className="notification-empty">New fixtures and match reminders will appear here.</p>}
-          {(notifications.length > 3 || clearStatus || clearError) && <footer className="notification-footer">
-            {clearStatus && <p role="status" tabIndex={-1} ref={clearStatusText}>{clearStatus}</p>}
-            {clearError && <p className="form-error" role="alert">{clearError}</p>}
-            {notifications.length > 3 && <button type="button" className="btn btn-secondary" disabled={clearing}
-              onClick={clearOlder}><ListMinus size={16} /> {clearing ? 'Clearing…' : 'Clear older · Keep latest 3'}</button>}
-          </footer>}
-        </section>}
-      </div>
+      <NotificationCenter navigate={navigate} now={now} />
     </header>
     <main className="page-content home-content">
       <section className="matchday-hero pitch-banner">

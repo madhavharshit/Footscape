@@ -38,12 +38,31 @@ test("social links expose scoped, escaped HTML and real JPEG previews before scr
   assert.equal((await get("recap/" + id + "/" + fixture + "/1")).status, 404);
   assert.equal((await get("fixture/" + id + "/bad/1")).status, 404);
   assert.equal(lookup.mock.callCount(), 0);
+  const view = (kind, key) => get(kind + "/" + id + "/" + key + "/data");
+  assert.equal((await view("fixture", recap)).status, 404);
+  assert.equal((await view("recap", "bad")).status, 404);
+  assert.equal((await view("invite", "UTD-1234")).status, 404);
+  assert.equal(lookup.mock.callCount(), 0);
+  Object.assign(match, { positions: { one: 2 }, captains: { A: "one" }, potmWinner: "one",
+    ballots: [{ voter: "private" }], waitlist: ["private"], createdBy: "private" });
+  for (const [kind, key] of [["recap", recap], ["fixture", fixture]]) {
+    const response = await view(kind, key);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    const data = await response.json();
+    assert.deepEqual(data.score, { a: 2, b: 0 });
+    assert.equal(data.winner, "RAJAT");
+    assert.equal(data.positions[data.captains.A], 2);
+    assert.equal(data.stats[data.teams.A[0]].goals, 2);
+    assert.deepEqual(data.events, []);
+    assert.doesNotMatch(JSON.stringify(data), /private|one|ballot|waitlist|createdBy/i);
+  }
+  assert.equal((await view("game", "public")).status, 200);
   for (const [path, label, target] of [
     ["invite/" + id + "/UTD-1234/23", "23 members", "/join/" + id + "/UTD-1234"],
-    ["recap/" + id + "/" + recap + "/4", "Team A 2 – 0 Team B", "/fixtures/" + id + "/summary"],
-    ["game/" + id + "/public/1", "Central Park", "/venues/matches/" + id],
+    ["recap/" + id + "/" + recap + "/4", "Team A 2 – 0 Team B", "/watch/recap/" + id + "/" + recap],
+    ["game/" + id + "/public/1", "Central Park", "/watch/game/" + id + "/public"],
     ["install/android/guide/1", "Android", "/install#android"],
-    ["fixture/" + id + "/" + fixture + "/1", "Turf", "/fixtures/" + id],
+    ["fixture/" + id + "/" + fixture + "/1", "Turf", "/watch/fixture/" + id + "/" + fixture],
   ]) {
     if (path.startsWith("fixture")) { match.status = "scheduled"; match.result = null; }
     const response = await get(path);
@@ -70,4 +89,18 @@ test("social links expose scoped, escaped HTML and real JPEG previews before scr
     const decoded = await loadImage(jpeg);
     assert.deepEqual([decoded.width, decoded.height], [1200, 630]);
   }
+  assert.equal((await view("recap", recap)).status, 404);
+  const upcoming = await (await view("fixture", fixture)).json();
+  assert.equal(upcoming.score, null);
+  match.startedAt = new Date(1000);
+  match.timer = { paused: true, pausedAt: new Date(67000), pausedDurationSeconds: 5 };
+  match.events.push({ type: "goal", team: "A", player: "one", message: "private", elapsedSeconds: 42 });
+  const live = await (await view("fixture", fixture)).json();
+  assert.equal(live.elapsed, 61);
+  assert.deepEqual(live.score, { a: 2, b: 0 });
+  assert.equal(live.events[0].message, "RAJAT");
+  match.liveTracking = false;
+  assert.equal((await (await view("fixture", fixture)).json()).elapsed, null);
+  match.community = null;
+  assert.equal((await view("fixture", fixture)).status, 404);
 });

@@ -1,0 +1,116 @@
+.inbox-trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  transition: color .16s, background .16s;
+}
+.inbox-trigger:is(:hover,[aria-expanded=true]) { color: var(--green); background: var(--green-light); }
+.inbox-trigger span {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 21px;
+  padding: 2px 4px;
+  font: 800 10px/13px Manrope, sans-serif;
+  color: var(--action-ink);
+  background: var(--action);
+  border: 2px solid var(--bg);
+  border-radius: 20px;
+}
+body:has(.inbox[open]) { overflow: hidden; }
+dialog.inbox {
+  position: fixed;
+  inset: var(--anchor-top) var(--anchor-right) auto auto;
+  margin: 0;
+  padding: 0;
+  width: min(408px, 100vw - 24px);
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 23px;
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 20px 72px #0005;
+  transform-origin: top right;
+}
+.inbox::backdrop { background: #04080625; }
+.inbox-body { display: flex; flex-direction: column; max-height: min(610px, 100dvh - var(--anchor-top) - 16px); }
+.inbox button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  min-height: 38px;
+  transition: color .15s, background .15s;
+}
+.inbox button:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+.inbox :is(header,footer,.inbox-tools,.inbox-tools > div) { display: flex; align-items: center; }
+.inbox header, .inbox-tools { justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.inbox header { padding: 12px 12px 2px 20px; }
+.inbox header h2 { font-size: 21px; }
+.inbox header button { width: 40px; color: var(--text-secondary); }
+.inbox-tools { padding: 8px 18px 14px; border-bottom: 1px solid var(--border-light); }
+.inbox-tools > div { padding: 3px; background: var(--bg); border-radius: 22px; }
+.inbox-tools div button { color: var(--text-secondary); border-radius: 20px; min-height: 33px; padding: 0 13px; }
+.inbox-tools button[aria-pressed=true] { background: var(--surface-2); color: var(--text-primary); box-shadow: 0 1px 5px #0001; }
+.inbox-tools b, .inbox-tools > button, .inbox-empty button { color: var(--green); font-weight: 800; }
+.inbox-feed { padding: 2px 10px 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.inbox .inbox-feed section h3 { padding: 14px 10px 7px; font-size: 10px; letter-spacing: .12em; color: var(--text-muted); text-transform: uppercase; }
+.inbox-row { display: flex; align-items: center; border-radius: 14px; margin-bottom: 3px; color: var(--text-secondary); }
+.inbox-row[data-unread=true] { background: color-mix(in srgb, var(--green-light) 56%, var(--surface)); color: var(--text-primary); }
+.inbox-row > svg { margin-inline: 12px; flex: none; color: var(--text-muted); pointer-events: none; }
+.inbox .inbox-story { text-align: left; flex: 1; min-width: 0; padding: 13px 0 13px 10px; display: grid; grid-template-columns: 35px minmax(0,1fr); overflow-wrap: anywhere; align-items: start; gap: 11px; }
+.inbox-symbol { display: grid; place-items: center; border-radius: 12px; width: 35px; height: 35px; background: var(--surface-2); }
+.inbox-row[data-unread=true] .inbox-symbol { color: var(--green); background: var(--surface); }
+.inbox-row[data-type=fixture-cancelled] .inbox-symbol { color: var(--red); }
+.inbox-row:is([data-type=fixture-updated],[data-type=fixture-reminder]) .inbox-symbol { color: var(--blue); }
+.inbox-story strong { display: block; font-size: 13px; font-weight: 800; letter-spacing: -.015em; }
+.inbox-story span span { display: block; color: var(--text-secondary); font-weight: 550; font-size: 12px; line-height: 1.55; margin-top: 2px; }
+.inbox-story small { display: block; color: var(--text-muted); font-size: 11px; font-weight: 650; margin-top: 5px; }
+.inbox .inbox-read { color: var(--green); width: 42px; min-height: 44px; }
+.inbox-read svg { border: 1px solid currentColor; border-radius: 50%; height: 20px; width: 20px; padding: 2px; }
+.inbox footer { gap: 12px; color: var(--text-secondary); padding: 5px 16px; font-size: 12px; border-top: 1px solid var(--border-light); justify-content: center; }
+.inbox footer button:last-child:not(:only-child), .inbox [role=alert] { color: var(--red); }
+.inbox [role=alert] { padding: 10px 18px; font-size: 13px; }
+.inbox-empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 38px 24px; }
+.inbox-empty svg { color: var(--green); margin-bottom: 4px; }
+.inbox-empty p { font-size: 13px; color: var(--text-secondary); max-width: 255px; }
+@media (hover:hover) {
+  .inbox-row:has(.inbox-story:enabled:hover), .inbox header button:hover, .inbox-read:hover { background: var(--surface-2); }
+  .inbox-tools > button:hover, .inbox footer button:hover { text-decoration: underline; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .inbox[open] { animation: footscape-pop .18s var(--motion-out); }
+  .inbox-feed { animation: footscape-fade .16s ease-out; }
+}
+@media (max-width: 600px), (max-height: 420px) {
+  dialog.inbox { inset: auto 0 0; width: 100%; border-radius: 24px 24px 0 0; border-width: 1px 0 0; }
+  .inbox::backdrop { background: #030705a6; backdrop-filter: blur(4px); }
+  .inbox-body { max-height: min(82dvh, 100dvh - env(safe-area-inset-top) - 12px); padding-bottom: env(safe-area-inset-bottom); }
+  .inbox header button { min-height: 44px; width: 44px; }
+  .inbox-tools div button { min-height: 38px; padding-inline: 11px; }
+  .inbox-tools { padding: 4px 14px 12px; }
+  .inbox footer button { min-height: 44px; }
+  @media (prefers-reduced-motion:no-preference) {
+    .inbox[open] { animation: inbox-rise .24s var(--motion-out); }
+    @keyframes inbox-rise { from { transform: translateY(12%); opacity: 0; } }
+  }
+}
+@media (max-height: 420px) {
+  .inbox-body { max-height: 96dvh; }
+  .inbox header { padding-block: 0; }
+  .inbox-tools { padding-block: 2px; }
+}

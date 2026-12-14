@@ -5,12 +5,13 @@ export const getAuthToken = () => localStorage.getItem(TOKEN_KEY);
 export const setAuthToken = (token) => localStorage.setItem(TOKEN_KEY, token);
 export const clearAuthToken = () => localStorage.removeItem(TOKEN_KEY);
 
-export async function apiRequest(path, options = {}) {
-  const token = getAuthToken();
+export async function apiRequest(path, { anonymous = false, ...options } = {}) {
+  const token = anonymous ? null : getAuthToken();
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
+    ...(anonymous && { credentials: 'omit', referrerPolicy: 'no-referrer' }),
     headers: {
-      'Content-Type': 'application/json',
+      ...(!anonymous && { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },

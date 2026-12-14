@@ -412,11 +412,6 @@
 .admin-confirmation::backdrop { background: #030605a8; backdrop-filter: blur(5px); }
 .admin-danger-button { border-color: color-mix(in srgb, var(--red) 40%, var(--surface)); background: var(--team-b-bg); }
 .admin-danger-button:hover:enabled { border-color: var(--red); }
-.notification-count { top: 0; right: -3px; font-size: 10px; height: 19px; min-width: 19px; color: var(--ink); background: var(--lime); }
-.notification-panel { max-height: clamp(140px, 100dvh - 210px, 460px); }
-.notification-item strong { font-size: 14px; }
-.notification-item small, .notification-panel-header button { font-size: 12px; }
-.notification-item:hover { background: var(--surface-2); }
 
 @media (prefers-reduced-motion: no-preference) {
   .destination::after, .destination svg, .hero-action svg, .venue-side-bar i { transition: transform .32s var(--motion-out), width .32s var(--motion-out); }
@@ -473,7 +468,6 @@
   .venue-city-select { flex: 1 1 auto; }
   .app-shell .auth-tabs button { padding-inline: 6px; font-size: 13px; }
   .schedule-two-col { grid-template-columns: minmax(0, 1fr); }
-  .notification-panel { max-height: min(420px, 100dvh - 172px); }
 }
 @media (max-width: 390px) {
   .page-header { gap: 8px; }
@@ -533,3 +527,19 @@
 .guest-link-toggle svg:first-child { color: var(--green); }
 .guest-link-toggle svg:last-child { margin-left: auto; color: var(--text-secondary); }
 .guest-link-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
+
+.live-topbar .share-control { position: relative; }
+.live-topbar .share-control small, .live-topbar .share-link {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  max-width: 72vw;
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 8px 12px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+}
+.live-topbar .share-link { width: min(280px, 72vw); top: calc(100% + 40px); }

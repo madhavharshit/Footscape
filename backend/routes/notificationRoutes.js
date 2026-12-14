@@ -22,13 +22,16 @@ router.patch("/:notificationId/read", async (req, res, next) => {
       { new: true },
     );
     if (!notification) return res.status(404).json({ message: "Notification not found" });
-    return res.json({ notification: serializeNotification(notification) });
+    const item = serializeNotification(notification);
+    req.app.get("io")?.to(`user:${req.user.id}`).emit("notification:read", item);
+    return res.json({ notification: item });
   } catch (error) { return next(error); }
 });
 
 router.patch("/read-all", async (req, res, next) => {
   try {
     await Notification.updateMany({ user: req.user._id, readAt: null, dismissedAt: null }, { readAt: new Date() });
+    req.app.get("io")?.to(`user:${req.user.id}`).emit("notifications:read-all");
     return res.json({ ok: true });
   } catch (error) { return next(error); }
 });
