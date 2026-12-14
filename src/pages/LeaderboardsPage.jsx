@@ -1,3 +1,4 @@
+import { ViewSwitch } from '../components/ViewSwitch';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
@@ -27,7 +28,9 @@ export function LeaderboardsPage() {
   const [metric, setMetric] = useState('goals');
   const [switching, setSwitching] = useState(false);
   const [communityError, setCommunityError] = useState('');
-  const communityView = params.get('scope') === 'community';
+  // City links shared before the scope parameter was added still open public results.
+  const scope = params.get('scope');
+  const communityView = scope === 'community' || (!scope && !requestedCity && Boolean(currentUser));
 
   async function chooseCommunity(id) {
     setSwitching(true);
@@ -44,16 +47,11 @@ export function LeaderboardsPage() {
       {!currentUser && <Link to="/auth?mode=login" className="leaderboard-sign-in">Sign in</Link>}
     </header>
     <main className="page-content season-content">
-      <div className={`auth-tabs leaderboard-switch ${communityView ? 'is-signup' : 'is-login'}`} role="group" aria-label="Leaderboard scope">
-        <span className="auth-tab-indicator" aria-hidden="true" />
-        <button type="button" aria-pressed={!communityView} className={!communityView ? 'active' : ''} onClick={() => setParams({})}>
-          <Globe2 size={16} aria-hidden="true" /> Global
-        </button>
-        <button type="button" aria-pressed={communityView} className={communityView ? 'active' : ''}
-          onClick={() => setParams({ scope: 'community' })}>
-          <UsersRound size={16} aria-hidden="true" /> Community
-        </button>
-      </div>
+      <ViewSwitch label="Leaderboard scope" value={communityView ? 'community' : 'global'}
+        onChange={scope => setParams({ scope })} options={[
+          { value: 'community', label: 'Community', icon: UsersRound },
+          { value: 'global', label: 'Global', icon: Globe2 },
+        ]} />
       {communityView ? community ? <>
         <section className="card season-heading">
           <div><span className="season-kicker">Community</span><h2>{community.name}</h2></div>
@@ -68,7 +66,7 @@ export function LeaderboardsPage() {
       </section> : <>
         <section className="card season-heading">
           <div><span className="season-kicker">Public matches</span><h2>Global standings</h2><p>Results from completed public venue matches.</p></div>
-          <Dropdown label="Filter by city" value={city} onChange={value => setParams(value ? { city: value } : {})}
+          <Dropdown label="Filter by city" value={city} onChange={value => setParams(value ? { scope: 'global', city: value } : { scope: 'global' })}
             leadingIcon={<MapPin className="dropdown-leading-icon" size={15} aria-hidden="true" />}
             options={[{ value: '', label: 'All cities' }, ...cityOptions]} />
         </section>

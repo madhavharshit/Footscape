@@ -129,6 +129,10 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .auth-tabs .auth-tab-indicator { border-radius: var(--pill); background: var(--action); }
 .auth-tabs button { min-height: 44px; color: var(--text-muted); }
 .auth-tabs button.active { color: var(--action-ink); }
+.view-switch { width: 100%; }
+.view-switch button { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 44px; }
+@media (min-width: 900px) { .view-switch { max-width: 390px; } }
+
 .auth-public-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 16px; margin-top: 18px; border-top: 1px solid var(--border-light); }
 .auth-public-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-size: 13px; font-weight: 750; }
 .auth-public-links a:hover { text-decoration: underline; text-underline-offset: 4px; }

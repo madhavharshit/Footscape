@@ -84,7 +84,7 @@ export function FixtureDetailPage({ params, navigate }) {
         {error && !callingOff && <p className="form-error" role="alert">{error}</p>}
         {status === 'upcoming' && <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />}
 
-        {canViewTeams && <Lineup match={fixture} />}
+        {canViewTeams && <Lineup match={fixture} displayOnly />}
         {/* Action buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {status === 'live' && <button className="btn btn-primary" onClick={handleLiveMatch}>

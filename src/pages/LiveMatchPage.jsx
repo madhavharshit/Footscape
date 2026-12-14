@@ -1,3 +1,4 @@
+import { Lineup } from '../components/Lineup';
 import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlayer';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy, Undo2 } from 'lucide-react';
@@ -123,12 +124,22 @@ export function LiveMatchPage({ params, navigate }) {
       <div className="live-score"><div><small>Team A</small><strong key={score.a}>{score.a}</strong></div><span>–</span><div><small>Team B</small><strong key={score.b}>{score.b}</strong></div></div>
     </div>
 
-    <div className="live-tabs" role="group" aria-label="Match view">{['stats', 'events'].map((item) => <button key={item} aria-pressed={tab === item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item === 'stats' ? 'Stats' : `Events${events.length ? ` (${events.length})` : ''}`}</button>)}</div>
+    <div className="live-tabs" role="group" aria-label="Match view">
+      {Object.entries({
+        stats: 'Stats',
+        lineup: 'Lineup',
+        events: events.length ? `Events (${events.length})` : 'Events',
+      }).map(([key, label]) => <button key={key} aria-pressed={tab === key} className={tab === key ? 'active' : ''}
+        onClick={() => setTab(key)}>{label}</button>)}
+    </div>
     <div className={`page-content live-content${canHost ? ' live-content-host' : ''}`}>
       {host && <div className="score-tools">
         <small role="status">{early ? 'Scoring opens at the scheduled kickoff.' : decisionBusy || isSavingEvent ? 'Saving…' : 'Changes save automatically'}</small>
         {(!fixture.lineupLocked || fixture.startedAt) && <button className="btn btn-secondary" onClick={() => navigate('manage-teams', { fixtureId: fixture.id })}>Manage Teams</button>}
       </div>}
+      {tab === 'lineup' && (fixture.teams.A.length || fixture.teams.B.length
+        ? <Lineup match={fixture} displayOnly />
+        : <p className="live-empty">Teams have not been assigned yet.</p>)}
       {tab === 'stats' && <>
         <div className="live-table-heading"><span>Player</span><span>Goals</span><span>Assists</span>
           {canHost && <span className="live-cards-heading">Cards</span>}

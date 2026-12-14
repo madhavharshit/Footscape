@@ -101,3 +101,21 @@ test('lineup labels are unique across the pitch and bench and stable on swaps', 
   const f = { status: 'scheduled', revision: 1, startedAt: 'today', lineupLocked: true };
   assert.ok(moveIntent(f, { side:'B', player:'1', revision:1 }, { side:'A', slot:1 }, true));
 });
+
+test('lineup contributions follow current player stats through corrections, swaps and full time', () => {
+  const players = [{ id: 'one', name: 'Ada' }, { id: 'two', name: 'Bo' }];
+  const read = fixture => lineup(fixture, players).map(side => {
+    const { player } = side.rows.flat().find(s => s.player);
+    return [player.id, player.goals, player.assists];
+  });
+  for (const liveTracking of [true, false]) {
+    const fixture = { ...match, teams: { A: ['one'], B: ['two'] }, liveTracking, status: 'scheduled', startedAt: '2026-12-15T12:01:00Z' };
+    assert.deepEqual(read(fixture), [['one', 0, 0], ['two', 0, 0]]);
+    fixture.stats = { one: { goals: 3, assists: 1 }, two: { assists: 4 } };
+    assert.deepEqual(read(fixture), [['one', 3, 1], ['two', 0, 4]]);
+    fixture.stats = { one: { goals: 2, assists: 0 }, two: { assists: 4 } };
+    fixture.teams = { A: ['two'], B: ['one'] };
+    assert.deepEqual(read(fixture), [['two', 0, 4], ['one', 2, 0]]);
+    assert.deepEqual(read({ ...fixture, status: 'completed' }), read(fixture));
+  }
+});

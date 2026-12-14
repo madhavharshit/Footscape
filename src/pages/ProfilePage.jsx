@@ -34,7 +34,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   const { state } = useLocation();
   const playerId = params.playerId?.toLowerCase() || currentUser?.id;
   const isOwnProfile = !publicProfile && playerId === currentUser?.id;
-  const backPath = publicProfile ? `/leaderboards${state?.city ? `?city=${encodeURIComponent(state.city)}` : ''}`
+  const backPath = publicProfile ? `/leaderboards?scope=global${state?.city ? `&city=${encodeURIComponent(state.city)}` : ''}`
     : state?.fromFixture || (state?.fromLeaderboard ? '/leaderboards?scope=community' : '/community');
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');

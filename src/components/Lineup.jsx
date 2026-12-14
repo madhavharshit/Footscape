@@ -30,6 +30,41 @@ function Kit({ captain }) {
   </svg>;
 }
 
+function StatMark({ goal }) {
+  return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    {goal ? <>
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 7l5 3.6-1.9 5.9H8.9L7 10.6zM9 2.4h6L12 5zm-7 7L4 5l1 4zm20 0L20 5l-1 4zM4 18l4-1 1 4zm16 0-4-1-1 4z"/>
+    </> : <g transform="rotate(-30 12 12)">
+      <path d="M2 7q0-2 2-2l2 2q3 2 6-1l5 5 4 1.5q2 1 1 4H2zM3 17h3v2H3zm5 0h2v2H8zm7 0h2v2h-2zm4 0h2v2h-2z"/>
+      <path d="M11 8l-2 2m5 0-2 2m5 0-2 2" fill="none" stroke="white" strokeWidth="1.5" />
+    </g>}
+  </svg>;
+}
+
+function StatBadges({ goal = false, count }) {
+  if (!count) return null;
+  // Small stacks match the pitch graphic. Keep larger totals inside the player's lane.
+  const stacked = count <= 3;
+  return <span className={goal ? 'kit-tally goals' : 'kit-tally assists'} aria-hidden="true">
+    {Array.from({ length: stacked ? count : 1 }, (_, i) =>
+      <span className="kit-mark" key={stacked ? i : count}>
+        <StatMark goal={goal} />{!stacked && count}
+      </span>)}
+  </span>;
+}
+
+function PlayerKit({ player }) {
+  return <span className="kit-content">
+    <span className="kit-graphic">
+      <Kit captain={player.captain} />
+      <StatBadges count={player.assists} />
+      <StatBadges goal count={player.goals} />
+    </span>
+    <Name name={player.label} />
+  </span>;
+}
+
 function Name({ name }) {
   const label = lineupName(name);
   return <b style={{ '--letters': Array.from(label).length }}>{label}</b>;
@@ -87,12 +122,12 @@ function Queue({ ids, busy, onWait, labels }) {
   </section>;
 }
 
-export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide }) {
+export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide, displayOnly = false }) {
   const { players, currentUser } = useApp();
   const labels = matchLabels(match, players);
   const teams = lineup(match, players, labels);
   const liveEditor = Boolean(change && match.startedAt && match.status === 'scheduled' && !match.bookings);
-  const locked = !liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed');
+  const locked = displayOnly || (!liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed'));
   const full = match.capacity != null && match.rsvpIds?.length >= match.capacity && !match.rsvpIds.includes(currentUser.id);
   const [editing, edit] = useState(false);
   const [picked, pick] = useState(null);
@@ -156,31 +191,32 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
   function spot(team, card, point) {
     const { side } = team;
     const { slot, player, role, held } = card;
+    if (displayOnly && !player) return null;
     const s = { ...card, side };
     const self = player?.id === currentUser.id;
     const active = moving ? player && source?.player === player.id : selected?.side === side && selected.slot === slot;
     const canUse = !busy && (moving ? !held && !!(player || source) &&
       (!match.bookings || !source || source.side === side) : isOpen(s));
     const description = ['Team ' + side, role, player ? player.name : held ? 'Held' : isOpen(s) || moving ? 'Open' : 'Unavailable',
-      player?.nickname, player?.captain && 'Captain', self && 'You'].filter(Boolean).join(' · ');
+      player?.nickname, player?.captain && 'Captain', self && 'You',
+      player?.goals && (player.goals === 1 ? '1 goal' : player.goals + ' goals'),
+      player?.assists && (player.assists === 1 ? '1 assist' : player.assists + ' assists')].filter(Boolean).join(' · ');
     const coords = point ? { '--x': point[0]*100+'%', '--y':point[1]*100+'%' } : {};
-    return <button type="button" className="shirt" key={side + slot} data-spot={side+slot} data-side={side}
-      data-mine={self} data-filled={!!player} data-gk={role === 'GK'} style={coords}
-      aria-label={description} aria-pressed={!!active}
-      title={player ? player.label + ' · ' + role + (player.captain ? ' · Captain' : '') : description}
+    const props = {
+      className: 'shirt', 'data-spot': side + slot, 'data-side': side, 'data-mine': self,
+      'data-filled': !!player, 'data-gk': role === 'GK', style: coords,
+      'aria-label': description, title: description,
+    };
+    if (displayOnly) return <span {...props} key={side + slot} role="img"><PlayerKit player={player} /></span>;
+    return <button type="button" key={side + slot} {...props} aria-pressed={!!active}
       aria-disabled={!canUse} tabIndex={canUse ? 0 : -1}
       onPointerDown={e => start(e,s)} onPointerMove={move} onPointerUp={e => finish(e)}
       onPointerCancel={e => finish(e,true)} onLostPointerCapture={e => finish(e,true)}
       onClick={e => { if (canUse && (!e.detail || !suppress.current)) activate(s); }}>
-      <span className="kit-content" key={player?.id || 'empty'}>
-        {player ? <>
-          <Kit captain={player.captain} />
-          <Name name={player.label} />
-        </> : <>
-          <i>{held || (!isOpen(s) && !moving) ? <Lock size={13}/> : <Plus size={17}/>}</i>
-          <b>{held ? 'Held' : role}</b>
-        </>}
-      </span>
+      {player ? <PlayerKit key={player.id} player={player} /> : <span className="kit-content">
+        <i>{held || (!isOpen(s) && !moving) ? <Lock size={13}/> : <Plus size={17}/>}</i>
+        <b>{held ? 'Held' : role}</b>
+      </span>}
     </button>;
   }
 
@@ -189,16 +225,16 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
     <header className="team-strip">
       {teams.map(team => <div data-side={team.side} key={team.side}>
         <strong>Team {team.side}</strong>
-        <small>{team.count}{(match.capacity != null || match.sideCapacity || match.playersPerSide) ? ' / '+team.limit : ' in'}</small>
+        {!displayOnly && <small>{team.count}{(match.capacity != null || match.sideCapacity || match.playersPerSide) ? ' / '+team.limit : ' in'}</small>}
       </div>)}
       {change && !locked ? <button disabled={busy} aria-pressed={!!moving} onClick={() => { pick(null); edit(!editing); }}>
-        {moving ? <Check size={15}/> : <Move size={15}/>}{moving ? 'Done' : 'Edit lineup'}</button> : <span>{locked ? <Lock size={14}/> : 'VS'}</span>}
+        {moving ? <Check size={15}/> : <Move size={15}/>}{moving ? 'Done' : 'Edit lineup'}</button> : <span>{locked && !displayOnly ? <Lock size={14}/> : 'VS'}</span>}
     </header>
-    <div className="playbook" role="status">
+    {!displayOnly && <div className="playbook" role="status">
       {mine && <strong>You · {mine.side} / {mine.role}</strong>}
       {waiting >= 0 && <strong>Waitlist #{waiting+1}</strong>}
       <span>{hint}</span>
-    </div>
+    </div>}
     <div className="stadium">
       <div className="turf">
         <Pitch />
@@ -218,12 +254,12 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
           aria-pressed={shape === t.formation} onClick={() => change({ side:t.side, formation:shape })}>{shape}</button>)}
       </div>)}
     </div>}
-    {teams.map(t => t.bench.length > 0 && <details className="reserves" key={t.side}>
-      <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length} / {t.bench.length}</summary>
+    {teams.map(t => (displayOnly ? t.bench.some(s => s.player) : t.bench.length > 0) && <details className="reserves" key={t.side}>
+      <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length}{!displayOnly && ' / ' + t.bench.length}</summary>
       <div>{t.bench.map(s => spot(t,s))}</div>
     </details>)}
-    {match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
-    {change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
+    {!displayOnly && match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
+    {!displayOnly && change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
       {locked ? <Unlock size={15}/> : <Lock size={15}/>}{locked ? 'Reopen lineup' : 'Confirm & lock lineup'}</button>}
   </section>;
 }

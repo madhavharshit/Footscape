@@ -39,9 +39,6 @@ a.season-player:hover, .season-result:hover { color: var(--green); }
 .season-empty { margin-top: 13px; color: var(--text-secondary); }
 @media (min-width: 740px) { .season-columns { grid-template-columns: 1fr 1fr; } }
 
-.leaderboard-switch { width: 100%; }
-.leaderboard-switch button { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 44px; }
-@media (min-width: 900px) { .leaderboard-switch { max-width: 390px; } }
 .season-heading p { color: var(--text-secondary); margin-top: 5px; }
 .season-heading > .dropdown-trigger { width: min(100%, 210px); }
 .season-year-filter { display: flex; justify-content: flex-end; }

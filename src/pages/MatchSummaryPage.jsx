@@ -1,6 +1,9 @@
+import { useState } from 'react';
+import { Lineup } from '../components/Lineup';
+import { ViewSwitch } from '../components/ViewSwitch';
 import { DeleteFixture } from '../components/DeleteFixture';
 import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlayer';
-import { ArrowLeft, CalendarDays, Goal, MapPin, MessageSquare, Trophy, Undo2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChartNoAxesColumn, Clock3, Goal, MapPin, MessageSquare, Trophy, Undo2 } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { Avatar } from '../components/shared';
 import { MatchPoster } from '../components/MatchPoster';
@@ -23,8 +26,6 @@ export function MatchSummaryPage({ params }) {
   const cancelled = fixture.status === 'cancelled';
   const score = getScore(fixture);
   const { performances, awards, events } = matchRecap(fixture, getPlayer);
-  const contributors = performances.filter(p => p.goals > 0 || p.assists > 0);
-  const cards = playerCards(fixture.events);
   const date = new Date(fixture.dateTime);
   const place = [fixture.venue, fixture.city].filter(Boolean).join(' · ');
   const hasScore = !cancelled && (completed || Boolean(fixture.result) || performances.some(player => player.goals > 0));
@@ -51,6 +52,11 @@ export function MatchSummaryPage({ params }) {
         <p className="recap-result">{cancelled ? 'The host called off this match before kickoff.' : completed ? outcome : hasScore ? 'Last recorded score' : 'No score has been recorded yet.'}</p>
       </section>
 
+      {!cancelled && <>
+        {performances.length > 0 && <Lineup match={fixture} displayOnly />}
+        <RecapDetails key={fixture.id} fixture={fixture} performances={performances} events={events} />
+      </>}
+
       {completed && <>
         <MatchPoster match={fixture} community={community?.name} score={score} />
         <MatchAwards key={fixture.id} fixture={fixture} players={performances} />
@@ -71,43 +77,49 @@ export function MatchSummaryPage({ params }) {
         </div>
       </section>}
 
-      {!cancelled && <div className={fixture.liveTracking === false && !events.length ? undefined : 'recap-columns'}>
-        {(fixture.liveTracking !== false || events.length > 0) && <section className="card recap-panel" aria-labelledby="recap-timeline-heading">
-          <h3 id="recap-timeline-heading">Match timeline</h3>
-          {events.length ? <ol className={fixture.liveTracking === false ? 'recap-timeline untimed' : 'recap-timeline'}>
-            {events.map((event, index) => {
-              const isGoal = event.type === 'goal';
-              const card = cardLabels[event.type];
-              const decision = refereeLabels[event.type];
-              const Icon = decision ? Undo2 : isGoal ? Goal : MessageSquare;
-              const iconClass = card ? event.type === 'yellow-card' ? 'recap-booking-icon' : 'recap-dismissal-icon' : '';
-              const label = card || decision || (isGoal ? [event.team && `Team ${event.team}`, 'Goal'].filter(Boolean).join(' · ') : 'Match update');
-              return <li key={event.id || index} className={event.overturned ? 'event-overturned' : isGoal ? 'recap-goal' : undefined}>
-                {fixture.liveTracking !== false && <span className="recap-clock" aria-label={`Elapsed time ${matchClock(event.elapsedSeconds)}`}>{matchClock(event.elapsedSeconds)}</span>}
-                <span className={`recap-event-icon ${iconClass}`}>{card ? <CardMark type={event.type} /> : <Icon size={16} aria-hidden="true" />}</span>
-                <div><strong>{label}{event.overturned && (isGoal ? ' · Overturned' : ' · Revoked')}</strong>
-                  <p>{isGoal && event.scorer ? <CommunityPlayerName name={event.scorer} nickname={getPlayer(event.playerId)?.nickname} /> : <>{event.message}<NicknameBadge nickname={getPlayer(event.playerId)?.nickname} /></>}</p></div>
-              </li>;
-            })}
-          </ol> : <p className="recap-empty">No timed events were recorded for this match.</p>}
-        </section>}
-
-        <section className="card recap-panel" aria-labelledby="recap-stats-heading">
-          <h3 id="recap-stats-heading">Player stats</h3>
-          {contributors.length ? <table className="recap-stats" aria-labelledby="recap-stats-heading">
-            <thead><tr><th scope="col">Player</th><th scope="col">Goals</th><th scope="col">Assists</th></tr></thead>
-            <tbody>{contributors.map(player => <tr key={player.id}>
-              <th scope="row">
-                <span className="recap-player"><Avatar initials={player.initials} /><span><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /><small className={player.team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {player.team}</small><PlayerCardStatus type={cards.get(player.id)} /></span></span>
-              </th>
-              <td>{player.goals || '–'}</td><td>{player.assists || '–'}</td>
-            </tr>)}</tbody>
-          </table> : <p className="recap-empty">No goals or assists recorded.</p>}
-        </section>
-      </div>}
-
       <ShareButton title={fixture.title} label={cancelled ? 'Share fixture' : 'Share match recap'} />
       <DeleteFixture fixture={fixture} />
     </main>
   </>;
+}
+
+function RecapDetails({ fixture, performances, events }) {
+  const { getPlayer } = useApp();
+  const [view, setView] = useState('stats');
+  const contributors = performances.filter(p => p.goals > 0 || p.assists > 0);
+  const cards = playerCards(fixture.events);
+  return <div className="recap-details">
+    <ViewSwitch label="Match details" value={view} onChange={setView} options={[
+      { value: 'stats', label: 'Player Stats', icon: ChartNoAxesColumn },
+      { value: 'timeline', label: 'Match Timeline', icon: Clock3 },
+    ]} />
+    {view === 'stats' ? <section className="card recap-panel" key="stats" aria-label="Player stats">
+      {contributors.length ? <table className="recap-stats" aria-label="Player stats">
+        <thead><tr><th scope="col">Player</th><th scope="col">Goals</th><th scope="col">Assists</th></tr></thead>
+        <tbody>{contributors.map(player => <tr key={player.id}>
+          <th scope="row">
+            <span className="recap-player"><Avatar initials={player.initials} /><span><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /><small className={player.team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {player.team}</small><PlayerCardStatus type={cards.get(player.id)} /></span></span>
+          </th>
+          <td>{player.goals || '–'}</td><td>{player.assists || '–'}</td>
+        </tr>)}</tbody>
+      </table> : <p className="recap-empty">No goals or assists recorded.</p>}
+    </section> : <section className="card recap-panel" key="timeline" aria-label="Match timeline">
+      {events.length ? <ol className={fixture.liveTracking === false ? 'recap-timeline untimed' : 'recap-timeline'}>
+        {events.map((event, index) => {
+          const isGoal = event.type === 'goal';
+          const card = cardLabels[event.type];
+          const decision = refereeLabels[event.type];
+          const Icon = decision ? Undo2 : isGoal ? Goal : MessageSquare;
+          const iconClass = card ? event.type === 'yellow-card' ? 'recap-booking-icon' : 'recap-dismissal-icon' : '';
+          const label = card || decision || (isGoal ? [event.team && `Team ${event.team}`, 'Goal'].filter(Boolean).join(' · ') : 'Match update');
+          return <li key={event.id || index} className={event.overturned ? 'event-overturned' : isGoal ? 'recap-goal' : undefined}>
+            {fixture.liveTracking !== false && <span className="recap-clock" aria-label={`Elapsed time ${matchClock(event.elapsedSeconds)}`}>{matchClock(event.elapsedSeconds)}</span>}
+            <span className={`recap-event-icon ${iconClass}`}>{card ? <CardMark type={event.type} /> : <Icon size={16} aria-hidden="true" />}</span>
+            <div><strong>{label}{event.overturned && (isGoal ? ' · Overturned' : ' · Revoked')}</strong>
+              <p>{isGoal && event.scorer ? <CommunityPlayerName name={event.scorer} nickname={getPlayer(event.playerId)?.nickname} /> : <>{event.message}<NicknameBadge nickname={getPlayer(event.playerId)?.nickname} /></>}</p></div>
+          </li>;
+        })}
+      </ol> : <p className="recap-empty">No events were recorded for this match.</p>}
+    </section>}
+  </div>;
 }

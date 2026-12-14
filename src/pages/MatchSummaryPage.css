@@ -25,8 +25,16 @@
 .recap-award ul { list-style: none; margin: 6px 0; display: grid; gap: 4px; }
 .recap-award li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; }
 .recap-award li span, .recap-award p { color: var(--text-secondary); font-size: 13px; }
-.recap-columns { display: grid; gap: 16px; align-items: start; }
-.recap-timeline { list-style: none; margin-top: 10px; }
+.recap-details { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.recap-details .view-switch { justify-self: center; max-width: 430px; }
+.recap-details .recap-panel { padding-block: 10px; }
+.recap-details .recap-empty { margin: 12px 0; text-align: center; }
+@media (max-width: 360px) { .recap-details .view-switch svg { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .recap-details .recap-panel { animation: recap-in .2s ease-out; }
+  @keyframes recap-in { from { opacity: .45; transform: translateY(3px); } }
+}
+.recap-timeline { list-style: none; margin: 0; }
 .recap-timeline li { display: grid; grid-template-columns: 42px 30px minmax(0, 1fr); gap: 7px; align-items: start; padding: 9px 0; }
 .recap-timeline li + li { border-top: 1px solid var(--border-light); }
 .recap-clock { color: var(--text-muted); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; margin-top: 6px; }
@@ -34,7 +42,7 @@
 .recap-goal .recap-event-icon { background: var(--green-light); color: var(--green); }
 .recap-timeline strong { font-size: 13px; }
 .recap-timeline p { color: var(--text-secondary); font-size: 13px; }
-.recap-stats { width: 100%; margin-top: 8px; table-layout: fixed; border-collapse: collapse; }
+.recap-stats { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .recap-stats th, .recap-stats td { padding: 8px 3px; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
 .recap-stats thead th { color: var(--text-secondary); width: 60px; white-space: nowrap; }
 .recap-stats th:first-child { text-align: left; width: auto; }
@@ -42,4 +50,3 @@
 .recap-player { display: flex; align-items: center; gap: 7px; }
 .recap-player small { display: block; margin-top: 2px; font-size: 11px; }
 .recap-empty { color: var(--text-secondary); margin-top: 8px; }
-@media (min-width: 760px) { .recap-columns { grid-template-columns: 1fr 1fr; } }

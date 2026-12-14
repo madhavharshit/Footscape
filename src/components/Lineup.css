@@ -169,3 +169,30 @@
   .lineup-zone .poster-control > button { padding:7px 10px; font-size:12px }
 }
 @media (prefers-reduced-motion:reduce) { .arena .shirt .kit-content { scale:1 } }
+
+/* Pin contributions to the shirt hem, independent of the length of the name. */
+.kit-graphic { position:relative; display:block; --mark:clamp(12px,min(2.05cqw,4.2cqh),19px) }
+.kit-tally {
+  display:flex; position:absolute; bottom:0; gap:0; color:#101915;
+  font-size:calc(var(--mark) * .72); font-weight:850; font-variant-numeric:tabular-nums;
+  filter:drop-shadow(0 1px 1.5px #00160fc9);
+}
+.kit-tally.goals { left:calc(50% + 2px) }
+.kit-tally.assists { right:calc(50% + 2px); flex-direction:row-reverse }
+.kit-mark {
+  display:flex; align-items:center; justify-content:center; flex:none;
+  height:var(--mark); min-width:var(--mark); padding-inline:1px;
+  border-radius:99px; background:white; box-shadow:0 0 0 1px #0b211cf0;
+}
+.kit-mark svg { width:calc(var(--mark) - 2px); height:auto }
+.kit-mark + .kit-mark { margin-inline-start:calc(-.35 * var(--mark)) }
+.assists .kit-mark + .kit-mark { margin-inline:0 calc(-.35 * var(--mark)) }
+.kit-mark:only-child { padding-inline:2px }
+.kit-mark:only-child svg { width:calc(var(--mark) - 3px) }
+@container arena (max-width:659px) {
+  .kit-graphic { --mark:clamp(12px,min(4.3cqw,3cqh),18px) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .kit-mark { animation:stat-pop .28s cubic-bezier(.2,.8,.38,1.4) backwards }
+  @keyframes stat-pop { from { opacity:0; transform:translateY(3px) scale(.65) } }
+}

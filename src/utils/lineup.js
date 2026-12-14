@@ -43,9 +43,11 @@ export function lineup(match, people = [], labels = matchLabels(match, people)) 
     const card = ({ slot, role }) => {
       const id = slots[slot];
       const person = names.get(id);
+      const stats = match.stats?.[id];
       const name = person?.name || 'Former player';
       return { slot, role, held: !id && match.held?.[side]?.includes(slot),
         player: id ? { id, name, label: labels.get(id), nickname: person?.nickname, initials: person?.initials || name.split(' ').map(w => w[0]).join('').slice(0,2),
+          goals: stats?.goals ?? 0, assists: stats?.assists ?? 0,
           captain: match.captains?.[side] === id } : null };
     };
     const rows = pitchRows(starters, formation).map(row => row.map(card));
