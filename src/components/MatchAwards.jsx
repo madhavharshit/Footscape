@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useClock } from '../utils/useClock';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Crosshair, Footprints, Medal, Trophy, UsersRound } from 'lucide-react';
 import { Dropdown } from './Dropdown';
@@ -7,17 +8,6 @@ import { AdminConfirmation } from './AdminConfirmation';
 import { potmWinners, seasonAwards, seasonYear } from '../utils/communitySeason';
 
 const icons = { goals: Footprints, assists: Crosshair, appearances: UsersRound, wins: Medal };
-
-function useClock(deadlines) {
-  const [now, setNow] = useState(Date.now);
-  const nextClose = Math.min(...deadlines.filter(end => end > now));
-  useEffect(() => {
-    if (!Number.isFinite(nextClose)) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, nextClose - Date.now()) + 10);
-    return () => clearTimeout(timer);
-  }, [nextClose]);
-  return now;
-}
 
 export function SeasonAwards({ results, players, year }) {
   const now = useClock(results.map(match => Date.parse(match.potm?.closesAt)));

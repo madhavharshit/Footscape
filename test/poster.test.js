@@ -74,6 +74,7 @@ test('feed and story keep scorers above the divider and show goal and assist ico
     let divider;
     const ctx = {
       createLinearGradient: () => ({ addColorStop() {} }),
+      createRadialGradient: () => ({ addColorStop() {} }),
       fillRect(x, y, w, h) { if (h === 5) divider = y; },
       save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, setLineDash() {},
       beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, quadraticCurveTo() {}, stroke() {}, arc() {}, strokeRect() {},
@@ -96,5 +97,15 @@ test('feed and story keep scorers above the divider and show goal and assist ico
     assert.deepEqual(marks, [ballPath, ballPath, bootPath]);
     assert.ok(labels.some(l => l.text === '4'));
     assert.ok(labels.some(l => l.text === 'FULL TIME'));
+    assert.ok(!labels.some(l => l.text === 'PLAYER OF THE MATCH'));
+    for (const layout of [null, teams]) {
+      labels.length = 0;
+      const winners = [{ id: 'a', name: 'RAJAT' }, { id: 'b', name: 'TOM' }];
+      drawPoster(ctx, { match, story, teams: layout, score: { a: 2, b: 0 }, scorers, winners });
+      const award = labels.find(l => l.text === 'PLAYER OF THE MATCH');
+      assert.ok(award && labels.some(l => l.text === 'RAJAT  ·  TOM'));
+      assert.ok(labels.filter(l => /^[AB]\d+$/.test(l.text)).every(l => l.y < award.y - 42));
+      assert.ok(labels.every(l => l.y > 0 && l.y < (story ? 1920 : 1350)));
+    }
   }
 });

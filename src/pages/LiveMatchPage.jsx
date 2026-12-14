@@ -1,4 +1,4 @@
-import { ShareButton } from '../components/ShareButton';
+import { MatchPoster } from '../components/MatchPoster';
 import { Lineup } from '../components/Lineup';
 import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlayer';
 import { useEffect, useState } from 'react';
@@ -24,7 +24,7 @@ function LiveTimer({ fixture, getElapsed, isPaused }) {
 }
 
 export function LiveMatchPage({ params, navigate, correcting = false }) {
-  const { getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch } = useApp();
+  const { community, getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [tab, setTab] = useState('stats');
   const [customEvent, setCustomEvent] = useState('');
@@ -123,7 +123,7 @@ export function LiveMatchPage({ params, navigate, correcting = false }) {
 
   return <>
     <div className="live-header pitch-banner">
-      <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate(correcting ? 'summary' : 'fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button>{correcting ? <strong>Edit scores</strong> : timed ? <span className="live-badge">LIVE</span> : <strong>Track Scores</strong>}{!correcting && fixture.shareKey ? <ShareButton compact title={fixture.title} match={fixture} label="Share live match" /> : <span className="live-topbar-spacer" />}</div>
+      <div className="live-topbar"><button aria-label="Back to fixture" onClick={() => navigate(correcting ? 'summary' : 'fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button>{correcting ? <strong>Edit scores</strong> : timed ? <span className="live-badge">LIVE</span> : <strong>Track Scores</strong>}{!correcting && fixture.shareKey ? <MatchPoster compact community={community?.name} match={fixture} score={fixture.startedAt ? score : null} /> : <span className="live-topbar-spacer" />}</div>
       {correcting && <p className="correction-title">{fixture.title} · Full time</p>}
       {!correcting && timed && <div className="live-timer-wrap"><LiveTimer key={`${fixture.id}:${fixture.timer?.pausedAt || ''}:${fixture.timer?.pausedDurationSeconds || 0}`} fixture={fixture} getElapsed={getElapsed} isPaused={isPaused} />{isPaused && <span className="timer-paused">PAUSED</span>}</div>}
       {!correcting && timed && canHost && <button className={`timer-control ${isPaused ? 'resume' : 'pause'}`} onClick={toggleTimer} disabled={timerBusy}>{isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}{timerBusy ? 'Saving…' : isPaused ? 'Resume timer' : 'Pause timer'}</button>}

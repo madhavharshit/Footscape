@@ -11,7 +11,7 @@ function shareHtml(card, url, origin) {
   const escape = value => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const result = card.score && `Team A ${card.score.a} – ${card.score.b} Team B`;
   const title = escape([card.title, result || card.badge].filter(Boolean).join(" · "));
-  const description = escape([card.community, card.subtitle, card.detail].filter(Boolean).join(" · "));
+  const description = escape([card.community, card.winner && "POTM · " + card.winner, card.subtitle, card.detail].filter(Boolean).join(" · "));
   const image = escape(url + "/card.jpg");
   // The target is assembled from validated path components, never a user-supplied redirect.
   const target = origin + card.path;
@@ -108,7 +108,8 @@ async function shareImage(card) {
     text(first, 600, words.length ? 275 : 318, 88, 570, white, "center", true);
     if (words.length) text(words.join(" "), 600, 364, 88, 570, white, "center", true);
   }
-  if (card.community) text(card.community, 600, card.score ? 565 : 448, 29, 560, silver, "center");
+  if (card.winner) text("POTM  /  " + card.winner, 600, 550, 34, 570, "#ffe18a", "center", true);
+  if (card.community) text(card.community, 600, card.winner ? 593 : card.score ? 565 : 448, 29, 560, silver, "center");
   ctx.fillStyle = lime;
   ctx.fillRect(315, 495, 570, 4);
   if (!card.score) {

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { correctionQueue, fixtureChanges } from '../utils/fixtureEdits';
 import { ArrowLeft } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { Dropdown } from '../components/Dropdown';
@@ -21,7 +22,7 @@ export function EditFixturePage({ params, navigate }) {
   if (!correcting && (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || fixture.startedAt)) {
     return <Navigate to={`/fixtures/${fixture.id}`} replace />;
   }
-  return <FixtureForm navigate={navigate} fixture={fixture} />;
+  return <FixtureForm key={fixture.id} navigate={navigate} fixture={fixture} />;
 }
 
 function FixtureForm({ navigate, fixture }) {
@@ -37,7 +38,6 @@ function FixtureForm({ navigate, fixture }) {
       date: when.slice(0, 10),
       time: when.slice(11, 16),
       venue: fixture?.venue ?? '',
-      description: fixture?.description ?? '',
       duration: String(fixture?.duration ?? 90),
       category: fixture?.category ?? 'season',
       liveTracking: fixture?.liveTracking !== false,
@@ -48,34 +48,33 @@ function FixtureForm({ navigate, fixture }) {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const updateField = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
+  const [status, setStatus] = useState('Auto-save on');
+  const [queue] = useState(() => correcting && correctionQueue(initial, fixture.endedAt || Date.now(),
+    data => changeFixture(fixture.id, '', data),
+    (label, message) => { setStatus(label); setError(message || ''); }));
+  useEffect(() => {
+    if (!queue) return;
+    const flush = () => { if (document.hidden) queue.flush(); };
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', flush);
+      queue.flush();
+    };
+  }, [queue]);
+
+  const updateField = (key, value) => {
+    const next = { ...form, [key]: value };
+    setForm(next);
+    if (queue) queue.update(next, ['duration', 'category'].includes(key) ? 0 : 450);
+  };
   const set = key => event => updateField(key, event.target.value);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!form.title.trim()) { setError('Match name is required'); return; }
-    if (!form.date) { setError('Date is required'); return; }
-    if (!form.time) { setError('Start time is required'); return; }
-    const dateChanged = !fixture || form.date !== initial.date || form.time !== initial.time;
-    const dateTime = new Date(`${form.date}T${form.time}`);
-    if (correcting && dateChanged && dateTime > new Date(fixture.endedAt || Date.now())) {
-      setError('Choose a kickoff before the match ended.');
-      return;
-    }
-    if (dateChanged && (Number.isNaN(dateTime.getTime()) || (!correcting && dateTime <= new Date()))) {
-      setError('Choose a start time in the future.');
-      return;
-    }
-    const data = correcting ? { correctionRevision: initial.revision } : {};
-    for (const field of ['title', 'venue', 'description', 'category']) {
-      if (!fixture || form[field] !== initial[field]) data[field] = form[field];
-    }
-    if (!fixture || form.duration !== initial.duration) data.duration = Number(form.duration);
-    if (!fixture || form.liveTracking !== initial.liveTracking) data.liveTracking = form.liveTracking;
-    if (dateChanged) data.dateTime = dateTime.toISOString();
-    if (form.playersPerSide && (!fixture || form.playersPerSide !== initial.playersPerSide)) {
-      data.playersPerSide = Number(form.playersPerSide);
-    }
+    if (queue) return queue.flush();
+    let data;
+    try { data = fixtureChanges(form, fixture ? initial : null); }
+    catch (failure) { setError(failure.message); return; }
     setError('');
     setIsSubmitting(true);
     try {
@@ -85,7 +84,11 @@ function FixtureForm({ navigate, fixture }) {
       setError(failure.message || 'Could not save this fixture. Please try again.');
     } finally { setIsSubmitting(false); }
   };
-  const goBack = () => fixture ? navigate(destination, { fixtureId: fixture.id }) : navigate('home');
+  const goBack = async () => {
+    if (queue && !await queue.flush()) return;
+    if (fixture) navigate(destination, { fixtureId: fixture.id });
+    else navigate('home');
+  };
   const durations = durationOptions.some(option => option.value === initial.duration)
     ? durationOptions : [{ value: initial.duration, label: initial.duration + ' minutes' }, ...durationOptions];
 
@@ -96,10 +99,11 @@ function FixtureForm({ navigate, fixture }) {
           <ArrowLeft size={18} />
         </button>
         <h1>{fixture ? 'Edit fixture' : 'Create fixture'}</h1>
+        {correcting && <span className="save-indicator" role="status">{status}</span>}
       </div>
 
       <div className="page-content create-fixture-content">
-        <form onSubmit={handleSubmit} className="form-surface" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form onSubmit={handleSubmit} onBlur={queue ? e => { if (e.target.tagName === 'INPUT') queue.flush(); } : undefined} className="form-surface" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Match name */}
           <div className="input-group">
             <label htmlFor="field-title">Match Name</label>
@@ -186,26 +190,18 @@ function FixtureForm({ navigate, fixture }) {
             </p>
           </div>
 
-          {/* Description */}
-          <div className="input-group">
-            <label htmlFor="field-description">Description (Optional)</label>
-            <textarea id="field-description"
-              className="input-field"
-              placeholder="Add any notes..."
-              value={form.description}
-              onChange={set('description')}
-              rows={3}
-            />
-          </div>
-
           {error && (
             <p className="form-error" role="alert">{error}</p>
           )}
 
-          <button className="btn btn-primary form-submit-button" type="submit" disabled={isSubmitting}
+          {correcting && error && <div className="correction-recovery">
+            <button type="button" className="btn btn-secondary" onClick={() => queue.flush()}>Retry</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { queue.discard(); navigate(destination, { fixtureId: fixture.id }); }}>Leave without saving</button>
+          </div>}
+          {!correcting && <button className="btn btn-primary form-submit-button" type="submit" disabled={isSubmitting}
             style={{ marginTop: 4, padding: '16px' }}>
             {isSubmitting ? 'Saving…' : fixture ? 'Save changes' : 'Create fixture'}
-          </button>
+          </button>}
         </form>
       </div>
     </>

@@ -54,6 +54,7 @@ test('both lineup exports show first names and a captain armband without shirt l
     const labels = [];
     const fills = [];
     const ctx = { createLinearGradient: () => ({ addColorStop() {} }), fillRect(){}, strokeRect(){},
+      createRadialGradient: () => ({ addColorStop() {} }), closePath(){}, quadraticCurveTo(){}, setLineDash(){},
       beginPath(){}, arc(){}, stroke(){}, moveTo(){}, lineTo(){}, fill(){ fills.push(this.fillStyle); }, measureText: s => ({width:s.length * 10}),
       fillText(text,x,y){ assert.ok(x>0 && x<1080 && y>0 && y<(story ? 1920 : 1350)); labels.push(text); } };
     drawPoster(ctx, { match:f, teams, story });

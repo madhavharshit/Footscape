@@ -1,6 +1,5 @@
-import { kitLayers } from './kit.js';
+import { pitchPoster, awardStrip } from './posterPitch.js';
 import { ballPath, bootPath, lacePath, stackLimit } from './contributionMarks.js';
-import { lineupName, pitchPoint } from './lineup.js';
 export { posterScorers } from '../../backend/utils/scorers.mjs';
 
 const lime = '#b2fa39';
@@ -85,7 +84,7 @@ function drawBadges(ctx, player, x, y, diameter, limit = stackLimit) {
   }
 }
 
-export function drawPoster(ctx, { match, community, score, story, teams, scorers = [[], []] }, pitch, mark) {
+export function drawPoster(ctx, { match, community, score, story, teams, scorers = [[], []], winners = [], status = score ? 'Full time' : 'Match day' }, pitch, mark) {
   const h = story ? 1920 : 1350;
   const top = story ? 208 : 86;
   const bottom = h - (story ? 255 : 84);
@@ -129,7 +128,7 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
   }
   const shade = ctx.createLinearGradient(0, 0, 0, h);
   shade.addColorStop(0, '#040d09ed');
-  shade.addColorStop(.39, '#05130c68');
+  shade.addColorStop(.39, teams ? '#04130fea' : '#05130c68');
   shade.addColorStop(.7, '#08100be6');
   shade.addColorStop(1, ink);
   ctx.fillStyle = shade;
@@ -138,76 +137,7 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
   label('Footscape', mark ? 150 : 72, top + 10, 42, 280);
   label((community || 'Football').toUpperCase(), 1008, top + 7, 26, 560, lime, 'right');
   if (teams) {
-    const confirmed = match.lineupLocked || match.startedAt || score;
-    const start = top + 158;
-    const end = bottom - 32;
-    label(score ? 'FULL TIME' : confirmed ? 'LINEUPS CONFIRMED' : 'OPEN LINEUP', 72, top + 79, 46, 760, lime, 'left', true);
-    if (score) scoreline(1008, top + 79, 44, 280, 'right');
-    label(match.title, 72, top + 126, 32, 936);
-    const subs = teams.map(t => t.bench.filter(s => s.player));
-    const benchRows = subs.map(list => Math.ceil(list.length / 4));
-    const base = start + 45;
-    const field = end - base - 26 * (benchRows[0] + benchRows[1]);
-    const mid = base + field / 2;
-    const grass = ctx.createLinearGradient(0, base, 0, base + field);
-    grass.addColorStop(0, '#103838');
-    grass.addColorStop(.5, '#23684b');
-    grass.addColorStop(1, '#113729');
-    ctx.fillStyle = grass;
-    ctx.fillRect(72, base, 936, field);
-    ctx.fillStyle = '#efffa808';
-    for (let i = 0; i < 16; i += 2) ctx.fillRect(72, base + i * field / 16, 936, field / 16);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#daffe267';
-    ctx.strokeRect(83, base + 10, 914, field - 20);
-    ctx.beginPath();
-    ctx.moveTo(83, mid);
-    ctx.lineTo(997, mid);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(540, mid, field * .088, 0, Math.PI * 2);
-    ctx.stroke();
-    teams.forEach((team, index) => {
-      const { side, rows } = team;
-      const kit = index ? '#ff916d' : '#7edaff';
-      const goal = index ? base + field - 10 : base + 10;
-      const dir = index ? -1 : 1;
-      ctx.strokeRect(285, goal, 510, dir * field * .146);
-      ctx.strokeRect(422, goal, 236, dir * field * .048);
-      label('TEAM ' + side, index ? 1008 : 72, start + 26, 29, 230, kit, index ? 'right' : 'left');
-      const scale = Math.min(1.12, field / 875);
-      rows.forEach((row, line) => row.forEach(({ role, player, held }, i) => {
-        const [depth, across] = pitchPoint(team, line, i);
-        const x = 72 + 936 * (1 - across);
-        const cy = base + field * depth;
-        const width = Math.min(380, 936 / row.length - 12);
-        if (player) {
-          const color = role === 'GK' ? (index ? '#e8b6ff' : '#ffe176') : kit;
-          for (const [fill, points] of kitLayers(player.captain)) {
-            ctx.fillStyle = fill ?? color;
-            ctx.beginPath();
-            points.forEach(([px,py],n) => {
-              const left = x + (px - 36) * scale;
-              const top = cy + (py - 48) * scale;
-              if (n) ctx.lineTo(left,top);
-              else ctx.moveTo(left,top);
-            });
-            ctx.fill();
-          }
-          drawBadges(ctx, player, x, cy + 2 * scale, 29 * scale);
-          label(player.label || lineupName(player.name), x, cy+39*scale, 23*scale, width, white, 'center');
-        } else if (!score) label(role + (held ? ' · Held' : ' · —'), x, cy+6, 21*scale, width, kit, 'center');
-      }));
-      subs[index].forEach(({ player }, i) => {
-        const x = 74 + i % 4 * 234;
-        const y = base + field + 21 + (index * benchRows[0] + Math.floor(i / 4)) * 26;
-        const marked = player.goals || player.assists;
-        label(side + ' · ' + (player.label || lineupName(player.name)), x, y, 16, marked ? 140 : 226, kit);
-        if (marked) drawBadges(ctx, player, x + 184, y - 6, 19, 1);
-      });
-    });
-    label(format({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ' IST', 72, bottom + 12, 27, 408, lime);
-    label(location, 1008, bottom + 12, 27, 514, white, 'right');
+    pitchPoster(ctx, { match, teams, score, status, winners, top, bottom, story, format, location, label, drawBadges });
     return;
   }
   ctx.strokeStyle = '#d4ffa595';
@@ -222,20 +152,21 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
   ctx.beginPath();
   ctx.arc(775, top + 214, 13, 0, Math.PI * 2);
   ctx.fill();
-  label(score ? 'FULL' : 'MATCH', 62, top + 234, 180, 900, white, 'left', true);
-  label(score ? 'TIME' : 'DAY', 62, top + 396, 196, 965, lime, 'left', true);
+  const [first, second] = status.toUpperCase().split(' ');
+  label(first, 62, top + 234, 180, 900, white, 'left', true);
+  label(second || (first === 'LIVE' ? 'SCORE' : 'MATCH'), 62, top + 396, 196, 965, lime, 'left', true);
   const center = (top + 410 + bottom - 245) / 2;
   if (score) {
     // Keep the score on the team header line. Grow the scorer list downwards
     // and slide the entire group up on busy score sheets.
     const longest = Math.max(...scorers.map(list => list.length));
-    const columns = Math.max(1, Math.ceil(longest / (story ? 17 : 11)));
+    const columns = Math.max(1, Math.ceil(longest / (story ? 17 : winners.length ? 8 : 11)));
     const rows = Math.ceil(longest / columns);
-    const lastLine = bottom - 240 - 36;
+    const lastLine = bottom - 240 - (winners.length ? 110 : 36);
     const firstLine = top + 516 + 86;
     const gaps = Math.max(0, rows - 1);
     const lineHeight = Math.min(46, (lastLine - firstLine) / Math.max(1, gaps));
-    const baseline = Math.min(center + 20 - rows * lineHeight * .42, lastLine - gaps * lineHeight - 86);
+    const baseline = Math.min(center + (winners.length ? -24 : 20) - rows * lineHeight * .42, lastLine - gaps * lineHeight - 86);
     const size = Math.min(30, lineHeight * .72, 39 / Math.sqrt(columns));
     const width = 456 / columns;
     const kits = ['#86d9fb', '#ff9978'];
@@ -260,6 +191,7 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
   }
   ctx.fillStyle = lime;
   ctx.fillRect(72, bottom - 240, 936, 5);
+  awardStrip(ctx, winners, bottom - 297, label);
   let size = 66;
   let lines;
   for (; size >= 42; size -= 4) {
@@ -276,6 +208,7 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
 
 export async function posterPNG(options) {
   const [pitch, mark] = await Promise.all([loadArt('/brand/pitch.webp'), loadArt('/brand/mark.webp?v=2'),
+    document.fonts?.load('800 80px "Barlow Condensed"').catch(() => {}),
     document.fonts?.load('800 48px "Manrope"').catch(() => {})]);
   const canvas = document.createElement('canvas');
   canvas.width = 1080;

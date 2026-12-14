@@ -5,7 +5,8 @@ import { Brand } from '../components/Navigation';
 import { LoadingState } from '../components/LoadingState';
 import { PitchLineup } from '../components/Lineup';
 import { RecapDetails } from '../components/RecapDetails';
-import { ShareButton } from '../components/ShareButton';
+import { MatchPoster } from '../components/MatchPoster';
+import '../matchday.css';
 import { apiRequest } from '../services/api';
 import { matchClock, matchRecap } from '../utils/matchRecap';
 import './MatchSummaryPage.css';
@@ -58,7 +59,7 @@ export function SpectatorView({ match, received, path }) {
       <PitchLineup match={match} players={players} score={score} displayOnly /> :
       !score && <p className="watch-note">{match.confirmed != null ? match.confirmed + ' confirmed · ' + 2 * match.playersPerSide + ' places' : 'Lineups will appear here as players pick their sides.'}</p>)}
     {match.winner && <div className="watch-winner"><Trophy size={18} /> Player of the Match <strong>{match.winner}</strong></div>}
-    <ShareButton label={status === 'completed' ? 'Share recap' : 'Share match'} path={path + '/' + (match.revision ?? 0)} title={match.title} />
+    <MatchPoster match={match} score={score} community={match.community || 'Public match'} path={path + '/' + (match.revision ?? 0)} />
     {score && !cancelled && <RecapDetails publicView fixture={match} performances={performances} events={events} getPlayer={getPlayer} />}
   </>;
 }

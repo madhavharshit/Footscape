@@ -260,11 +260,8 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .nickname-form small { color: var(--text-secondary); }
 .nickname-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .nickname-form-actions .btn { width: auto; }
-.team-management-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.team-management-counts > div {
-  display: flex; justify-content: space-between; gap: 8px; padding: 14px;
-  border: 1px solid var(--border-light); border-radius: 12px; background: var(--team-background); color: var(--team-color);
-}
+.save-indicator { margin-left:auto; flex:none; color:var(--green); font-size:12px; font-weight:800; }
+.correction-recovery { display:flex; gap:10px; flex-wrap:wrap; }
 .team-management-panel { display: grid; gap: 6px; }
 .team-management-panel h3 span { font-size: .8em; color: var(--text-secondary); }
 .team-management-panel .roster-players { padding-inline: 0; }

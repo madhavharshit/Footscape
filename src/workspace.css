@@ -341,7 +341,7 @@
 .theme-switch.is-on { background: var(--action); border-color: var(--action); }
 .theme-switch.is-on span { background: var(--action-ink); }
 .fixture-tracking-setting, .limit-panel { padding: 16px; border-radius: 15px; }
-.attendance-options .btn, .team-management-counts > div { border-radius: 15px; }
+.attendance-options .btn { border-radius: 15px; }
 .attendance-options .btn[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--team-color); }
 .attendance-options .btn:hover:not(:disabled) { color: var(--team-color); border-color: var(--team-color); }
 .team-assignment button { border-radius: 50%; }
@@ -527,19 +527,3 @@
 .guest-link-toggle svg:first-child { color: var(--green); }
 .guest-link-toggle svg:last-child { margin-left: auto; color: var(--text-secondary); }
 .guest-link-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
-
-.live-topbar .share-control { position: relative; }
-.live-topbar .share-control small, .live-topbar .share-link {
-  position: absolute;
-  z-index: 3;
-  top: 100%;
-  right: 0;
-  width: max-content;
-  max-width: 72vw;
-  background: var(--surface);
-  color: var(--text-primary);
-  padding: 8px 12px;
-  border-radius: 12px;
-  box-shadow: var(--shadow-md);
-}
-.live-topbar .share-link { width: min(280px, 72vw); top: calc(100% + 40px); }

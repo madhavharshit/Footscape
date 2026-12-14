@@ -25,6 +25,7 @@ export function ManageTeamsPage({ params }) {
   const { getFixture, changeFixture, selectCommunity, assignTeam, getPlayer, currentUser, players } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [removal, setRemoval] = useState(null);
+  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -57,8 +58,9 @@ export function ManageTeamsPage({ params }) {
 
   async function save(action, report = setError) {
     setSaving(true);
+    setSaved(false);
     setError('');
-    try { await action(); }
+    try { await action(); setSaved(true); }
     catch (e) { report(e.message); }
     finally { setSaving(false); }
   }
@@ -103,6 +105,7 @@ export function ManageTeamsPage({ params }) {
     <header className="page-header">
       <Link className="back-btn" aria-label="Back to fixture" to={back}><ArrowLeft size={18} /></Link>
       <h1>Manage teams</h1>
+      {correcting && <span className="save-indicator" role="status">{saving ? 'Saving…' : error || guestError ? 'Check edits' : saved ? 'Saved' : 'Auto-save on'}</span>}
     </header>
     {removal && <AdminConfirmation title={'Remove ' + (getPlayer(removal.playerId)?.name || 'this player') + ' from the result?'}
       description={'Their appearance and votes cast or received will be removed.' +
@@ -113,12 +116,6 @@ export function ManageTeamsPage({ params }) {
         save(() => assignTeam(fixture.id, removal.playerId, null, removal.team, removal.correctionRevision));
       }} />}
     <main className="page-content">
-      <div className="team-management-counts">
-        {sides.map(side => <div className={`attendance-team-${side.toLowerCase()}`} key={side}>
-          <strong>Team {side}</strong>
-          <span>{teams[side].length}{teamCapacity != null && ` / ${teamCapacity}`}</span>
-        </div>)}
-      </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {correcting && <p className="attendance-hint">Full time · Changes save immediately. Recorded goals stay with the side that scored. Clear a player’s stats and cards before removing them.</p>}
       {(fixture.startedAt || correcting) && <Lineup busy={saving} match={fixture}
@@ -150,7 +147,7 @@ export function ManageTeamsPage({ params }) {
       </form>
       {correcting && <Link className="btn btn-primary" to={fixturePath + '/corrections'}>Edit scores</Link>}
       {!correcting && fixture.startedAt && <Link className="btn btn-primary" to={fixturePath + (fixture.liveTracking === false ? '/result' : '/live')}>Track Scores</Link>}
-      <Link className="btn btn-secondary" to={back}>Done</Link>
+      {!correcting && <Link className="btn btn-secondary" to={back}>Done</Link>}
     </main>
   </>;
 }

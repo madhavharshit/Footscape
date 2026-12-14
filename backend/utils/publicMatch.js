@@ -1,4 +1,5 @@
-const { idOf, scoreForFixture } = require("./fixture");
+const { idOf, scoreForFixture, voteSummary } = require("./fixture");
+const { potmWinners } = require("./potm.mjs");
 const { matchLabels } = require("./scorers.mjs");
 
 const publicEvents = new Set(["goal", "yellow-card", "red-card", "second-yellow", "card-revoked", "goal-disallowed"]);
@@ -29,6 +30,7 @@ function publicMatch(match, venueGame = false) {
     message: labels.get(idOf(e.player)) || (e.team ? "Team " + e.team : "Match event"),
     postMatch: !!e.postMatch, overturned: !!e.overturned,
   }));
+  const winners = venueGame ? [] : potmWinners({ status: match.status, teams, potm: voteSummary(match) }, Date.now());
   const active = !!match.startedAt && match.status === "scheduled";
   const paused = !!match.timer?.paused;
   const end = paused ? match.timer.pausedAt : Date.now();
@@ -45,7 +47,9 @@ function publicMatch(match, venueGame = false) {
     players, teams: { A: teams.A.map(alias), B: teams.B.map(alias) }, stats, events, positions,
     formations: { A: match.formations?.A, B: match.formations?.B },
     captains: { A: alias(match.captains?.A), B: alias(match.captains?.B) },
-    winner: match.status === "completed" ? labels.get(idOf(match.potmWinner)) : undefined,
+    winnerIds: winners.map(alias),
+    winner: winners.map(id => labels.get(id)).join(" · ") || undefined,
+    category: match.category, lineupLocked: !!match.lineupLocked,
   };
 }
 

@@ -103,4 +103,4 @@ function forMember(fixture, userId) {
   return { ...serializeFixture(fixture), myVote: idOf(ballot?.nominee) ?? null };
 }
 
-module.exports = { scoreFromPlay, scoreForFixture, VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };
+module.exports = { voteSummary, scoreFromPlay, scoreForFixture, VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };

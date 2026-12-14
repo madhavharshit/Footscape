@@ -7,7 +7,6 @@ import { ArrowLeft, CalendarDays, Goal, MapPin, Pencil, UsersRound, Trophy } fro
 import { Link, Navigate } from 'react-router-dom';
 import { MatchPoster } from '../components/MatchPoster';
 import { MatchAwards } from '../components/MatchAwards';
-import { ShareButton } from '../components/ShareButton';
 import { useApp } from '../context/AppContext';
 import { matchRecap } from '../utils/matchRecap';
 import './MatchSummaryPage.css';
@@ -85,7 +84,7 @@ export function MatchSummaryPage({ params }) {
         </div>
       </section>}
 
-      {!completed && <ShareButton title={fixture.title} match={fixture} label="Share" />}
+      {!completed && <MatchPoster match={fixture} community={community?.name} score={hasScore ? score : null} />}
       <DeleteFixture fixture={fixture} />
     </main>
   </>;

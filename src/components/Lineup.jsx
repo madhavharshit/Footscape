@@ -235,17 +235,13 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
     <header className="team-strip">
       {teams.map(team => <div data-side={team.side} key={team.side}>
         <Kit />
-        <div>
-          <strong>Team {team.side}</strong>
-          {!displayOnly && <small>{team.count}{(match.capacity != null || match.sideCapacity || match.playersPerSide)
-            ? ' / ' + team.limit : ''} {team.limit === 1 ? 'player' : 'players'}</small>}
-        </div>
+        <strong>Team {team.side}</strong>
       </div>)}
       {score ? <span className="strip-score">{score.a}<i>–</i>{score.b}</span> : <span className="strip-vs">VS</span>}
     </header>
     {!displayOnly && <div className="playbook" role="status">
       {change && !locked && <button disabled={busy} aria-pressed={!!moving} onClick={() => { pick(null); edit(!editing); }}>
-        {moving ? <Check size={15}/> : <Move size={15}/>}{moving ? 'Done' : 'Edit lineup'}</button>}
+        {moving ? <Check size={15}/> : <Move size={15}/>}{moving ? correcting ? 'Close editor' : 'Done' : 'Edit lineup'}</button>}
       {mine && <strong>You · {mine.side} / {mine.role}</strong>}
       {waiting >= 0 && <strong>Waitlist #{waiting+1}</strong>}
       <span>{hint}</span>

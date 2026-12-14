@@ -2,7 +2,6 @@ import { DeleteFixture } from '../components/DeleteFixture';
 import { Lineup } from '../components/Lineup';
 import { FixtureAttendance } from '../components/FixtureAttendance';
 import { MatchPoster } from '../components/MatchPoster';
-import { ShareButton } from '../components/ShareButton';
 import { useState } from 'react';
 import { ArrowLeft, CalendarDays, MapPin, BarChart3, ClipboardList, Pencil, Play, XCircle } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
@@ -67,7 +66,6 @@ export function FixtureDetailPage({ params, navigate }) {
             {fixture.playersPerSide != null && <span>{fixture.playersPerSide} vs {fixture.playersPerSide}</span>}
             {(fixture.venue || fixture.city) && <span><MapPin size={16} />{[fixture.venue, fixture.city].filter(Boolean).join(' · ')}</span>}
           </div>
-          {fixture.description && <p>{fixture.description}</p>}
           {status === 'live' && teamAssigned && <div className="hero-score">
             <span>Team A<b>{score.a}</b></span>–<span>Team B<b>{score.b}</b></span>
           </div>}
@@ -91,8 +89,7 @@ export function FixtureDetailPage({ params, navigate }) {
             <BarChart3 size={17} /> {canHost ? 'Track Scores' : 'View stats and events'}
           </button>}
           {status === 'live' && canHost && <button className="btn btn-secondary" onClick={handleManageTeams}>Manage Teams</button>}
-          {status === 'live' && <MatchPoster match={fixture} community={community?.name} />}
-          <ShareButton title={fixture.title} match={fixture} label={status === 'live' ? 'Share live match' : 'Share fixture'} />
+          {status === 'live' && <MatchPoster match={fixture} community={community?.name} score={score} />}
           {status === 'upcoming' && canHost && <button type="button" className="btn admin-danger-button" disabled={pending}
             onClick={() => { setError(''); setCallingOff(true); }}><XCircle size={17} /> Call off match</button>}
           <DeleteFixture fixture={fixture} />

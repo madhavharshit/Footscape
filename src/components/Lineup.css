@@ -14,7 +14,7 @@
 .arena button { font-family:inherit; border:0; background:none; color:inherit; font-size:inherit; font-weight:750 }
 .team-strip {
   display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-  align-items:center; gap:clamp(14px,4cqw,38px); padding:clamp(16px,3cqw,24px) 4% 10px;
+  align-items:center; gap:clamp(14px,4cqw,38px); padding:clamp(14px,2.6cqw,22px) 4%;
   background:linear-gradient(110deg,#60cbff18,transparent 42% 58%,#ff8b6418);
   font-family:'Barlow Condensed',Manrope,sans-serif; font-weight:800; line-height:1;
   font-variant-numeric:tabular-nums;
@@ -27,7 +27,6 @@
 .team-strip > div:nth-child(2)::before { transform:scaleX(-1) }
 .team-strip .match-kit { width:clamp(24px,5.8cqw,43px); flex:none }
 .team-strip strong { display:block; font-size:clamp(20px,4.6cqw,34px); font-weight:800; text-transform:uppercase; white-space:nowrap; letter-spacing:.014em }
-.team-strip small { display:block; font:700 clamp(10px,1.6cqw,12px)/1.25 Manrope,sans-serif; color:#b9c9c3; margin-top:4px; white-space:nowrap }
 .team-strip > span { grid-area:1/2; display:flex; align-items:center; justify-content:center; gap:.22em }
 .strip-score { font-size:clamp(27px,6.3cqw,46px); color:#fff }
 .strip-score i { font:600 .62em/1 Manrope,sans-serif; color:#9baea6 }
@@ -39,7 +38,8 @@
 }
 .playbook button:hover,.coaching button:hover,.touchline button:hover { background:#ffffff1f }
 .playbook button[aria-pressed=true],.coaching button[aria-pressed=true] { background:var(--lime); color:#0a1405 }
-.playbook { display:flex; align-items:center; gap:3px 10px; flex-wrap:wrap; justify-content:center; padding:5px 12px 6px; color:#c1d4ca; font-size:12px; text-align:center }
+.playbook { display:flex; align-items:center; gap:3px 10px; flex-wrap:wrap; justify-content:center; padding:12px; color:#c1d4ca; font-size:12px; text-align:center }
+.playbook + .stadium .turf { align-self:start; transform-origin:50% 0; transform:perspective(3800px) rotateX(10deg) }
 .playbook strong { color:var(--lime) }
 .stadium {
   display:grid; place-items:center; position:relative; isolation:isolate;
@@ -160,7 +160,12 @@
   .kit-content { gap:2px }
   .kit-content b { font-size:clamp(9px,min(3.2cqw,31.8cqw / var(--letters,1)),12px); letter-spacing:.012em }
   .kit-content i { width:clamp(23px,5.5cqh,35px) }
-  .playbook { font-size:11px; padding-bottom:3px }
+  .playbook + .stadium .turf { transform:perspective(2900px) rotateX(6deg) }
+  .playbook { font-size:11px; gap:6px 10px; flex-wrap:nowrap }
+  .playbook button,.playbook strong { flex-shrink:0 }
+  .playbook:has(button) span { text-align:left; text-wrap:balance }
+  .playbook:has(button):has(strong) { display:grid; grid-template-columns:auto minmax(0,max-content); text-align:left; row-gap:2px }
+  .playbook:has(strong) button { grid-row:1 / span 2 }
   .touchline li { flex-basis:65px; max-width:88px }
   .touchline li[aria-hidden] { flex-basis:38px }
   .touchline ol { gap:8px 4px }

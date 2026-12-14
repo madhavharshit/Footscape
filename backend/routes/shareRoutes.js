@@ -4,7 +4,7 @@ const Community = require("../models/Community");
 const Membership = require("../models/Membership");
 const Fixture = require("../models/Fixture");
 const VenueMatch = require("../models/VenueMatch");
-const { scoreForFixture, idOf } = require("../utils/fixture");
+const { scoreForFixture } = require("../utils/fixture");
 const { posterScorers } = require("../utils/scorers.mjs");
 const { matchesShareKey } = require("../utils/shareKey");
 const { shareImage, shareHtml } = require("../utils/shareCard");
@@ -40,9 +40,9 @@ async function preview(kind, id, key) {
   }
   if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return null;
   const recap = kind === "recap";
-  const query = Fixture.findById(id).select("community status startedAt title dateTime venue city playersPerSide result teams stats events")
+  const query = Fixture.findById(id).select("community status startedAt title dateTime venue city playersPerSide result teams stats events endedAt ballots.nominee potmWinner potmDecidedAt")
     .populate("community", "name");
-  if (recap) query.populate("teams.A teams.B", "name");
+  query.populate("teams.A teams.B", "name");
   const match = await query.lean();
   if (!match?.community || (recap && match.status !== "completed")) return null;
   const score = recap || match.startedAt || match.result ? scoreForFixture(match) : null;
@@ -53,14 +53,10 @@ async function preview(kind, id, key) {
     subtitle: kickoff.format(match.dateTime) + " IST",
     detail: [venue, match.playersPerSide && `${match.playersPerSide} v ${match.playersPerSide}`].filter(Boolean).join("  ·  "),
     path: `/watch/${kind}/${id}/${key}` };
-  if (recap) {
-    // Render short pitch labels only. The HTML never includes rosters, notes, ballots or raw events.
-    const { teams, stats, events } = match;
-    info.scorers = posterScorers({
-      teams: { A: teams.A.map(idOf), B: teams.B.map(idOf) },
-      stats: Object.fromEntries(stats.map(stat => [idOf(stat.player), stat])),
-      events: events.map(e => ({ type: e.type, team: e.team, playerId: idOf(e.player), overturned: e.overturned })),
-    }, [...teams.A, ...teams.B].map(player => ({ id: idOf(player), name: player.name })));
+  if (match.status === "completed") {
+    const view = publicMatch(match);
+    info.scorers = posterScorers(view, view.players);
+    info.winner = view.winner;
   }
   return info;
 }
@@ -79,7 +75,7 @@ router.get("/:kind/:id/:key/data", async (req, res) => {
   }
   if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return unavailable();
   const match = await Fixture.findById(id)
-    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt timer result teams stats events positions formations captains potmWinner __v")
+    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt timer result teams stats events positions formations captains potmWinner potmDecidedAt endedAt ballots.nominee category lineupLocked __v")
     .populate("community", "name").populate("teams.A teams.B", "name").lean();
   if (!match?.community || (kind === "recap" && match.status !== "completed")) return unavailable();
   return res.json(publicMatch(match));
@@ -87,7 +83,7 @@ router.get("/:kind/:id/:key/data", async (req, res) => {
 
 router.get(["/:kind/:id/:key/:version", "/:kind/:id/:key/:version/card.jpg"], async (req, res) => {
   const { kind, id, key, version } = req.params;
-  const card = /^(?:v2-)?\d{1,16}$/.test(version) && await preview(kind, id, key);
+  const card = /^(?:v[23]-)?\d{1,16}$/.test(version) && await preview(kind, id, key);
   if (!card) return res.status(404).type("text").send("This Footscape link is unavailable.");
   const origin = new URL(process.env.SHARE_SITE_URL || process.env.CLIENT_URL?.split(",")[0] || "https://footscape-phi.vercel.app").origin;
   const url = `${origin}/share/${kind}/${id}/${key}/${version}`;

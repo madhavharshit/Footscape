@@ -57,6 +57,15 @@ test("social links expose scoped, escaped HTML and real JPEG previews before scr
     assert.doesNotMatch(JSON.stringify(data), /private|one|ballot|waitlist|createdBy/i);
   }
   assert.equal((await view("game", "public")).status, 200);
+  match.potmWinner = undefined;
+  match.ballots = [{ voter: "private", nominee: "one" }];
+  match.endedAt = new Date();
+  assert.deepEqual((await (await view("recap", recap)).json()).winnerIds, []);
+  match.endedAt = new Date(Date.now() - 86400001);
+  const voted = await (await view("recap", recap)).json();
+  assert.deepEqual(voted.winnerIds, voted.teams.A);
+  assert.equal(voted.winner, "RAJAT");
+  assert.doesNotMatch(JSON.stringify(voted), /private|one|ballot|voter|nominee|counts/i);
   for (const [path, label, target] of [
     ["invite/" + id + "/UTD-1234/23", "23 members", "/join/" + id + "/UTD-1234"],
     ["recap/" + id + "/" + recap + "/4", "Team A 2 – 0 Team B", "/watch/recap/" + id + "/" + recap],
@@ -78,7 +87,14 @@ test("social links expose scoped, escaped HTML and real JPEG previews before scr
     assert.ok(body.includes(label));
     assert.match(body, /property="og:title"/);
     assert.match(body, /name="twitter:card" content="summary_large_image"/);
-    assert.doesNotMatch(body, /United <script>|private|Rajat|ballot|JWT_SECRET/i);
+    if (path.startsWith("recap/")) {
+      assert.match(body, /POTM · RAJAT/);
+      const awardUrl = versioned.replace("/v2-", "/v3-");
+      assert.match(await (await get(awardUrl)).text(), /POTM · RAJAT/);
+      assert.equal((await get(awardUrl + "/card.jpg")).headers.get("content-type"), "image/jpeg");
+    }
+    else assert.doesNotMatch(body, /RAJAT/);
+    assert.doesNotMatch(body, /United <script>|private|ballot|JWT_SECRET/i);
     assert.ok(body.includes('location.replace("https://example.com' + target + '")'));
     const imageUrl = body.match(/property="og:image" content="([^"]+)"/)[1];
     assert.equal(imageUrl, "https://example.com/share/" + path + "/card.jpg");

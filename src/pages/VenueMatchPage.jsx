@@ -1,4 +1,3 @@
-import { ShareButton } from '../components/ShareButton';
 import { lineup } from '../utils/lineup';
 import { Lineup } from '../components/Lineup';
 import { useCallback, useEffect, useState } from 'react';
@@ -134,8 +133,7 @@ export function VenueMatchPage({ navigate, params }) {
       <section className="venue-detail-hero pitch-banner"><div className="venue-detail-hero-content"><span className="venue-format-pill">{match.format}</span><span className="venue-verified"><ShieldCheck size={14} /> {started ? 'STARTED' : full ? 'FULL' : 'OPEN MATCH'}</span><h2>{match.title}</h2><p><MapPin size={15} /> {match.venueName} · {match.city}</p></div></section>
       <section className="venue-detail-summary card"><h2>{match.venueName}</h2><p className="venue-detail-address"><MapPin size={15} /> {match.address}, {match.city}</p><div className="venue-detail-chips"><span><CalendarDays size={14} /> {fullDate(match.dateTime)}</span><span><Clock3 size={14} /> {timeLabel(match.dateTime)} · {match.duration} min</span></div><div className="venue-detail-price"><strong>{match.price ? `₹${match.price}` : 'Free'}</strong><span>per player</span><span className="venue-detail-price-sep">·</span><span>{match.format}</span></div>{match.description && <p className="venue-description">{match.description}</p>}</section>
 
-      <ShareButton title={match.title} path={`/share/game/${match.id}/public/${match.revision ?? 0}`} />
-      {!started && <MatchPoster match={match} community="Public match" />}
+      <MatchPoster match={match} community="Public match" path={`/share/game/${match.id}/public/${match.revision ?? 0}`} />
       <div className="section-label">{confirmed ? 'YOUR LINEUP' : 'CHOOSE A POSITION · THEN CONFIRM BELOW'}</div>
       <Lineup match={match} busy={busy} selected={confirmed ? null : selected}
         change={!started && match.status === 'open' && currentUser?.id === match.createdBy ? move : undefined}

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react';
 
-export function ShareButton({ title, label = 'Share fixture', path, match, compact = false }) {
+export function ShareButton({ title, label = 'Share link', path, match, hasWinner = false }) {
   const kind = match?.status === 'completed' ? 'recap' : 'fixture';
   const target = match?.shareKey ? `/share/${kind}/${match.id}/${match.shareKey}/${match.revision}` : path;
-  // Refresh cached previews from before square-safe cards and trailing-slash support.
-  const link = target?.replace(/\/(\d+)$/, '/v2-$1');
+  // A ballot can close without a fixture write. Give the award card a fresh URL.
+  const link = target?.replace(/\/(\d+)$/, hasWinner ? '/v3-$1' : '/v2-$1');
   const [message, setMessage] = useState('');
   useEffect(() => {
     if (message !== 'copied') return;
@@ -31,11 +31,10 @@ export function ShareButton({ title, label = 'Share fixture', path, match, compa
     }
   };
   return <div className="share-control">
-    <button className={compact ? 'share-icon' : 'btn btn-secondary'} type="button" onClick={share}
-      aria-label={compact ? label + ' · Anyone with the link can view' : undefined} title={compact ? label : undefined}>
-      <Share2 size={compact ? 18 : 16} />{!compact && label}
+    <button className="btn btn-secondary" type="button" onClick={share}>
+      <Share2 size={16} />{label}
     </button>
-    {!compact && match?.shareKey && !message && <small>Anyone with the link can view this match.</small>}
+    {match?.shareKey && !message && <small>Anyone with the link can view this match.</small>}
     {message && <small role="status">{message === 'copied' ? 'Link copied' : 'Copy this link to share it.'}</small>}
     {message && message !== 'copied' && <input aria-label="Link to share" className="input-field share-link" readOnly value={message}
       onFocus={event => event.currentTarget.select()} />}

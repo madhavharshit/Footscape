@@ -16,9 +16,9 @@ Footscape brings local football games, team organisation and season stats togeth
 | Stage | What you can do |
 | --- | --- |
 | **Bring the squad together** | Create a community and share an invite link or code. Keep your fixture list and standings inside the group. |
-| **Set the fixture** | Choose a pitch, kick-off time and player limit. Tap an open position to join a side. Use **Edit lineup** to drag shirts or tap a player and a destination. Hosts can swap across sides, change formations, name captains and lock the lineup. The bench shows the waitlist in order. Use **Match-day poster → Latest lineup** to share both teams in feed or story format. |
+| **Set the fixture** | Choose a pitch, kick-off time and player limit. Tap an open position to join a side. Use **Edit lineup** to drag shirts or tap a player and a destination. Hosts can swap across sides, change formations, name captains and lock the lineup. The bench shows the waitlist in order. Use **Share → Latest lineup** to share both teams in feed or story format. |
 | **Run the game** | Use **Track Scores** with or without a clock. Each goal, assist or card saves immediately. Hosts can switch players in **Manage Teams** during play. Goals stay with the team that scored them. Select **End Match** to finalize the result. |
-| **Look back** | Revisit the timeline and vote for Player of the Match. Choose **Share** below the pitch for a recap link or a downloadable full-time poster. Community admins can use **Edit match** to correct teams, scores, cards and fixture details while preserving the original full-time and voting deadline. |
+| **Look back** | Revisit the timeline and vote for Player of the Match. Choose **Share** below the pitch for the recap link or a downloadable poster. Both poster layouts show the final Player of the Match, with a gold star on the lineup. Community admins can use **Edit match** to correct teams, scores, cards and fixture details while preserving the original full-time and voting deadline. Each correction saves automatically. |
 
 **Follow a match** · Share a fixture once. Anyone with the link can see kickoff details, follow the score and open the final recap without an account. The read-only view includes short lineup names, stats and match events. Team management, profiles and voting stay in the member workspace.
 

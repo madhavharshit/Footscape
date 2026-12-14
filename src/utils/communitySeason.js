@@ -1,3 +1,6 @@
+import { potmWinners } from '../../backend/utils/potm.mjs';
+export { potmWinners };
+
 const yearFormat = new Intl.DateTimeFormat('en-IN', { year: 'numeric', timeZone: 'Asia/Kolkata' });
 export const seasonYear = date => Number(yearFormat.format(new Date(date)));
 
@@ -35,16 +38,6 @@ export function rankPlayers(players, metric) {
 export function seasonFixtures(fixtures, year) {
   return fixtures.filter(match => match.status === 'completed' && match.category !== 'friendly'
     && (year === 'all' || seasonYear(match.dateTime) === Number(year)));
-}
-
-export function potmWinners(match, now) {
-  if (match.status !== 'completed' || !match.potm) return [];
-  const ids = [...new Set([...match.teams.A, ...match.teams.B])];
-  if (match.potm.winnerId) return ids.includes(match.potm.winnerId) ? [match.potm.winnerId] : [];
-  if (match.potm.decidedAt || !(Date.parse(match.potm.closesAt) <= now)) return [];
-  const counts = match.potm.counts;
-  const high = Math.max(0, ...ids.map(id => counts[id] || 0));
-  return high ? ids.filter(id => counts[id] === high) : [];
 }
 
 export function seasonAwards(results, players, now) {
