@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Fingerprint, Mail, UsersRound } from 'lucide-react';
+import { ArrowUpRight, Fingerprint, Mail, Share2, UsersRound } from 'lucide-react';
 import { PublicFrame } from '../showcase/PublicFrame';
 import './Guides.css';
 
 const privacy = [
   ['google', Fingerprint, 'Signing in with Google', 'Footscape receives your name, verified email address, and a Google account identifier. We store these to create your account and recognize it on future sign-ins. Footscape uses this information only for account creation and sign-in.'],
-  ['activity', UsersRound, 'Your Footscape activity', 'Footscape stores the account details, community memberships, match participation, and stats needed to run the app. For Player of the Match, we store your selection with your account so you can change it. Community members see totals and winners. Posters are created on your device and can include the community name, match details, venue and score. Your display name and stats from public venue matches can appear on public leaderboards and player profiles.'],
+  ['activity', UsersRound, 'Your Footscape activity', 'Footscape stores the account details, community memberships, match participation, and stats needed to run the app. For Player of the Match, we store your selection with your account so you can change it. Community members see totals and winners. Your display name and stats from public venue matches can appear on public leaderboards and player profiles.'],
+  ['sharing', Share2, 'Links and posters', 'When you share a link, Footscape generates a preview that anyone with the link can see. Invite previews show the community name and member and match counts. Match previews can show the community, fixture, kickoff, venue and score. Recaps can also show scorers’ short names and goal totals. Messaging apps may cache previews. Downloadable posters are made on your device and can include the lineup and player stats.'],
   ['hosting', Mail, 'Email and hosting', 'If you use email verification or password recovery, our transactional email provider receives your address to deliver the code. Our hosting and database providers process the information needed to run Footscape.'],
 ];
 
