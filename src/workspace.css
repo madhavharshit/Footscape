@@ -97,6 +97,7 @@
   html:has(.workspace) { scroll-padding-top: 96px; }
 }
 @media (max-width: 899px) {
+  .app-navigation { background: var(--bg); backdrop-filter: none; }
   html:has(.workspace) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   .screen > .page-header { padding-top: calc(18px + env(safe-area-inset-top)); }
   .guest-brand { margin: 0; }
@@ -293,8 +294,24 @@
 .profile-heading { margin: 4px 0 14px; }
 .profile-match-row strong, .profile-theme-copy strong { font-size: 14px; }
 .profile-theme-copy small { font-size: 13px; }
-.profile-preference { grid-column: 1 / -1; }
-.profile-admin-link + .profile-preference { grid-column: auto; }
+.profile-settings { grid-column: 1 / -1; }
+.settings-list { padding-inline: clamp(14px, 3vw, 22px); }
+.settings-list > * + * { border-top: 1px solid var(--border-light); }
+.settings-list .profile-theme-card { padding: 16px 0; width: 100%; min-width: 0; text-align: left; color: var(--text-primary); }
+.settings-list .profile-theme-copy { overflow-wrap: anywhere; }
+.settings-list .profile-theme-copy small { line-height: 1.4; }
+.settings-row { background: none; font: inherit; border: none; }
+.settings-row:disabled { opacity: .6; }
+.settings-row:enabled:hover strong, .settings-list a:hover strong { color: var(--green); }
+.edit-name { display: inline-flex; align-items: center; gap: 5px; color: var(--green); font-size: 13px; font-weight: 700; }
+.name-saved { display: block; padding-bottom: 14px; }
+.name-editor, .settings-list .account-steps { max-width: 540px; padding-bottom: 16px; display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; border: 0; }
+.name-editor > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.settings-list .input-field { width: 100%; scroll-margin-block: 90px; }
+.settings-list small { color: var(--text-secondary); line-height: 1.45; }
+.settings-list .name-saved { color: var(--green); }
+.settings-list .btn { white-space: normal; min-width: 0; padding-inline: 12px; }
+.player-tools { padding: 16px; }
 .profile-stat-grid-primary .stat-box { padding: clamp(9px, 1.5vw, 20px) 7px; justify-content: center; }
 .profile-stat-detail-card .profile-stat-grid { border: none; border-radius: 0; }
 .club-entry-card { justify-self: center; width: min(400px, 87%); }

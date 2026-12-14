@@ -110,23 +110,28 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
             })}
           </div>}
         </div>
-        {isOwnProfile && <AccountSettings />}
-        {isOwnProfile && ['admin', 'master_admin'].includes(currentUser.globalRole) && <Link to="/admin" className="card profile-theme-card profile-admin-link">
-          <div className="profile-theme-copy">
-            <span className="profile-theme-icon"><ShieldCheck size={18} aria-hidden="true" /></span>
-            <span><strong>Admin settings</strong><small>Manage communities and account access</small></span>
+        {isOwnProfile && <section className="profile-settings" aria-labelledby="settings-heading">
+          <h3 className="profile-heading" id="settings-heading">Account settings</h3>
+          <div className="card settings-list">
+            <AccountSettings />
+            {['admin', 'master_admin'].includes(currentUser.globalRole) && <Link to="/admin" className="profile-theme-card profile-admin-link">
+              <div className="profile-theme-copy">
+                <span className="profile-theme-icon"><ShieldCheck size={18} aria-hidden="true" /></span>
+                <span><strong>Admin settings</strong><small>Manage communities and account access</small></span>
+              </div>
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>}
+            <div className="profile-theme-card profile-preference">
+              <div className="profile-theme-copy">
+                <span className="profile-theme-icon">{theme === 'light' ? <Sun size={18} /> : <Moon size={18} />}</span>
+                <span><strong>Light theme</strong><small>{theme === 'light' ? 'Bright background enabled' : 'Switch to a bright background'}</small></span>
+              </div>
+              <button className={`theme-switch ${theme === 'light' ? 'is-on' : ''}`} type="button" role="switch" aria-checked={theme === 'light'} aria-label="Toggle light theme" onClick={toggleTheme}>
+                <span />
+              </button>
+            </div>
           </div>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>}
-        {isOwnProfile && <div className="card profile-theme-card profile-preference">
-          <div className="profile-theme-copy">
-            <span className="profile-theme-icon">{theme === 'light' ? <Sun size={18} /> : <Moon size={18} />}</span>
-            <span><strong>Light theme</strong><small>{theme === 'light' ? 'Bright background enabled' : 'Switch to a bright background'}</small></span>
-          </div>
-          <button className={`theme-switch ${theme === 'light' ? 'is-on' : ''}`} type="button" role="switch" aria-checked={theme === 'light'} aria-label="Toggle light theme" onClick={toggleTheme}>
-            <span />
-          </button>
-        </div>}
+        </section>}
       </div>
 
     </>

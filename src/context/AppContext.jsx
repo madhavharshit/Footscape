@@ -45,6 +45,8 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    if (background) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GitMerge, UserRoundPen } from 'lucide-react';
+import { ChevronRight, GitMerge, Pencil, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 import { AdminConfirmation } from './AdminConfirmation';
@@ -28,6 +28,7 @@ function MergeAccounts({ user, close }) {
   }
 
   return <form className="account-steps" onSubmit={submit}>
+    <strong>Merge Accounts</strong>
     <small>Step {proof ? 3 : challenge ? 2 : 1} of 3</small>
     {proof ? <>
       <h3>Confirm account deletion</h3>
@@ -56,27 +57,66 @@ function MergeAccounts({ user, close }) {
 
 export function AccountSettings() {
   const { currentUser, updateName } = useApp();
-  const [merging, setMerging] = useState(false);
+  const [panel, setPanel] = useState('');
   const [name, setName] = useState(currentUser.name);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  function editName() {
+    setName(currentUser.name);
+    setError('');
+    setSaved(false);
+    setPanel(panel === 'name' ? '' : 'name');
+  }
+
   async function save(event) {
     event.preventDefault();
+    if (busy || !name.trim()) return;
     setBusy(true);
-    try { setName(await updateName(name)); setMessage('Display name updated.'); }
-    catch (e) { setMessage(e.message); }
+    try {
+      await updateName(name);
+      setPanel('');
+      setSaved(true);
+    } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
-  return <section className="card player-tools">
-    <h3><UserRoundPen size={18} /> Display name</h3>
-    <form className="player-inputs" onSubmit={save}>
-      <input className="input-field" aria-label="Display name" value={name} onChange={e => { setName(e.target.value); setMessage(''); }} maxLength={80} required />
-      <button className="btn btn-secondary" disabled={busy || !name.trim() || name.trim() === currentUser.name}>Save</button>
-    </form>
-    {message && <small role="status">{message}</small>}
-    {merging ? <MergeAccounts user={currentUser} close={() => setMerging(false)} /> :
-      <button type="button" className="btn btn-secondary" onClick={() => setMerging(true)}><GitMerge size={17} /> Merge Accounts</button>}
-  </section>;
+
+  return <>
+    <div>
+      <button className="profile-theme-card settings-row" type="button" onClick={editName}
+        aria-expanded={panel === 'name'} disabled={busy || panel === 'merge'}>
+        <span className="profile-theme-copy">
+          <span className="profile-theme-icon"><UserRound size={18} /></span>
+          <span><strong>Display name</strong><small>{currentUser.name}</small></span>
+        </span>
+        <span className="edit-name"><Pencil size={14} /> Edit</span>
+      </button>
+      {saved && <small className="name-saved" role="status">Display name updated</small>}
+      {panel === 'name' && <form className="name-editor" onSubmit={save}
+        onKeyDown={e => { if (e.key === 'Escape' && !busy) editName(); }}>
+        <input className="input-field" autoFocus autoComplete="name" aria-label="New display name"
+          value={name} disabled={busy} onChange={e => { setName(e.target.value); setError(''); }} maxLength={80} required />
+        <small>Shown on your profile, in communities and on lineups. Your username stays the same.</small>
+        {error && <p role="alert" className="form-error">{error}</p>}
+        <div>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={editName}>Cancel</button>
+          <button className="btn btn-primary" disabled={busy || !name.trim() || name.trim() === currentUser.name}>{busy ? 'Saving…' : 'Save name'}</button>
+        </div>
+      </form>}
+    </div>
+    <div>
+      {panel === 'merge' ? <MergeAccounts user={currentUser} close={() => setPanel('')} /> :
+        <button type="button" className="profile-theme-card settings-row" disabled={panel === 'name'}
+          onClick={() => { setPanel('merge'); setSaved(false); }}>
+          <span className="profile-theme-copy">
+            <span className="profile-theme-icon"><GitMerge size={18} /></span>
+            <span><strong>Merge Accounts</strong><small>Bring over your previous match history</small></span>
+          </span>
+          <ChevronRight size={18} />
+        </button>}
+    </div>
+  </>;
 }
 
 export function GuestLinker() {
