@@ -1,6 +1,6 @@
 const { createHmac, timingSafeEqual } = require("node:crypto");
 
-// This capability covers a single preview, never the authenticated fixture endpoint.
+// Separate scopes keep preview links and opaque ballot choices distinct.
 function fixtureShareKey(id, kind) {
   const secret = process.env.SHARE_SECRET || process.env.JWT_SECRET;
   if (!secret) return undefined;
@@ -12,4 +12,7 @@ function matchesShareKey(id, kind, key) {
   return Boolean(expected && /^[a-f0-9]{32}$/.test(key) && timingSafeEqual(Buffer.from(key), Buffer.from(expected)));
 }
 
-module.exports = { fixtureShareKey, matchesShareKey };
+// A choice stays bound to this player if the host rearranges the roster.
+const voteChoiceKey = (fixtureId, playerId) => fixtureShareKey(fixtureId, "vote:" + playerId);
+
+module.exports = { fixtureShareKey, matchesShareKey, voteChoiceKey };

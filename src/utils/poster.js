@@ -210,7 +210,7 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
 }
 
 export async function posterPNG(options) {
-  const [pitch, mark] = await Promise.all([loadArt('/brand/pitch.webp'), loadArt('/brand/mark.webp?v=2'),
+  const [pitch, mark] = await Promise.all([loadArt('/brand/pitch.webp'), loadArt('/brand/mark.webp?v=4'),
     document.fonts?.load('600 20px "Manrope"').catch(() => {}),
     document.fonts?.load('italic 800 80px "Barlow Condensed"').catch(() => {}),
     document.fonts?.load('800 80px "Barlow Condensed"').catch(() => {}),

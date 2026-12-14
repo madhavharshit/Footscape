@@ -31,7 +31,7 @@ export function HomePage({ navigate }) {
   const live = fixtures.filter(f => getStatus(f) === 'live');
   const past = fixtures.filter(f => getStatus(f) === 'past').sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
   const ballots = past.filter(match => !match.myVote && Date.parse(match.potm?.closesAt) > now &&
-    [...match.teams.A, ...match.teams.B].includes(currentUser.id) && match.teams.A.length + match.teams.B.length > 1);
+    [...match.teams.A, ...match.teams.B].some(id => id !== currentUser.id));
   const next = live[0] || upcoming[0];
   const score = live.length ? getScore(next) : null;
   const otherLive = live.slice(1);

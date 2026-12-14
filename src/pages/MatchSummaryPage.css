@@ -26,10 +26,8 @@
 .recap-award li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; }
 .recap-award li span, .recap-award p { color: var(--text-secondary); font-size: 13px; }
 .recap-details { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.recap-details .view-switch { justify-self: center; max-width: 430px; }
 .recap-details .recap-panel { padding-block: 10px; }
 .recap-details .recap-empty { margin: 12px 0; text-align: center; }
-@media (max-width: 360px) { .recap-details .view-switch svg { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .recap-details .recap-panel { animation: recap-in .2s ease-out; }
   @keyframes recap-in { from { opacity: .45; transform: translateY(3px); } }
@@ -48,8 +46,7 @@
 .recap-stats th:first-child { text-align: left; width: auto; }
 .recap-stats tbody tr { border-top: 1px solid var(--border-light); }
 .recap-player { display: flex; align-items: center; gap: 7px; min-height: 44px; border-radius: 8px; color: inherit; }
-.recap-player > svg { flex: none; color: var(--text-muted); }
-a.recap-player:is(:hover, :focus-visible), a.recap-player:is(:hover, :focus-visible) > svg { color: var(--green); }
+a.recap-player:is(:hover, :focus-visible) { color: var(--green); }
 .recap-player small { display: block; margin-top: 2px; font-size: 11px; }
 .recap-empty { color: var(--text-secondary); margin-top: 8px; }
 

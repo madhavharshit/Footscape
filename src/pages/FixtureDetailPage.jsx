@@ -1,16 +1,15 @@
 import { DeleteFixture } from '../components/DeleteFixture';
-import { Lineup } from '../components/Lineup';
+import { LiveMatchPage } from './LiveMatchPage';
 import { FixtureAttendance } from '../components/FixtureAttendance';
-import { MatchPoster } from '../components/MatchPoster';
 import { useState } from 'react';
-import { ArrowLeft, CalendarDays, MapPin, BarChart3, ClipboardList, Pencil, Play, XCircle } from 'lucide-react';
+import { ArrowLeft, CalendarDays, MapPin, ClipboardList, Pencil, Play, XCircle } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { canHostFixture, useApp } from '../context/AppContext';
 import { AdminConfirmation } from '../components/AdminConfirmation';
 import { StatusBadge } from '../components/shared';
 
 export function FixtureDetailPage({ params, navigate }) {
-  const { community, getFixture, getStatus, getScore, currentUser, changeFixture } = useApp();
+  const { getFixture, getStatus, currentUser, changeFixture } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [callingOff, setCallingOff] = useState(false);
   const [pending, setPending] = useState(false);
@@ -19,8 +18,7 @@ export function FixtureDetailPage({ params, navigate }) {
   if (!fixture) return null;
   const status = getStatus(fixture);
   if (status === 'past') return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
-  const score = getScore(fixture);
-  const isRsvped = fixture.rsvpIds.includes(currentUser.id);
+  if (status === 'live') return <LiveMatchPage params={params} navigate={navigate} />;
   const canHost = canHostFixture(currentUser, fixture);
   const liveTracking = fixture.liveTracking !== false;
 
@@ -28,21 +26,16 @@ export function FixtureDetailPage({ params, navigate }) {
   const dateStr = date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const timeStr = date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 
-  const handleLiveMatch = () => navigate(liveTracking ? 'live' : 'record-result', { fixtureId: fixture.id });
   const handleManageTeams = () => navigate('manage-teams', { fixtureId: fixture.id });
   const saveKickoff = async (action) => {
     setError('');
     setPending(true);
     try {
       await changeFixture(fixture.id, action);
-      if (action === 'start') handleLiveMatch();
     } catch (failure) {
       setError(failure.message);
     } finally { setPending(false); }
   };
-
-  const teamAssigned = fixture.teams.A.length > 0 || fixture.teams.B.length > 0;
-  const canViewTeams = status === 'live' && (isRsvped || canHost) && teamAssigned;
 
   return (
     <>
@@ -55,11 +48,11 @@ export function FixtureDetailPage({ params, navigate }) {
 
       <div className="page-content">
         <section className="pitch-banner fixture-overview">
-          <div><StatusBadge status={status === 'live' && !liveTracking ? 'recording' : status} /> <small className="match-type">{fixture.category === 'friendly' ? 'Friendly' : 'Season match'}</small></div>
+          <div><StatusBadge status={status} /> <small className="match-type">{fixture.category === 'friendly' ? 'Friendly' : 'Season match'}</small></div>
           <h2>{fixture.title}</h2>
-          {status === 'upcoming' && <p className="attendance-hint">{liveTracking
+          <p className="attendance-hint">{liveTracking
             ? 'The match starts when the host starts the timer.'
-            : 'Scoring opens at kickoff. The first saved action closes signups.'}</p>}
+            : 'Scoring opens at kickoff. The first saved action closes signups.'}</p>
 
           <div className="fixture-facts">
             <span><CalendarDays size={16} /> {dateStr} · {timeStr}</span>
@@ -68,7 +61,7 @@ export function FixtureDetailPage({ params, navigate }) {
           </div>
         </section>
 
-        {status === 'upcoming' && canHost && <section className="card fixture-host-card" aria-label="Match controls">
+        {canHost && <section className="card fixture-host-card" aria-label="Match controls">
           {liveTracking ? <button type="button" className="btn btn-primary" disabled={pending} onClick={() => saveKickoff('start')}>
             <Play size={17} /> {pending && !callingOff ? 'Starting…' : 'Start timer'}
           </button> : <button type="button" className="btn btn-primary" disabled={pending}
@@ -77,17 +70,10 @@ export function FixtureDetailPage({ params, navigate }) {
             onClick={() => navigate('edit-fixture', { fixtureId: fixture.id })}><Pencil size={17} /> Edit fixture</button>
         </section>}
         {error && !callingOff && <p className="form-error" role="alert">{error}</p>}
-        {status === 'upcoming' && <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />}
+        <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />
 
-        {canViewTeams && <Lineup match={fixture} displayOnly />}
-        {/* Action buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {status === 'live' && <button className="btn btn-primary" onClick={handleLiveMatch}>
-            <BarChart3 size={17} /> {canHost ? 'Track Scores' : 'View stats and events'}{!canViewTeams && teamAssigned && ' · ' + score.a + '–' + score.b}
-          </button>}
-          {status === 'live' && canHost && <button className="btn btn-secondary" onClick={handleManageTeams}>Manage Teams</button>}
-          {status === 'live' && <MatchPoster match={fixture} community={community?.name} score={score} />}
-          {status === 'upcoming' && canHost && <button type="button" className="btn admin-danger-button" disabled={pending}
+          {canHost && <button type="button" className="btn admin-danger-button" disabled={pending}
             onClick={() => { setError(''); setCallingOff(true); }}><XCircle size={17} /> Call off match</button>}
           <DeleteFixture fixture={fixture} />
         </div>

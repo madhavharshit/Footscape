@@ -4,9 +4,10 @@ const Community = require("../models/Community");
 const Membership = require("../models/Membership");
 const Fixture = require("../models/Fixture");
 const VenueMatch = require("../models/VenueMatch");
-const { scoreForFixture } = require("../utils/fixture");
+const { scoreForFixture, idOf, voteDeadline } = require("../utils/fixture");
 const { posterScorers } = require("../utils/scorers.mjs");
-const { matchesShareKey } = require("../utils/shareKey");
+const { matchesShareKey, voteChoiceKey } = require("../utils/shareKey");
+const { sessionUser } = require("../middleware/authenticate");
 const { shareImage, shareHtml } = require("../utils/shareCard");
 
 const { publicMatch } = require("../utils/publicMatch");
@@ -75,10 +76,30 @@ router.get("/:kind/:id/:key/data", async (req, res) => {
   }
   if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return unavailable();
   const match = await Fixture.findById(id)
-    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt timer result teams stats events positions formations captains potmWinner potmDecidedAt endedAt ballots.nominee category lineupLocked __v")
+    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt timer result teams stats events positions formations captains potmWinner potmDecidedAt endedAt ballots.nominee ballots.voter category lineupLocked __v")
     .populate("community", "name").populate("teams.A teams.B", "name").lean();
   if (!match?.community || (kind === "recap" && match.status !== "completed")) return unavailable();
-  return res.json(publicMatch(match));
+  const view = publicMatch(match);
+  const deadline = voteDeadline(match);
+  const auth = req.headers.authorization;
+  if (deadline > new Date() && auth?.startsWith("Bearer ")) {
+    // Expired sessions still get the same public recap as anonymous visitors.
+    const user = await sessionUser(auth.slice(7)).catch(() => null);
+    if (user) {
+      const myPick = idOf(match.ballots?.find(b => idOf(b.voter) === user.id)?.nominee);
+      const choices = {};
+      let myVote = null;
+      [...match.teams.A, ...match.teams.B].forEach((player, index) => {
+        const playerId = idOf(player);
+        if (playerId === user.id) return;
+        const key = voteChoiceKey(id, playerId);
+        choices[view.players[index].id] = key;
+        if (playerId === myPick) myVote = key;
+      });
+      view.vote = { choices, myVote, closesAt: deadline };
+    }
+  }
+  return res.json(view);
 });
 
 router.get(["/:kind/:id/:key/:version", "/:kind/:id/:key/:version/card.jpg"], async (req, res) => {

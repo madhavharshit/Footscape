@@ -60,9 +60,10 @@ export function MatchSummaryPage({ params }) {
       </section>
 
       {!cancelled && <>
-        {performances.length > 0 && <Lineup match={fixture} displayOnly />}
+        <RecapDetails getPlayer={getPlayer} key={fixture.id} fixture={fixture} performances={performances} events={events}>
+          {performances.length > 0 && <Lineup match={fixture} displayOnly />}
+        </RecapDetails>
         {completed && <MatchPoster match={fixture} community={community?.name} score={score} />}
-        <RecapDetails getPlayer={getPlayer} key={fixture.id} fixture={fixture} performances={performances} events={events} />
       </>}
 
       {completed && <>

@@ -7,7 +7,9 @@ import { PitchLineup } from '../components/Lineup';
 import { RecapDetails } from '../components/RecapDetails';
 import { MatchPoster } from '../components/MatchPoster';
 import '../matchday.css';
-import { apiRequest } from '../services/api';
+import { MatchVote } from '../components/MatchVote';
+import { useClock } from '../utils/useClock';
+import { apiRequest, getAuthToken } from '../services/api';
 import { matchClock, matchRecap } from '../utils/matchRecap';
 import './MatchSummaryPage.css';
 import '../workspace.css';
@@ -29,11 +31,40 @@ function MatchTime({ match, received }) {
   </span>;
 }
 
-export function SpectatorView({ match, received, path }) {
+function SharedVote({ vote, players, fixtureId, onSaved }) {
+  const [busy, saving] = useState(false);
+  const [error, setError] = useState('');
+  const closes = Date.parse(vote.closesAt);
+  const now = useClock([closes]);
+  if (now >= closes || !getAuthToken()) return null;
+  const choices = players.filter(p => vote.choices[p.id]).map(p => ({ ...p, id: vote.choices[p.id] }));
+  async function submit(choiceKey) {
+    saving(true);
+    setError('');
+    try {
+      await apiRequest('/fixtures/' + fixtureId + '/potm', {
+        method: 'PATCH', body: JSON.stringify({ choiceKey }),
+      });
+      onSaved(choiceKey);
+    } catch (failure) {
+      setError(failure.message);
+      if ([401, 403, 409].includes(failure.status)) onSaved();
+    } finally { saving(false); }
+  }
+  return <section className="card match-honours" aria-labelledby="vote-heading">
+    <header><Trophy size={22} /><h3 id="vote-heading">Player of the match</h3></header>
+    <MatchVote key={vote.myVote || 'new'} players={choices} closesAt={vote.closesAt} myVote={vote.myVote}
+      busy={busy} onVote={submit} />
+    {error && <p className="form-error" role="alert">{error}</p>}
+  </section>;
+}
+
+export function SpectatorView({ match, received, path, fixtureId, onSaved }) {
   const { players, score, status } = match;
   const names = new Map(players.map(player => [player.id, player]));
   const getPlayer = id => names.get(id);
   const { performances, events } = matchRecap(match, getPlayer);
+  const pitch = players.length > 0 && <PitchLineup match={match} players={players} score={score} displayOnly />;
   const cancelled = status === 'cancelled';
   const place = [match.venue, match.city].filter(Boolean).join(' · ');
   const format = match.format || (match.playersPerSide && match.playersPerSide + ' a side');
@@ -55,12 +86,14 @@ export function SpectatorView({ match, received, path }) {
         {place && <span><MapPin size={15} />{place}</span>}
       </div>
     </section>
-    {!cancelled && (players.length > 0 ?
-      <PitchLineup match={match} players={players} score={score} displayOnly /> :
-      !score && <p className="watch-note">{match.confirmed != null ? match.confirmed + ' confirmed · ' + 2 * match.playersPerSide + ' places' : 'Lineups will appear here as players pick their sides.'}</p>)}
-    {match.winner && <div className="watch-winner"><Trophy size={18} /> Player of the Match <strong>{match.winner}</strong></div>}
+    {!cancelled && (score ?
+      <RecapDetails publicView fixture={match} performances={performances} events={events} getPlayer={getPlayer}>
+        {pitch}
+      </RecapDetails> : pitch ||
+        <p className="watch-note">{match.confirmed != null ? match.confirmed + ' confirmed · ' + 2 * match.playersPerSide + ' places' : 'Lineups will appear here as players pick their sides.'}</p>)}
     <MatchPoster match={match} score={score} community={match.community || 'Public match'} path={path + '/' + (match.revision ?? 0)} />
-    {score && !cancelled && <RecapDetails publicView fixture={match} performances={performances} events={events} getPlayer={getPlayer} />}
+    {match.vote && <SharedVote vote={match.vote} players={performances} fixtureId={fixtureId} onSaved={onSaved} />}
+    {match.winner && <div className="watch-winner"><Trophy size={18} /> Player of the Match <strong>{match.winner}</strong></div>}
   </>;
 }
 
@@ -80,7 +113,7 @@ export default function PublicMatchPage({ params: { kind, id, key } }) {
       const limit = setTimeout(() => request.abort(), 30000);
       let delay = 15000;
       try {
-        const match = await apiRequest(path + '/data', { anonymous: true, signal: request.signal });
+        const match = await apiRequest(path + '/data', { anonymous: game || !getAuthToken(), referrerPolicy: 'no-referrer', signal: request.signal });
         if (stopped) return;
         setSnapshot({ match, received: Date.now() });
         setError('');
@@ -104,14 +137,22 @@ export default function PublicMatchPage({ params: { kind, id, key } }) {
     refresh();
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);
+    window.addEventListener('storage', refresh);
     return () => {
       stopped = true;
       clearTimeout(timeout);
       request?.abort();
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('online', refresh);
+      window.removeEventListener('storage', refresh);
     };
-  }, [path, attempt]);
+  }, [path, attempt, game]);
+  function refreshVote(choiceKey) {
+    if (choiceKey) setSnapshot(previous => previous?.match.vote ? { ...previous, match: {
+      ...previous.match, vote: { ...previous.match.vote, myVote: choiceKey },
+    } } : previous);
+    retry(n => n + 1);
+  }
   return <div className="app-shell watch-page">
     <header className="watch-header">
       <Link to="/" aria-label="Footscape home"><Brand /></Link>
@@ -120,7 +161,7 @@ export default function PublicMatchPage({ params: { kind, id, key } }) {
     <main className="page-content recap-content">
       {error && <div className="watch-error" role="status"><WifiOff size={17} />{error}
         <button type="button" onClick={() => { setError(''); retry(n => n + 1); }}>Retry</button></div>}
-      {snapshot ? <SpectatorView {...snapshot} path={path} /> : !error && <LoadingState label="Opening match…" />}
+      {snapshot ? <SpectatorView {...snapshot} path={path} fixtureId={id} onSaved={refreshVote} /> : !error && <LoadingState label="Opening match…" />}
     </main>
   </div>;
 }

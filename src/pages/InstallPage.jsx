@@ -37,7 +37,7 @@ function PhonePreview({ guide }) {
   return <div className="guide-art" aria-hidden="true">
     <div className="guide-phone">
       <div className="guide-wallpaper">
-        <img src="/brand/icon-192.png?v=2" alt="" width="68" height="68" />
+        <img src="/brand/icon-192.png?v=4" alt="" width="68" height="68" />
         <strong>Footscape</strong>
       </div>
       <div className="guide-sheet" key={guide.id}>

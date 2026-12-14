@@ -68,7 +68,6 @@ function CommunityMembers({ community, players, navigate }) {
           <CommunityPlayerName name={player.name} nickname={player.nickname} />
           {player.isGuest && <span className="badge badge-upcoming">Guest</span>}
           {player.isAdmin && <span className="badge badge-upcoming">Admin</span>}
-          <ChevronRight size={16} aria-hidden="true" />
         </button>
         {community.isAdmin && <button type="button" className="btn-ghost nickname-edit"
           aria-label={`Edit nickname for ${player.name}`} aria-expanded={editing === player.id} disabled={busy}

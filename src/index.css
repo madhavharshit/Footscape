@@ -403,9 +403,6 @@ button.profile-match-row:hover { background: var(--surface-2); }
 .live-score small { color: rgba(231,255,237,0.57); font-size: 11px; }
 .live-score strong { display: block; margin-top: 5px; color: #fff; font-size: 54px; line-height: 1; }
 .live-score > span { color: rgba(255,255,255,0.28); font-size: 25px; }
-.live-tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border-light); }
-.live-tabs button { flex: 1; padding: 13px; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); background: transparent; cursor: pointer; font: 800 13px/1 'Manrope', sans-serif; }
-.live-tabs button.active { color: var(--green); border-color: var(--green); }
 .live-content { padding-top: 12px; }
 .live-table-heading, .live-stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; gap: 8px; }
 .live-table-heading { padding: 7px 0; border-bottom: 2px solid var(--border); color: var(--text-secondary); font-size: 10px; font-weight: 800; text-transform: uppercase; }

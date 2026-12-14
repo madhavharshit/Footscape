@@ -120,3 +120,34 @@ test("social links expose scoped, escaped HTML and real JPEG previews before scr
   match.community = null;
   assert.equal((await view("fixture", fixture)).status, 404);
 });
+
+test("shared recaps only send voting choices to a valid account and keep roster IDs private", async t => {
+  const jwt = require("jsonwebtoken");
+  const User = require("../models/User");
+  const { voteChoiceKey } = require("../utils/shareKey");
+  process.env.JWT_SECRET = "spectator-test";
+  const id = "a".repeat(24);
+  const viewer = new User({ name: "Viewer" });
+  const nominee = new User({ name: "Rajat" });
+  const match = { _id: id, community: { name: "Sunday Club" }, status: "completed", endedAt: new Date(),
+    teams: { A: [viewer], B: [nominee] }, ballots: [{ voter: viewer._id, nominee: nominee._id }], stats: [] };
+  t.mock.method(Fixture, "findById", () => ({ select() { return this; }, populate() { return this; }, lean: async () => match }));
+  t.mock.method(User, "findById", async () => viewer);
+  const server = express().use(routes).listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const get = async token => (await fetch("http://127.0.0.1:" + server.address().port + "/recap/" + id +
+    "/" + fixtureShareKey(id, "recap") + "/data", { headers: token ? { Authorization: "Bearer " + token } : {} })).json();
+  const token = jwt.sign({ userId: viewer.id }, process.env.JWT_SECRET);
+  for (const auth of [null, "invalid"]) assert.equal((await get(auth)).vote, undefined);
+  const data = await get(token);
+  const choice = voteChoiceKey(id, nominee.id);
+  assert.deepEqual(data.vote.choices, { p1: choice });
+  assert.equal(data.vote.myVote, choice);
+  for (const secret of [viewer.id, nominee.id, "ballots", "voter"]) assert.ok(!JSON.stringify(data).includes(secret));
+  match.potmDecidedAt = new Date();
+  assert.equal((await get(token)).vote, undefined);
+  delete match.potmDecidedAt;
+  match.endedAt = new Date(Date.now() - 86400001);
+  assert.equal((await get(token)).vote, undefined);
+});

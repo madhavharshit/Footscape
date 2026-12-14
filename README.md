@@ -17,10 +17,10 @@ Footscape brings local football games, team organisation and season stats togeth
 | --- | --- |
 | **Bring the squad together** | Create a community and share an invite link or code. Keep your fixture list and standings inside the group. |
 | **Set the fixture** | Choose a pitch, kick-off time and player limit. Tap an open position to join a side. Use **Edit lineup** to drag shirts or tap a player and a destination. Hosts can swap across sides, change formations, name captains and lock the lineup. The bench shows the waitlist in order. Use **Share → Latest lineup** to share both teams in feed or story format. |
-| **Run the game** | Use **Track Scores** with or without a clock. Each goal, assist or card saves immediately. Hosts can switch players in **Manage Teams** during play. Goals stay with the team that scored them. Select **End Match** to finalize the result. |
+| **Run the game** | Matches open on **Lineup**. Select **Stats** to keep score with or without a clock. Spectators see the player stats and can switch to the match timeline. Each goal, assist or card saves immediately. Hosts can switch players in **Manage Teams** during play. Goals stay with the team that scored them. Select **End Match** to finalize the result. |
 | **Look back** | Revisit the timeline and vote for Player of the Match. Choose **Share** below the pitch for the recap link or a downloadable poster. Both poster layouts show the final Player of the Match, with a gold star on the lineup. Community admins can use **Edit match** to correct teams, scores, cards and fixture details while preserving the original full-time and voting deadline. Each correction saves automatically. |
 
-**Follow a match** · Share a fixture once. Anyone with the link can see kickoff details, follow the score and open the final recap without an account. The read-only view includes short lineup names, stats and match events. Team management, profiles and voting stay in the member workspace.
+**Follow a match** · Share a fixture once. Anyone with the link can see kickoff details, follow the score and open the final recap without an account. The public view includes short lineup names, stats and match events. Signed-in spectators can vote for Player of the Match from the shared recap without joining the community.
 
 **Playing solo?** Search public matches by venue or city and reserve a place on either side. You can join without a community. Free games confirm immediately, while paid bookings confirm after payment capture.
 
@@ -34,7 +34,7 @@ Footscape brings local football games, team organisation and season stats togeth
 
 **Community standings** show how players in your group compare on goals, assists and appearances. Only completed **season matches** count, grouped by the calendar year of kickoff in India. Existing fixtures count by default. Admins can mark a fixture as a **friendly** when scheduling it or change the category from the recap. Friendlies keep their votes, recap and career stats.
 
-**Season awards** recognise goals (Golden Boot), assists (Playmaker), appearances (Ever-present) and Player of the Match wins (Players’ choice). Each player on either team can vote for another participant and change their pick for 24 hours after the result is recorded. The host or community admin can confirm any player on either side as the final winner, including after the deadline. Confirmation closes voting and takes priority over ballots. Otherwise, tied leaders share the award and each earns a win when voting closes.
+**Season awards** recognise goals (Golden Boot), assists (Playmaker), appearances (Ever-present) and Player of the Match wins (Players’ choice). Each signed-in account can vote once per match and change its pick for 24 hours after the result is recorded. Only players on the teams can be nominated. Players cannot vote for themselves. The host or community admin can confirm any player on either side as the final winner, including after the deadline. Confirmation closes voting and takes priority over ballots. Otherwise, tied leaders share the award and each earns a win when voting closes.
 
 **[Public leaderboards](https://footscape-phi.vercel.app/leaderboards)** use completed public venue matches. Filter by city or open a player’s public profile. Private fixtures stay out of public rankings.
 

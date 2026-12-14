@@ -158,7 +158,7 @@ function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, em
         <Avatar initials={initials} />
         {publicCity !== undefined || memberIds?.has(id) ? <Link className="season-player"
           to={`/players/${id}${publicCity !== undefined ? '/public' : ''}`}
-          state={{ fromLeaderboard: true, city: publicCity }}><CommunityPlayerName name={name} nickname={publicCity === undefined ? nickname : undefined} /><ArrowRight size={14} aria-hidden="true" /></Link>
+          state={{ fromLeaderboard: true, city: publicCity }}><CommunityPlayerName name={name} nickname={publicCity === undefined ? nickname : undefined} /></Link>
           : <span className="season-player">{name}</span>}
         <strong key={metric} className="season-score" aria-label={`${total} ${label}`}>{total}</strong>
       </li>)}

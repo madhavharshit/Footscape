@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChartNoAxesColumn, ChevronRight, Clock3, Goal, MessageSquare, Undo2 } from 'lucide-react';
+import { Goal, MessageSquare, Undo2 } from 'lucide-react';
 import { Avatar } from './shared';
-import { ViewSwitch } from './ViewSwitch';
+import { MatchScore, MatchTabs } from './MatchTabs';
 import { CommunityPlayerName, NicknameBadge } from './CommunityPlayer';
 import { CardMark, PlayerCardStatus } from './MatchCard';
 import { cardLabels, matchClock, playerCards, refereeLabels } from '../utils/matchRecap';
@@ -10,20 +10,20 @@ import { cardLabels, matchClock, playerCards, refereeLabels } from '../utils/mat
 function PlayerEntry({ player, fixture, publicView, children }) {
   if (publicView) return <div className="recap-player">{children}</div>;
   return <Link className="recap-player" to={'/players/' + player.id} state={{ fromFixture: '/fixtures/' + fixture.id + '/summary' }}>
-    {children}<ChevronRight size={15} aria-hidden="true" />
+    {children}
   </Link>;
 }
 
-export function RecapDetails({ fixture, performances, events, getPlayer, publicView = false }) {
-  const [view, setView] = useState('stats');
-  const contributors = performances.filter(p => p.goals > 0 || p.assists > 0);
+export function RecapDetails({ fixture, performances, events, getPlayer, children, publicView = false }) {
+  const [view, setView] = useState('lineup');
+  const live = fixture.status === 'scheduled';
   const cards = playerCards(fixture.events);
+  const contributors = live ? performances : performances.filter(p => p.goals > 0 || p.assists > 0 || cards.has(p.id));
   return <div className="recap-details">
-    <ViewSwitch label="Match details" value={view} onChange={setView} options={[
-      { value: 'stats', label: 'Player Stats', icon: ChartNoAxesColumn },
-      { value: 'timeline', label: 'Match Timeline', icon: Clock3 },
-    ]} />
-    {view === 'stats' ? <section className="card recap-panel" key="stats" aria-label="Player stats">
+    <MatchTabs value={view} onChange={setView} live={live && fixture.liveTracking !== false} />
+    {live && fixture.score && children && view !== 'lineup' && <MatchScore score={fixture.score} />}
+    {view === 'lineup' ? children || <p className="recap-empty">No lineup recorded.</p>
+      : view === 'stats' ? <section className="card recap-panel" key="stats" aria-label="Player stats">
       {contributors.length ? <table className="recap-stats" aria-label="Player stats">
         <thead><tr><th scope="col">Player</th><th scope="col">Goals</th><th scope="col">Assists</th></tr></thead>
         <tbody>{contributors.map(player => <tr key={player.id}>

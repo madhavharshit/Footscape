@@ -11,7 +11,7 @@ const destinations = [
 ];
 
 export function BrandMark() {
-  return <img src="/brand/mark.webp?v=2" alt="" width="38" height="38" />;
+  return <img src="/brand/mark.webp?v=4" alt="" width="38" height="38" />;
 }
 
 export function Brand() {

@@ -52,7 +52,7 @@
 
 :is(.btn, .btn-ghost, .back-btn, .destination, .hero-action, .dropdown-trigger, .fixture-tile,
   .venue-match-card, .venue-directory-card, .community-member-row,
-  .season-metrics button, .admin-tabs button, .live-tabs button, .admin-icon-button, .live-stat button,
+  .season-metrics button, .admin-tabs button, .admin-icon-button, .live-stat button,
   button.profile-match-row, .timer-control, a.season-player, .season-result, .auth-theme, .google-auth-control) {
   transition:
     background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
@@ -73,7 +73,7 @@
   }
 }
 .input-field, .venue-search, .auth-link, .auth-back, .auth-public-links a { transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease; }
-.live-tabs button.active, .admin-tabs button.active, .season-metrics button[aria-pressed="true"] {
+.admin-tabs button.active, .season-metrics button[aria-pressed="true"] {
   animation: footscape-selected var(--motion-fast) ease-out;
 }
 @keyframes footscape-selected {

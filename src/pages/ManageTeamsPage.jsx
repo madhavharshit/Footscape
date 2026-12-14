@@ -16,7 +16,7 @@ function AttendanceList({ label, members, empty, hint, renderActions }) {
     <h3>{label} <span>({members.length})</span></h3>
     {members.length && hint ? <p className="attendance-hint">{hint}</p> : null}
     {members.length ? <ul className="roster-players">
-      {members.map(player => <li key={player.id}><CommunityPlayerLink player={player} showChevron={!renderActions} />{renderActions?.(player)}</li>)}
+      {members.map(player => <li key={player.id}><CommunityPlayerLink player={player} />{renderActions?.(player)}</li>)}
     </ul> : <p className="roster-empty">{empty}</p>}
   </section>;
 }

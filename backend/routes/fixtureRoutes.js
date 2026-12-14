@@ -13,6 +13,7 @@ const { createNotifications, serializeNotification } = require("../utils/notific
 const { outcomeForScore, scoreForFixture } = require("../utils/playerStatistics");
 
 const { formats, sideSize, place } = require("../utils/pitch.mjs");
+const { voteChoiceKey } = require("../utils/shareKey");
 const router = express.Router();
 router.use(authenticate);
 
@@ -380,8 +381,9 @@ router.patch("/:fixtureId/potm/final", async (req, res) => {
 });
 
 router.patch("/:fixtureId/potm", async (req, res) => {
-  const nominee = req.body?.playerId;
-  if (typeof nominee !== "string" || !isObjectIdOrHexString(nominee)) {
+  const { playerId, choiceKey } = req.body || {};
+  const shared = typeof choiceKey === "string";
+  if (shared ? !/^[a-f0-9]{32}$/.test(choiceKey) : typeof playerId !== "string" || !isObjectIdOrHexString(playerId)) {
     return res.status(400).json({ message: "Choose a player from this match." });
   }
   const voter = idOf(req.user);
@@ -390,8 +392,11 @@ router.patch("/:fixtureId/potm", async (req, res) => {
     const fixture = await Fixture.findById(req.params.fixtureId);
     if (!fixture) return res.status(404).json({ message: "Fixture not found." });
     const participants = new Set([...fixture.teams.A, ...fixture.teams.B].map(idOf));
-    if (!participants.has(voter) || !await membershipFor(req.user._id, fixture.community)) {
-      return res.status(403).json({ message: "Only community members who played can vote." });
+    // Members can use player IDs. Link visitors can only submit a choice
+    // from this match and must never receive the member fixture in response.
+    const nominee = shared ? [...participants].find(id => voteChoiceKey(fixture.id, id) === choiceKey) : playerId;
+    if (shared ? !nominee : !await membershipFor(req.user._id, fixture.community)) {
+      return res.status(403).json({ message: "Open the latest match link to vote." });
     }
     if (fixture.potmDecidedAt) return res.status(409).json({ message: "The final decision has closed voting." });
     const deadline = voteDeadline(fixture);
@@ -410,6 +415,7 @@ router.patch("/:fixtureId/potm", async (req, res) => {
     );
     if (!updated) continue;
     emitFixture(req, serializeFixture(updated));
+    if (shared) return res.json({ choiceKey });
     return res.json({ fixture: forMember(updated, voter) });
   }
   return rosterConflict(res);
@@ -446,7 +452,7 @@ function prepareRosterEdit(fixture, changes) {
   const participants = new Set([...changes.teams.A, ...changes.teams.B].map(idOf));
   // Removing an incorrectly listed winner requires a new decision, never a reopened vote.
   if (fixture.potmWinner && !participants.has(idOf(fixture.potmWinner))) changes.potmWinner = null;
-  changes.ballots = fixture.ballots.filter(b => participants.has(idOf(b.voter)) && participants.has(idOf(b.nominee)));
+  changes.ballots = fixture.ballots.filter(b => participants.has(idOf(b.nominee)));
   changes.stats = fixture.stats.filter(s => participants.has(idOf(s.player)));
   changes.result = resultFromPlay({ teams: changes.teams, stats: changes.stats, events: fixture.events });
 }

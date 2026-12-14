@@ -140,8 +140,8 @@ export default function PlatformRoutes() {
           <Route path="/fixtures/:fixtureId/edit" element={<FixturePage Component={EditFixturePage} />} />
           <Route path="/fixtures/:fixtureId/teams" element={<FixturePage Component={ManageTeamsPage} />} />
           <Route path="/fixtures/:fixtureId/corrections" element={<FixturePage Component={LiveMatchPage} correcting />} />
-          <Route path="/fixtures/:fixtureId/live" element={<FixturePage Component={LiveMatchPage} />} />
-          <Route path="/fixtures/:fixtureId/result" element={<FixturePage Component={LiveMatchPage} />} />
+          <Route path="/fixtures/:fixtureId/live" element={<FixturePage Component={LiveMatchPage} scoring />} />
+          <Route path="/fixtures/:fixtureId/result" element={<FixturePage Component={LiveMatchPage} scoring />} />
           <Route path="/fixtures/:fixtureId/summary" element={<FixturePage Component={MatchSummaryPage} />} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>

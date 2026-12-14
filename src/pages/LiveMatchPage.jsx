@@ -1,9 +1,12 @@
+import { AdminConfirmation } from '../components/AdminConfirmation';
+import { DeleteFixture } from '../components/DeleteFixture';
+import { MatchScore, MatchTabs } from '../components/MatchTabs';
 import { MatchPoster } from '../components/MatchPoster';
 import { Lineup } from '../components/Lineup';
 import { NicknameBadge } from '../components/CommunityPlayer';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Clock3, MessageSquarePlus, Pause, Play, Send, Trophy, Undo2 } from 'lucide-react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { canHostFixture, useApp } from '../context/AppContext';
 import { StatCounter } from '../components/shared';
 import { CardMark } from '../components/MatchCard';
@@ -44,10 +47,11 @@ function LiveTimer({ fixture, getElapsed, isPaused }) {
   return <div className="live-timer"><Clock3 size={17} /> {formatTime(elapsed)}</div>;
 }
 
-export function LiveMatchPage({ params, navigate, correcting = false }) {
+export function LiveMatchPage({ params, navigate, correcting = false, scoring = false }) {
   const { community, players, getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch } = useApp();
   const fixture = getFixture(params.fixtureId);
-  const [tab, setTab] = useState('stats');
+  const [tab, setTab] = useState(correcting || scoring ? 'stats' : 'lineup');
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [customEvent, setCustomEvent] = useState('');
   const [isSavingEvent, setIsSavingEvent] = useState(false);
   const [timerBusy, setTimerBusy] = useState(false);
@@ -79,6 +83,10 @@ export function LiveMatchPage({ params, navigate, correcting = false }) {
     return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
   }
   const score = getScore(fixture);
+  const Player = host ? 'div' : Link;
+  const kickoffLabel = new Date(fixture.dateTime).toLocaleString('en-IN', {
+    day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+  });
   const canHost = host && !early;
   const isPaused = Boolean(fixture.timer?.paused);
   const events = [...(fixture.events || [])].reverse().sort((a, b) => b.elapsedSeconds - a.elapsedSeconds);
@@ -127,14 +135,15 @@ export function LiveMatchPage({ params, navigate, correcting = false }) {
     const card = cards.get(playerId);
     const short = labels.get(playerId);
     return <div className="live-stat-row" key={playerId} data-team={team}>
-      <div className="live-player" title={[player.name, player.nickname].filter(Boolean).join(' · ')}>
+      <Player {...(!host && { to: '/players/' + playerId, state: { fromFixture: '/fixtures/' + fixture.id } })}
+        className="live-player" title={[player.name, player.nickname].filter(Boolean).join(' · ')}>
         <div className="avatar">{player.initials}</div>
         <div>
           <span className="scorer-full">{player.name}</span>
           <span className="scorer-short">{short}</span>
           <small className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}{player.nickname && ' · ' + player.nickname}</small>
         </div>
-      </div>
+      </Player>
       {['goals', 'assists'].map(field => <div className="live-stat" key={field}>
         {canHost ? <StatCounter label={field + ' for ' + player.name} value={stats[field]} disabled={busy}
           onDecrement={() => changeStat(playerId, field, -1)} onIncrement={() => changeStat(playerId, field, 1)} />
@@ -154,8 +163,9 @@ export function LiveMatchPage({ params, navigate, correcting = false }) {
   return <>
     <div className="live-header pitch-banner">
       <div className="live-topbar">
-        <button aria-label="Back to fixture" onClick={() => navigate(correcting ? 'summary' : 'fixture', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button>
-        {correcting ? <strong>Edit scores</strong> : !timed ? <strong>Track Scores</strong> :
+        <button aria-label={correcting ? 'Back to recap' : scoring ? 'Back to fixture' : 'Back to home'}
+          onClick={() => navigate(correcting ? 'summary' : scoring ? 'fixture' : 'home', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button>
+        {correcting ? <strong>Edit scores</strong> : !timed ? <strong>{fixture.startedAt ? 'In play' : 'Track Scores'}</strong> :
           <div className="live-timer-wrap">
             <LiveTimer key={fixture.id + (fixture.timer?.pausedAt || '') + fixture.timer?.pausedDurationSeconds}
               fixture={fixture} getElapsed={getElapsed} isPaused={isPaused} />
@@ -167,26 +177,26 @@ export function LiveMatchPage({ params, navigate, correcting = false }) {
           </div>}
         {!correcting && fixture.shareKey ? <MatchPoster compact community={community?.name} match={fixture} score={fixture.startedAt ? score : null} /> : <span className="live-topbar-spacer" />}
       </div>
-      {correcting && <p className="correction-title">{fixture.title} · Full time</p>}
-      {(tab !== 'lineup' || !hasPlayers || !fixture.startedAt && !correcting) && <div className="live-score" aria-live="polite">
-        <div><small>Team A</small><strong key={score.a}>{score.a}</strong></div><span>–</span>
-        <div><small>Team B</small><strong key={score.b}>{score.b}</strong></div>
-      </div>}
+      <h1 className="live-title">{fixture.title}</h1>
+      <p className="live-meta">{[correcting && 'Full time', kickoffLabel, fixture.venue, fixture.city,
+        fixture.playersPerSide && fixture.playersPerSide + ' a side', fixture.category === 'friendly' && 'Friendly'].filter(Boolean).join(' · ')}</p>
     </div>
 
-    <div className="live-tabs" role="group" aria-label="Match view">
-      {Object.entries({
-        stats: 'Stats',
-        lineup: 'Lineup',
-        events: events.length ? `Events (${events.length})` : 'Events',
-      }).map(([key, label]) => <button key={key} aria-pressed={tab === key} className={tab === key ? 'active' : ''}
-        onClick={() => setTab(key)}>{label}</button>)}
-    </div>
     <div className={`page-content live-content${canHost ? ' live-content-host' : ''}`}>
       {host && <div className="score-tools">
-        <small role="status">{early ? 'Scoring opens at the scheduled kickoff.' : busy ? 'Saving…' : 'Changes save automatically'}</small>
-        {(correcting || !fixture.lineupLocked || fixture.startedAt) && <button className="btn btn-secondary" onClick={() => navigate('manage-teams', { fixtureId: fixture.id })}>Manage Teams</button>}
+        {(correcting || !fixture.lineupLocked || fixture.startedAt) && <button className="btn btn-secondary"
+          disabled={busy} onClick={() => navigate('manage-teams', { fixtureId: fixture.id })}>Manage Teams</button>}
+        {correcting ? <button className="btn btn-primary" disabled={busy}
+          onClick={() => navigate('summary', { fixtureId: fixture.id })}>Back to recap</button>
+          : canHost && <button type="button" className="btn btn-primary" disabled={busy || timerBusy}
+            onClick={() => { setEndError(''); setConfirmEnd(true); }}>End Match</button>}
       </div>}
+      <MatchTabs value={tab} onChange={setTab} live={!correcting && timed} />
+      {(tab !== 'lineup' || !hasPlayers || !fixture.startedAt && !correcting) && <MatchScore score={score} />}
+      {host && (early || tab !== 'lineup') && <small role="status" className="scoring-status">
+        {early ? 'Scoring opens at the scheduled kickoff.' : busy ? 'Saving…' : 'Changes save automatically'}
+      </small>}
+      {endError && !confirmEnd && <p className="form-error" role="alert">{endError}</p>}
       {tab === 'lineup' && (hasPlayers
         ? <Lineup match={fixture} displayOnly />
         : <p className="live-empty">Teams have not been assigned yet.</p>)}
@@ -226,10 +236,11 @@ export function LiveMatchPage({ params, navigate, correcting = false }) {
         </div>}
       </>}
       {matchUpdate && <p className="attendance-status" role="status">{matchUpdate}</p>}
-      {endError && <p className="form-error" role="alert">{endError}</p>}
-      {correcting && <button className="btn btn-primary live-end-button" disabled={decisionBusy || isSavingEvent}
-        onClick={() => navigate('summary', { fixtureId: fixture.id })}>Back to recap</button>}
-      {canHost && !correcting && <button className="btn btn-primary live-end-button" onClick={finalizeMatch} disabled={ending || decisionBusy || isSavingEvent}>{ending ? 'Finalizing…' : 'End Match'}</button>}
+      {!correcting && fixture.startedAt && <DeleteFixture fixture={fixture} />}
     </div>
+    {confirmEnd && <AdminConfirmation title="End this match?"
+      description={`Team A ${score.a} – ${score.b} Team B. This will publish the final score and open Player of the Match voting.`}
+      actionLabel="End Match" busy={ending} error={endError}
+      onCancel={() => { setConfirmEnd(false); setEndError(''); }} onConfirm={finalizeMatch} />}
   </>;
 }

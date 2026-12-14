@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useClock } from '../utils/useClock';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Crosshair, Footprints, Medal, Trophy, UsersRound } from 'lucide-react';
+import { MatchVote } from './MatchVote';
 import { Dropdown } from './Dropdown';
 import { canHostFixture, useApp } from '../context/AppContext';
 import { AdminConfirmation } from './AdminConfirmation';
@@ -56,7 +57,6 @@ function FinalPick({ fixture, players, busy, onSave, error }) {
 
 export function MatchAwards({ fixture, players }) {
   const { currentUser, changeFixture } = useApp();
-  const [selection, setSelection] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const { counts = {}, closesAt, winnerId, decidedAt } = fixture.potm || {};
@@ -64,9 +64,7 @@ export function MatchAwards({ fixture, players }) {
   const canDecide = !winnerId && players.length > 0 && canHostFixture(currentUser, fixture);
   const now = useClock([Date.parse(closesAt)]);
   const open = Date.parse(closesAt) > now;
-  const eligible = players.some(player => player.id === currentUser.id);
   const choices = players.filter(player => player.id !== currentUser.id);
-  const voted = players.find(player => player.id === fixture.myVote);
   const tally = players.filter(player => counts[player.id]).sort((a,b) => counts[b.id] - counts[a.id]);
   const total = tally.reduce((sum, player) => sum + counts[player.id], 0);
   const winners = potmWinners(fixture, now);
@@ -76,7 +74,6 @@ export function MatchAwards({ fixture, players }) {
     setError('');
     try {
       await changeFixture(fixture.id, action, data);
-      if (action === 'potm') setSelection('');
     } catch (err) { setError(err.message); }
     finally { setBusy(''); }
   }
@@ -87,24 +84,10 @@ export function MatchAwards({ fixture, players }) {
     {official ? <div className="potm-winner" role="status">
       <Trophy size={23} aria-hidden="true" /><div><small>Final decision · Team {official.team}</small>
         <strong>{official.name}</strong></div>
-    </div> : decidedAt ? <p role="status">The previous winner left the lineup. A new decision is needed.</p> : open ? <>
-      <p>One vote per player. Change your pick until {new Date(closesAt).toLocaleString('en-IN', {
-        day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata',
-      })} IST. A final pick by the host or a community admin closes voting.</p>
-      {eligible && choices.length ? <>
-        <div className="vote-controls">
-          <Dropdown label="Vote for another player" value={selection} onChange={setSelection} disabled={!!busy}
-            options={[{ value: '', label: 'Choose a player' }, ...choices.map(player => ({
-              value: player.id, label: player.name + ' · Team ' + player.team,
-            }))]} />
-          <button className="btn btn-primary" disabled={!!busy || !selection || selection === fixture.myVote}
-            onClick={() => save('potm', { playerId: selection })}>
-            {busy === 'potm' ? 'Saving…' : voted ? 'Change vote' : 'Cast vote'}
-          </button>
-        </div>
-        <div role="status">{voted && <p key={voted.id} className="vote-saved">Your vote · {voted.name}</p>}</div>
-      </> : <p>Only players on the teams can vote for another player.</p>}
-    </> : <p role="status">{winners.length ? (winners.length > 1 ? 'Shared award' : 'Winner') + ' · ' +
+    </div> : decidedAt ? <p role="status">The previous winner left the lineup. A new decision is needed.</p> : open ?
+      <MatchVote key={fixture.myVote || 'new'} players={choices} closesAt={closesAt} myVote={fixture.myVote}
+        busy={!!busy} onVote={playerId => save('potm', { playerId })} />
+    : <p role="status">{winners.length ? (winners.length > 1 ? 'Shared award' : 'Winner') + ' · ' +
       tally.filter(p => winners.includes(p.id)).map(p => p.name).join(' & ') : 'Voting closed without an award.'}</p>}
     {canDecide && <FinalPick fixture={fixture} players={players} busy={busy} onSave={save} error={error} />}
     {!decidedAt && tally.map(player => <div className="vote-row" key={player.id}>
