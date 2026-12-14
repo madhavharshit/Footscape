@@ -120,3 +120,9 @@ npm run preview
 - **Before launch** — Check signup and recovery, open an invite on another device, confirm live score updates across both screens, and verify that community results stay out of public rankings.
 
 </details>
+
+## Copyright
+
+All rights reserved. You can view and fork the public repository on GitHub under
+GitHub's Terms of Service. See the [copyright notice](LICENSE) for permissions
+and exceptions that apply to reuse.
