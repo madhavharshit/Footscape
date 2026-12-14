@@ -25,7 +25,7 @@ function assignConfirmedTeams(fixture) {
 const { place, sideSize } = require("./pitch.mjs");
 
 function changeRoster(fixture, change) {
-  if (fixture.lineupLocked && !fixture.startedAt) return { error: "The host has confirmed the lineup." };
+  if (fixture.status !== "completed" && fixture.lineupLocked && !fixture.startedAt) return { error: "The host has confirmed the lineup." };
   const result = changeMembership(fixture, change);
   if (result.error) return result;
   const { roster } = result;
@@ -65,7 +65,7 @@ function changeMembership(fixture, { player, response, capacity = fixture.capaci
   const limit = teamLimit({ capacity, playersPerSide });
   const hasSpace = () => capacity === null || roster.rsvp.length < capacity;
   const promoted = [];
-  if (limit > teamLimit(fixture) || (capacity ?? Infinity) > (fixture.capacity ?? Infinity)) {
+  if (fixture.status !== "completed" && (limit > teamLimit(fixture) || (capacity ?? Infinity) > (fixture.capacity ?? Infinity))) {
     let side;
     while (roster.waitlist.length && hasSpace() && (side = openSide(roster.teams, limit))) promote(side);
   }
@@ -103,14 +103,14 @@ function changeMembership(fixture, { player, response, capacity = fixture.capaci
     roster.waitlistOrigin = removePlayer(roster.waitlistOrigin, userId);
   }
 
-  if (roster.waitlist.length && hasSpace()) {
+  if (fixture.status !== "completed" && roster.waitlist.length && hasSpace()) {
     // An actual departure opens that side. A previously unassigned reservation can free either side.
     const opening = oldSide !== response && oldSide ? openSide(roster.teams, limit, [oldSide])
       : !oldSide && confirmed && !sides.includes(response) ? openSide(roster.teams, limit) : undefined;
     if (opening) promote(opening);
   }
   // Give the opening to the next queued player. A returned player rejoins at the end.
-  if (restoreWaitlist) roster.waitlist.push(player);
+  if (restoreWaitlist && fixture.status !== "completed") roster.waitlist.push(player);
   return { roster, promoted };
 
   function promote(side) {

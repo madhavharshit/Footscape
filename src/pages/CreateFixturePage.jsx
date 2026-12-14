@@ -17,7 +17,8 @@ export function EditFixturePage({ params, navigate }) {
   const { currentUser, getFixture } = useApp();
   const fixture = getFixture(params.fixtureId);
   if (!fixture) return null;
-  if (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || fixture.startedAt) {
+  const correcting = fixture.status === 'completed' && currentUser.isAdmin;
+  if (!correcting && (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || fixture.startedAt)) {
     return <Navigate to={`/fixtures/${fixture.id}`} replace />;
   }
   return <FixtureForm navigate={navigate} fixture={fixture} />;
@@ -25,10 +26,13 @@ export function EditFixturePage({ params, navigate }) {
 
 function FixtureForm({ navigate, fixture }) {
   const { createFixture, changeFixture } = useApp();
+  const correcting = fixture?.status === 'completed';
+  const destination = correcting ? 'summary' : 'fixture';
   const [initial] = useState(() => {
     const nextHour = Math.ceil((Date.now() + 3600000) / 60000) * 60000;
     const when = localDateTime(new Date(fixture?.dateTime ?? nextHour));
     return {
+      revision: fixture?.revision,
       title: fixture?.title ?? '',
       date: when.slice(0, 10),
       time: when.slice(11, 16),
@@ -54,11 +58,15 @@ function FixtureForm({ navigate, fixture }) {
     if (!form.time) { setError('Start time is required'); return; }
     const dateChanged = !fixture || form.date !== initial.date || form.time !== initial.time;
     const dateTime = new Date(`${form.date}T${form.time}`);
-    if (dateChanged && (Number.isNaN(dateTime.getTime()) || dateTime <= new Date())) {
+    if (correcting && dateChanged && dateTime > new Date(fixture.endedAt || Date.now())) {
+      setError('Choose a kickoff before the match ended.');
+      return;
+    }
+    if (dateChanged && (Number.isNaN(dateTime.getTime()) || (!correcting && dateTime <= new Date()))) {
       setError('Choose a start time in the future.');
       return;
     }
-    const data = {};
+    const data = correcting ? { correctionRevision: initial.revision } : {};
     for (const field of ['title', 'venue', 'description', 'category']) {
       if (!fixture || form[field] !== initial[field]) data[field] = form[field];
     }
@@ -72,12 +80,12 @@ function FixtureForm({ navigate, fixture }) {
     setIsSubmitting(true);
     try {
       const id = fixture ? (await changeFixture(fixture.id, '', data)).id : await createFixture(data);
-      navigate('fixture', { fixtureId: id });
+      navigate(destination, { fixtureId: id });
     } catch (failure) {
       setError(failure.message || 'Could not save this fixture. Please try again.');
     } finally { setIsSubmitting(false); }
   };
-  const goBack = () => fixture ? navigate('fixture', { fixtureId: fixture.id }) : navigate('home');
+  const goBack = () => fixture ? navigate(destination, { fixtureId: fixture.id }) : navigate('home');
   const durations = durationOptions.some(option => option.value === initial.duration)
     ? durationOptions : [{ value: initial.duration, label: initial.duration + ' minutes' }, ...durationOptions];
 
@@ -156,7 +164,7 @@ function FixtureForm({ navigate, fixture }) {
               : 'Keeps the recap, player stats and voting. Excluded from season standings and awards.'}</p>
           </div>
 
-          <div className="fixture-tracking-setting">
+          {!correcting && <div className="fixture-tracking-setting">
             <div>
               <strong id="live-tracking-label">Live tracking</strong>
               <p id="live-tracking-hint">{form.liveTracking ? 'Use the match timer and record stats as you play.'
@@ -165,14 +173,14 @@ function FixtureForm({ navigate, fixture }) {
             <button className={`theme-switch${form.liveTracking ? ' is-on' : ''}`} type="button" role="switch"
               aria-checked={form.liveTracking} aria-labelledby="live-tracking-label" aria-describedby="live-tracking-hint"
               onClick={() => updateField('liveTracking', !form.liveTracking)} disabled={isSubmitting}><span /></button>
-          </div>
+          </div>}
 
           <div className="input-group">
             <label htmlFor="field-side-size">Players per side</label>
             <input id="field-side-size" type="number" min={1} max={50} step={1} required={!fixture || fixture.playersPerSide != null}
               className="input-field" value={form.playersPerSide} onChange={set('playersPerSide')} aria-describedby="format-hint" />
             <p id="format-hint" style={{ color: 'var(--text-secondary)' }}>
-              {form.playersPerSide > 0
+              {correcting ? 'Choose a size that fits the players on both teams.' : form.playersPerSide > 0
                 ? `${form.playersPerSide} vs ${form.playersPerSide} · ${2 * Number(form.playersPerSide)} spots before the waitlist.`
                 : 'Set a team size or leave this blank to keep the current player limit.'}
             </p>

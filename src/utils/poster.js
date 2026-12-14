@@ -1,6 +1,7 @@
 import { kitLayers } from './kit.js';
 import { ballPath, bootPath, lacePath, stackLimit } from './contributionMarks.js';
-import { lineupName, matchLabels, pitchPoint } from './lineup.js';
+import { lineupName, pitchPoint } from './lineup.js';
+export { posterScorers } from '../../backend/utils/scorers.mjs';
 
 const lime = '#b2fa39';
 const white = '#f9fbf4';
@@ -32,31 +33,6 @@ export function titleLines(text, fits) {
   }
   if (line) lines.push(line);
   return lines;
-}
-
-// Stats give the current goal total. Events preserve the side at the time of a
-// goal, including for a player who later changed teams. Older results have no events.
-export function posterScorers(match, players = []) {
-  const labels = matchLabels(match, players);
-  const goals = { A: new Map(), B: new Map() };
-  const remaining = new Map(Object.entries(match.stats || {}).map(([id, stats]) => [id, stats.goals]));
-  function credit(side, id, count) {
-    const team = goals[side];
-    team.set(id, (team.get(id) || 0) + count);
-    remaining.set(id, remaining.get(id) - count);
-  }
-  for (const { type, overturned, team, playerId } of match.events || []) {
-    if (type === 'goal' && !overturned && (team === 'A' || team === 'B') && remaining.get(playerId) > 0) {
-      credit(team, playerId, 1);
-    }
-  }
-  return ['A', 'B'].map(side => {
-    for (const id of match.teams[side]) {
-      if (remaining.get(id) > 0) credit(side, id, remaining.get(id));
-    }
-    return Array.from(goals[side], ([id, count]) => ({ name: labels.get(id) || 'Former player', count }))
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  });
 }
 
 function drawMark(ctx, x, y, size, goal, color) {

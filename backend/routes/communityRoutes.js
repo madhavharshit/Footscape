@@ -8,6 +8,7 @@ const authenticate = require("../middleware/authenticate");
 const { validateCommunityName } = require("../utils/communityName");
 const { lockCommunity } = require("../utils/communityWrite");
 
+const { newGuest, saveGuest } = require("../utils/guest");
 const router = express.Router();
 const makeInviteCode = (name) => `${name.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase() || "FC"}-${Math.floor(1000 + Math.random() * 9000)}`;
 const serializeUser = ({ user, role, nickname }) => ({ id: user._id.toString(), name: user.name, isGuest: Boolean(user.guestCommunity), guestCreatedBy: user.guestCreatedBy?.toString(), username: user.username, initials: user.initials, role, isAdmin: role === "admin", nickname: nickname || "" });
@@ -79,6 +80,26 @@ router.post("/join", async (req, res, next) => {
       ? "No community found for that invite code" : "This invite link is no longer valid." });
     req.app.get("io")?.to(`community:${result.id}`).emit("community:members-updated");
     return res.json({ community: result });
+  } catch (error) { return next(error); }
+});
+
+router.post("/:communityId/guests", async (req, res, next) => {
+  const { communityId } = req.params;
+  if (!isObjectIdOrHexString(communityId)) return res.status(400).json({ message: "Choose a community." });
+  try {
+    const guest = await Community.db.transaction(async session => {
+      const community = await lockCommunity({ _id: communityId }, session);
+      if (!community || !await Membership.exists({ community: communityId, user: req.user._id, role: "admin" }).session(session)) {
+        return { status: 403, message: "Only a community admin can add guest members." };
+      }
+      const user = newGuest(req.body?.name, communityId, req.user._id);
+      if (!user) return { status: 400, message: "Enter a player name of up to 80 characters." };
+      await saveGuest(user, session);
+      return serializeUser({ user, role: "member" });
+    });
+    if (guest.status) return res.status(guest.status).json(guest);
+    req.app.get("io")?.to(`community:${communityId}`).emit("community:members-updated");
+    return res.status(201).json({ guest });
   } catch (error) { return next(error); }
 });
 

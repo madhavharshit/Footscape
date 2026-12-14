@@ -476,6 +476,57 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.deepEqual((await added.json()).fixture.teams.B, [guest.id]);
   assert.equal((await request("POST", "/" + guestPath + "/guests", guestData)).status, 409);
 
+  await t.test("admin corrections keep full time, ballots, assignment and scoring consistent", async () => {
+    const old = stored.get(untimed.id);
+    old.createdBy = player._id; // A former host who is not an admin.
+    old.waitlist = [supporter._id];
+    old.ballots = [{ voter: player._id, nominee: organizer._id }];
+    const rev = () => stored.get(untimed.id).__v;
+    const correct = (route, data, method = "PATCH", as = organizer) =>
+      request(method, url + route, { correctionRevision: rev(), ...data }, as);
+    const noticeCount = notices.length;
+    assert.equal((await correct("/teams", teamChange, "PATCH", player)).status, 403);
+    assert.equal((await correct("/stats", add, "PATCH", player)).status, 403);
+    assert.equal((await correct("/cards", { playerId: organizer.id, card: "red" }, "POST", player)).status, 403);
+    assert.equal((await correct("/lineup", { revision: rev(), side: "A", captain: organizer.id }, "PATCH", player)).status, 403);
+    assert.equal((await correct("/stats", { ...add, correctionRevision: rev() - 1 })).status, 409);
+    assert.equal((await correct("/end", {})).status, 409);
+    assert.equal((await correct("/timer", { pause: true })).status, 409);
+    assert.equal((await correct("", { liveTracking: true })).status, 409);
+    assert.equal((await correct("", { venue: "New park", playersPerSide: 3 })).status, 200);
+    assert.equal((await correct("/teams", teamChange)).status, 200);
+    const afterGoal = (await (await correct("/stats", add)).json()).fixture;
+    assert.deepEqual(afterGoal.result, { scoreA: 1, scoreB: 1, outcome: "draw" });
+    assert.equal(afterGoal.status, "completed");
+    assert.equal(afterGoal.events.at(-1).postMatch, true);
+    assert.equal(afterGoal.endedAt, ended.endedAt);
+    assert.equal(afterGoal.potm.closesAt, ended.potm.closesAt);
+    assert.equal(afterGoal.startedAt, ended.startedAt);
+    assert.deepEqual(afterGoal.waitlistIds, [supporter.id]);
+    assert.equal((await correct("/teams", { playerId: player.id, team: null })).status, 409);
+    const reverse = await correct("/events/" + afterGoal.events.at(-1).id + "/overturn", {}, "POST");
+    assert.deepEqual((await reverse.json()).fixture.result, ended.result);
+    assert.equal((await correct("/cards", { playerId: player.id, card: "yellow" }, "POST")).status, 201);
+    assert.equal((await correct("/events", { message: "Corrected" }, "POST")).status, 201);
+    assert.equal((await correct("/lineup", { revision: rev(), side: "A", player: player.id, targetSide: "B", slot: 0 })).status, 200);
+    const removed = (await (await correct("/teams", { playerId: organizer.id, team: null })).json()).fixture;
+    assert.deepEqual(removed.potm.counts, {});
+    assert.deepEqual(removed.waitlistIds, [supporter.id]);
+    assert.deepEqual(removed.teams.A, []);
+    t.mock.method(Membership, "updateOne", async () => ({ matchedCount: 1 }));
+    assert.equal((await correct("/teams", { playerId: supporter.id, team: "A" })).status, 200);
+    const historical = await correct("/guests", guestData, "POST");
+    assert.equal(historical.status, 201);
+    assert.deepEqual((await historical.json()).fixture.teams.B, [player.id, guest.id]);
+    assert.equal(notices.length, noticeCount);
+    const original = stored.get(casual.id);
+    original.lineupLocked = true;
+    const legacy = await request("PATCH", casualPath + "/stats", { ...add, correctionRevision: original.__v });
+    const result = (await legacy.json()).fixture;
+    assert.equal(result.startedAt, null);
+    assert.deepEqual(result.result, { scoreA: 3, scoreB: 2, outcome: "team-a" });
+  });
+
   t.mock.method(Membership, "findOneAndUpdate", async ({ user }) => String(user) === organizer.id ? {} : null);
   t.mock.method(Fixture, "deleteOne", async ({ _id }) => stored.delete(String(_id)));
   const cleanup = t.mock.method(Notification, "deleteMany", async () => {});

@@ -77,7 +77,7 @@ export function InstallPage({ signedIn }) {
           </ol>
         </div>
         <div className="guide-actions">
-          <ShareButton title="Install Footscape" label="Share this guide" />
+          <ShareButton title="Install Footscape" label="Share this guide" path={`/share/install/${guide.id}/guide/1`} />
           <a className="fs-link" href={guide.help}>{guide.browser} help <ArrowUpRight size={16} /></a>
         </div>
       </section>

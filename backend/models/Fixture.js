@@ -12,6 +12,7 @@ const eventSchema = new mongoose.Schema({
   player: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   team: { type: String, enum: ["A", "B"] },
   overturned: { type: Boolean, default: false },
+  postMatch: Boolean,
   reverses: { type: mongoose.Schema.Types.ObjectId },
   message: { type: String, required: true, trim: true, maxlength: 240 },
   elapsedSeconds: { type: Number, required: true, min: 0 },

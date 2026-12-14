@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, LogIn, UsersRound } from 'lucide-react';
+import { ArrowRight, LogIn } from 'lucide-react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { AuthPitch } from './AuthPitch';
+import { Brand } from '../components/Navigation';
 import { LoadingState } from '../components/LoadingState';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
@@ -44,13 +44,12 @@ export function CommunityInvitePage({ communityId, inviteCode }) {
     return <AuthPage key={mode} initialMode={mode} inviteName={preview.name} invitePath={pathname} />;
   }
 
-  return <main className="auth-layout club-entry">
-    <AuthPitch />
-    <section className="auth-card club-entry-card">
+  return <main className="club-entry">
+    <section className="club-entry-content">
+      <header><Brand /></header>
       {!preview ? <LoadingState label="Opening community invitation…" /> :
         <div className="auth-panel" aria-busy={busy}>
-          <div className="otp-icon"><UsersRound size={26} aria-hidden="true" /></div>
-          <header className="auth-heading">
+          <header>
             <h1>{preview.name ? (isMember ? preview.name : `Join ${preview.name}`) : 'Invitation unavailable'}</h1>
             <p>{preview.name ? (isMember ? 'You’re already a member of this community.' :
               'Join this Footscape community to see its fixtures, members and standings.') : preview.invalid ?

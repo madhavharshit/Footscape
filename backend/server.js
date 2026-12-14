@@ -78,6 +78,7 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", database: "connected" });
 });
 
+app.use("/api/share", require("./routes/shareRoutes"));
 app.use("/api/auth", authRoutes);
 app.use("/api/leaderboards", leaderboardRoutes);
 app.use("/api/communities", communityRoutes);

@@ -50,3 +50,12 @@
 .recap-player { display: flex; align-items: center; gap: 7px; }
 .recap-player small { display: block; margin-top: 2px; font-size: 11px; }
 .recap-empty { color: var(--text-secondary); margin-top: 8px; }
+
+.recap-header .recap-edit { margin-left: auto; width: auto; min-height: 40px; font-size: 13px; padding: 9px 14px; flex: none; }
+.recap-admin { display: flex; flex-wrap: wrap; gap: 9px; }
+.recap-admin .btn { flex: 1 1 150px; font-size: 14px; padding-inline: 10px; }
+@media (max-width: 370px) {
+  .recap-header { gap: 8px; }
+  .recap-header .recap-edit { padding: 8px 10px; }
+  .recap-header .recap-edit svg { display: none; }
+}

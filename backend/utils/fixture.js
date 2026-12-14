@@ -1,3 +1,4 @@
+const { fixtureShareKey } = require("./shareKey");
 const populateFixture = (query) => query.populate([
   { path: "rsvp", select: "name username" },
   { path: "teams.A", select: "name username" },
@@ -26,6 +27,10 @@ function voteSummary(fixture) {
 function scoreForFixture(fixture) {
   if (fixture.result) return { a: fixture.result.scoreA, b: fixture.result.scoreB };
 
+  return scoreFromPlay(fixture);
+}
+
+function scoreFromPlay(fixture) {
   const goalsFor = (playerIds) => playerIds.reduce((total, playerId) => {
     const playerKey = idOf(playerId);
     const stat = fixture.stats.find((item) => idOf(item.player) === playerKey);
@@ -45,6 +50,7 @@ function scoreForFixture(fixture) {
 
 const serializeFixture = (fixture) => ({
   id: fixture._id.toString(),
+  shareKey: fixtureShareKey(fixture._id, fixture.status === "completed" ? "recap" : "fixture"),
   communityId: idOf(fixture.community),
   createdBy: idOf(fixture.createdBy),
   title: fixture.title,
@@ -87,7 +93,7 @@ const serializeFixture = (fixture) => ({
   stats: Object.fromEntries(fixture.stats.map((stat) => [idOf(stat.player), { goals: stat.goals, assists: stat.assists }])),
   events: (fixture.events || []).map((event) => ({
     id: event._id.toString(), type: event.type, team: event.team, playerId: idOf(event.player), message: event.message, elapsedSeconds: event.elapsedSeconds, createdAt: event.createdAt,
-    overturned: Boolean(event.overturned), reverses: idOf(event.reverses),
+    postMatch: Boolean(event.postMatch), overturned: Boolean(event.overturned), reverses: idOf(event.reverses),
   })),
 });
 
@@ -96,4 +102,4 @@ function forMember(fixture, userId) {
   return { ...serializeFixture(fixture), myVote: idOf(ballot?.nominee) ?? null };
 }
 
-module.exports = { scoreForFixture, VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };
+module.exports = { scoreFromPlay, scoreForFixture, VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };

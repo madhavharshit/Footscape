@@ -88,3 +88,7 @@ body:has(.poster-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion:no-preference) {
   .open-ballot:hover svg:last-child { transform: translate(2px,-2px); }
 }
+
+.recap-content .poster-dialog .poster-frame { height: clamp(155px, 94dvh - 371px, 525px); }
+.poster-dialog .share-control .btn { width:100%; color:var(--action); background:var(--green-light); }
+.poster-dialog .poster-actions > * { padding-inline:8px; font-size:14px; }

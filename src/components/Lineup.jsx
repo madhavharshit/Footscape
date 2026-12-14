@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { lineup, lineupName, matchLabels, moveIntent, pitchPoint } from '../utils/lineup';
 import { ballPath, bootPath, lacePath, stackLimit } from '../utils/contributionMarks';
 import { kitLayers } from '../utils/kit';
+import '@fontsource/barlow-condensed/latin-800.css';
 import './Lineup.css';
 
 function Pitch() {
@@ -124,10 +125,12 @@ function Queue({ ids, busy, onWait, labels }) {
 }
 
 export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide, displayOnly = false }) {
-  const { players, currentUser } = useApp();
+  const { players, currentUser, getScore } = useApp();
+  const score = !match.bookings && (match.status === 'completed' || match.startedAt) ? getScore(match) : null;
   const labels = matchLabels(match, players);
   const teams = lineup(match, players, labels);
-  const liveEditor = Boolean(change && match.startedAt && match.status === 'scheduled' && !match.bookings);
+  const correcting = Boolean(change && currentUser?.isAdmin && match.status === 'completed' && !match.bookings);
+  const liveEditor = correcting || Boolean(change && match.startedAt && match.status === 'scheduled' && !match.bookings);
   const locked = displayOnly || (!liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed'));
   const full = match.capacity != null && match.rsvpIds?.length >= match.capacity && !match.rsvpIds.includes(currentUser.id);
   const [editing, edit] = useState(false);
@@ -141,7 +144,7 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
   const waiting = match.waitlistIds?.indexOf(currentUser.id) ?? -1;
   const isOpen = s => !s.player && !s.held && !locked && !full && onPick && (!onlySide || onlySide === s.side);
   const hint = locked ? 'Lineups confirmed' : moving && match.bookings ? 'Move or swap within a booked side.' : moving ? source ? 'Select a destination or another player to swap.' : 'Drag a shirt or tap a player, then a destination.'
-    : !onPick ? 'Team selection closed' : full ? 'Match full' : mine ? 'Tap an open spot to move.' : 'Tap + to pick a position.';
+    : !onPick && change ? 'Adjust positions on the pitch.' : !onPick ? 'Team selection closed' : full ? 'Match full' : mine ? 'Tap an open spot to move.' : 'Tap + to pick a position.';
   const origin = s => ({ player: s.player.id, name: s.player.label, side:s.side, revision:match.revision });
   function deliver(from, to) {
     pick(null);
@@ -225,13 +228,18 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
     onKeyDown={e => { if (e.key === 'Escape') { pick(null); edit(false); } }}>
     <header className="team-strip">
       {teams.map(team => <div data-side={team.side} key={team.side}>
-        <strong>Team {team.side}</strong>
-        {!displayOnly && <small>{team.count}{(match.capacity != null || match.sideCapacity || match.playersPerSide) ? ' / '+team.limit : ' in'}</small>}
+        <Kit />
+        <div>
+          <strong>Team {team.side}</strong>
+          {!displayOnly && <small>{team.count}{(match.capacity != null || match.sideCapacity || match.playersPerSide)
+            ? ' / ' + team.limit : ''} {team.limit === 1 ? 'player' : 'players'}</small>}
+        </div>
       </div>)}
-      {change && !locked ? <button disabled={busy} aria-pressed={!!moving} onClick={() => { pick(null); edit(!editing); }}>
-        {moving ? <Check size={15}/> : <Move size={15}/>}{moving ? 'Done' : 'Edit lineup'}</button> : <span>{locked && !displayOnly ? <Lock size={14}/> : 'VS'}</span>}
+      {score ? <span className="strip-score">{score.a}<i>–</i>{score.b}</span> : <span className="strip-vs">VS</span>}
     </header>
     {!displayOnly && <div className="playbook" role="status">
+      {change && !locked && <button disabled={busy} aria-pressed={!!moving} onClick={() => { pick(null); edit(!editing); }}>
+        {moving ? <Check size={15}/> : <Move size={15}/>}{moving ? 'Done' : 'Edit lineup'}</button>}
       {mine && <strong>You · {mine.side} / {mine.role}</strong>}
       {waiting >= 0 && <strong>Waitlist #{waiting+1}</strong>}
       <span>{hint}</span>
@@ -259,8 +267,8 @@ export function Lineup({ match, busy, onPick, change, selected, onWait, onlySide
       <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length}{!displayOnly && ' / ' + t.bench.length}</summary>
       <div>{t.bench.map(s => spot(t,s))}</div>
     </details>)}
-    {!displayOnly && match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
-    {!displayOnly && change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
+    {!displayOnly && !correcting && match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
+    {!displayOnly && !correcting && change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
       {locked ? <Unlock size={15}/> : <Lock size={15}/>}{locked ? 'Reopen lineup' : 'Confirm & lock lineup'}</button>}
   </section>;
 }

@@ -57,12 +57,12 @@ function Page({ Component, ...props }) {
   return <Component navigate={navigate} params={params} {...props} />;
 }
 
-function FixturePage({ Component }) {
+function FixturePage({ Component, ...props }) {
   const params = useParams();
   const navigate = useScreenNavigate();
   const { getFixture } = useApp();
   if (!getFixture(params.fixtureId)) return <OpenSharedFixture key={params.fixtureId} fixtureId={params.fixtureId} />;
-  return <Component params={params} navigate={navigate} />;
+  return <Component params={params} navigate={navigate} {...props} />;
 }
 
 function OpenSharedFixture({ fixtureId }) {
@@ -104,6 +104,9 @@ export default function PlatformRoutes() {
       <div className="app-shell entry-shell" data-section={pathname.split('/')[1]}>
         <Routes>
           <Route path="/auth" element={<AuthPage initialMode={authMode} key={authMode} />} />
+          <Route path="/fixtures/:fixtureId" element={<AuthPage initialMode="login" />} />
+          <Route path="/fixtures/:fixtureId/summary" element={<AuthPage initialMode="login" />} />
+          <Route path="/venues/matches/:matchId" element={<AuthPage initialMode="login" />} />
           <Route path="/leaderboards" element={<LeaderboardsPage />} />
           <Route path="/players/:playerId/public" element={<Page Component={ProfilePage} publicProfile />} />
           <Route path="*" element={<Navigate to="/auth" replace />} />
@@ -136,6 +139,7 @@ export default function PlatformRoutes() {
           <Route path="/fixtures/:fixtureId" element={<FixturePage Component={FixtureDetailPage} />} />
           <Route path="/fixtures/:fixtureId/edit" element={<FixturePage Component={EditFixturePage} />} />
           <Route path="/fixtures/:fixtureId/teams" element={<FixturePage Component={ManageTeamsPage} />} />
+          <Route path="/fixtures/:fixtureId/corrections" element={<FixturePage Component={LiveMatchPage} correcting />} />
           <Route path="/fixtures/:fixtureId/live" element={<FixturePage Component={LiveMatchPage} />} />
           <Route path="/fixtures/:fixtureId/result" element={<FixturePage Component={LiveMatchPage} />} />
           <Route path="/fixtures/:fixtureId/summary" element={<FixturePage Component={MatchSummaryPage} />} />

@@ -515,3 +515,12 @@
 }
 .event-list.untimed .event-item { grid-template-columns:minmax(0,1fr); }
 .recap-timeline.untimed li { grid-template-columns:30px minmax(0,1fr); }
+
+.community-roster { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.community-guest .guest-fields { grid-template-columns: minmax(0, 1fr) auto; }
+.community-guest .guest-fields > label { grid-column: auto; }
+.community-guest small[role="status"] { color: var(--green); }
+@media (max-width: 480px) {
+  .community-guest .guest-fields { grid-template-columns: minmax(0, 1fr); }
+}
+.correction-title { text-align: center; font-size: 14px; font-weight: 700; margin-top: 10px; }

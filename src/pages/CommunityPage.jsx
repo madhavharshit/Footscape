@@ -1,11 +1,45 @@
 import { useState } from 'react';
-import { Trophy, ArrowLeft, ChevronRight, Pencil, UsersRound, Building2, Plus, Copy } from 'lucide-react';
+import { Trophy, ArrowLeft, ChevronRight, Pencil, UserPlus, UsersRound, Building2, Plus, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GuestLinker } from '../components/AccountSettings';
 import { useApp } from '../context/AppContext';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { Dropdown } from '../components/Dropdown';
 import { ShareButton } from '../components/ShareButton';
+
+function CommunityGuest({ communityId }) {
+  const { addCommunityGuest } = useApp();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const guest = await addCommunityGuest(communityId, name);
+      setName('');
+      setMessage(guest.name + ' added to the community.');
+    } catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+  return <form className="card player-tools guest-entry community-guest" onSubmit={submit} aria-busy={busy}>
+    <h3><UserPlus size={18} aria-hidden="true" /> Add a guest</h3>
+    <small>Pick this guest for any match and link their history when they sign up.</small>
+    <div className="guest-fields">
+      <label>Player name
+        <input className="input-field" placeholder="Enter a name" required maxLength={80} value={name} disabled={busy}
+          onChange={e => { setName(e.target.value); setError(''); setMessage(''); }} />
+      </label>
+      <button className="btn btn-primary" disabled={busy || !name.trim()}>{busy ? 'Adding…' : 'Add guest'}</button>
+    </div>
+    {message && <small role="status">{message}</small>}
+    {error && <p className="form-error" role="alert">{error}</p>}
+  </form>;
+}
 
 function CommunityMembers({ community, players, navigate }) {
   const { updateMemberNickname } = useApp();
@@ -105,12 +139,15 @@ export function CommunityPage({ navigate }) {
               </button>
             </div>
             <ShareButton key={community.id} label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
-              url={new URL('/join/' + community.id + '/' + encodeURIComponent(community.inviteCode), window.location.origin).href} />
+              path={`/share/invite/${community.id}/${encodeURIComponent(community.inviteCode)}/${players.length}`} />
           </section>
           <GuestLinker key={community.id + "-guests"} />
           <Link className="btn btn-secondary" to="/leaderboards?scope=community"><Trophy size={18} /> Season awards &amp; standings <ChevronRight size={16} /></Link>
         </div>
-        <CommunityMembers key={community.id} community={community} players={players} navigate={navigate} />
+        <div className="community-roster" key={community.id}>
+          <CommunityMembers community={community} players={players} navigate={navigate} />
+          {community.isAdmin && <CommunityGuest communityId={community.id} />}
+        </div>
       </>}
     </main>
   </>;

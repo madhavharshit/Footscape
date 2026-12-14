@@ -1,0 +1,79 @@
+const express = require("express");
+const { rateLimit } = require("express-rate-limit");
+const Community = require("../models/Community");
+const Membership = require("../models/Membership");
+const Fixture = require("../models/Fixture");
+const VenueMatch = require("../models/VenueMatch");
+const { scoreForFixture, idOf } = require("../utils/fixture");
+const { posterScorers } = require("../utils/scorers.mjs");
+const { matchesShareKey } = require("../utils/shareKey");
+const { shareImage, shareHtml } = require("../utils/shareCard");
+
+const router = express.Router();
+const kickoff = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata",
+});
+
+async function preview(kind, id, key) {
+  if (kind === "install" && ["android", "iphone"].includes(id) && key === "guide") {
+    const device = id === "android" ? "Android" : "iPhone";
+    return { badge: "Installation guide", title: "Install Footscape", subtitle: device,
+      detail: "Add Footscape to your home screen", path: "/install#" + id };
+  }
+  if (!/^[a-f0-9]{24}$/.test(id)) return null;
+  if (kind === "invite" && /^[A-Z0-9]{1,3}-[0-9]{4}$/.test(key)) {
+    const community = await Community.findOne({ _id: id, inviteCode: key }).select("name").lean();
+    if (!community) return null;
+    const members = await Membership.countDocuments({ community: id });
+    const matches = await Fixture.countDocuments({ community: id, status: "completed" });
+    return { badge: "Community invite", title: community.name, subtitle: "Join the squad",
+      detail: `${members} member${members === 1 ? "" : "s"}  ·  ${matches} match${matches === 1 ? "" : "es"} played`,
+      path: `/join/${id}/${key}` };
+  }
+  if (kind === "game" && key === "public") {
+    const match = await VenueMatch.findById(id).select("title venueName city dateTime format status").lean();
+    if (!match) return null;
+    return { badge: match.status === "cancelled" ? "Cancelled" : "Public match", title: match.title,
+      subtitle: kickoff.format(match.dateTime) + " IST", detail: [match.venueName, match.city, match.format].filter(Boolean).join(" · "),
+      path: "/venues/matches/" + id };
+  }
+  if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return null;
+  const recap = kind === "recap";
+  const query = Fixture.findById(id).select("community status startedAt title dateTime venue city playersPerSide result teams stats events")
+    .populate("community", "name");
+  if (recap) query.populate("teams.A teams.B", "name");
+  const match = await query.lean();
+  if (!match?.community || (recap && match.status !== "completed")) return null;
+  const score = recap || match.startedAt || match.result ? scoreForFixture(match) : null;
+  const badge = { cancelled: "Called off", abandoned: "Abandoned", completed: "Full time" }[match.status]
+    || (match.startedAt ? "In play" : "Matchday");
+  const venue = [match.venue, match.city].filter(Boolean).join(" · ");
+  const info = { title: match.title, badge, community: match.community.name, score,
+    subtitle: kickoff.format(match.dateTime) + " IST",
+    detail: [venue, match.playersPerSide && `${match.playersPerSide} v ${match.playersPerSide}`].filter(Boolean).join("  ·  "),
+    path: "/fixtures/" + id + (recap ? "/summary" : "") };
+  if (recap) {
+    // Render short pitch labels only. The HTML never includes rosters, notes, ballots or raw events.
+    const { teams, stats, events } = match;
+    info.scorers = posterScorers({
+      teams: { A: teams.A.map(idOf), B: teams.B.map(idOf) },
+      stats: Object.fromEntries(stats.map(stat => [idOf(stat.player), stat])),
+      events: events.map(e => ({ type: e.type, team: e.team, playerId: idOf(e.player), overturned: e.overturned })),
+    }, [...teams.A, ...teams.B].map(player => ({ id: idOf(player), name: player.name })));
+  }
+  return info;
+}
+
+router.use(rateLimit({ windowMs: 60_000, limit: 100, legacyHeaders: false, standardHeaders: "draft-8" }));
+router.get(["/:kind/:id/:key/:version", "/:kind/:id/:key/:version/card.jpg"], async (req, res) => {
+  const { kind, id, key, version } = req.params;
+  const card = /^\d{1,16}$/.test(version) && await preview(kind, id, key);
+  if (!card) return res.status(404).type("text").send("This Footscape link is unavailable.");
+  const origin = new URL(process.env.SHARE_SITE_URL || process.env.CLIENT_URL?.split(",")[0] || "https://footscape-phi.vercel.app").origin;
+  const url = `${origin}/share/${kind}/${id}/${key}/${version}`;
+  res.set({ "Cache-Control": "public, max-age=30, s-maxage=60", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" });
+  if (req.path.endsWith("/card.jpg")) return res.type("image/jpeg").send(await shareImage(card));
+  return res.type("html").send(shareHtml(card, url, origin));
+});
+
+module.exports = router;

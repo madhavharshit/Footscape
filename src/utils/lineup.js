@@ -1,32 +1,7 @@
 import { formats, pitchRows, place, sideSize } from '../../backend/utils/pitch.mjs';
 
-export function lineupName(name) {
-  return name?.trim().split(/\s+/, 1)[0].toUpperCase() || 'PLAYER';
-}
-
-export function matchLabels(match, people) {
-  const ids = new Set(match.bookings?.map(b => b.userId) ??
-    [...match.teams.A, ...match.teams.B, ...(match.waitlistIds || [])]);
-  const names = new Map(people.map(p => [p.id, p.name]));
-  match.bookings?.forEach(b => names.set(b.userId, b.name));
-  const labels = new Map();
-  const used = new Set();
-  // Keep the same label across position and team changes. Single names get priority.
-  const surname = id => names.get(id)?.trim().split(/\s+/).slice(1).at(-1);
-  for (const id of [...ids].sort((a,b) => Number(!!surname(a)) - Number(!!surname(b)) || a.localeCompare(b))) {
-    const first = lineupName(names.get(id) || 'Former player');
-    const initial = surname(id)?.[0]?.toUpperCase();
-    let label = first;
-    if (used.has(first)) {
-      const base = initial ? first + '.' + initial : first;
-      label = base;
-      for (let n = 2; used.has(label); n++) label = base + '.' + n;
-    }
-    labels.set(id, label);
-    used.add(label);
-  }
-  return labels;
-}
+import { matchLabels } from '../../backend/utils/scorers.mjs';
+export { lineupName, matchLabels } from '../../backend/utils/scorers.mjs';
 
 export function lineup(match, people = [], labels = matchLabels(match, people)) {
   const size = sideSize(match);
@@ -68,8 +43,9 @@ export function pitchPoint(team, line, index) {
 }
 
 export function moveIntent(match, source, destination, liveEditor = false) {
+  const correcting = liveEditor && match.status === 'completed' && !match.bookings;
   if (!source || !destination || source.revision !== match.revision ||
-    ((match.lineupLocked || match.startedAt) && !(liveEditor && match.startedAt && !match.bookings)) || destination.held || source.player === destination.player?.id ||
-    (match.bookings ? match.status !== 'open' || destination.side !== source.side : match.status !== 'scheduled')) return null;
+    ((match.lineupLocked || match.startedAt) && !(correcting || (liveEditor && match.startedAt && !match.bookings))) || destination.held || source.player === destination.player?.id ||
+    (match.bookings ? match.status !== 'open' || destination.side !== source.side : !correcting && match.status !== 'scheduled')) return null;
   return { side: source.side, player: source.player, targetSide: destination.side, slot: destination.slot };
 }

@@ -3,7 +3,7 @@ import { Lineup } from '../components/Lineup';
 import { ViewSwitch } from '../components/ViewSwitch';
 import { DeleteFixture } from '../components/DeleteFixture';
 import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlayer';
-import { ArrowLeft, CalendarDays, ChartNoAxesColumn, Clock3, Goal, MapPin, MessageSquare, Trophy, Undo2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChartNoAxesColumn, Clock3, Goal, MapPin, MessageSquare, Pencil, UsersRound, Trophy, Undo2 } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { Avatar } from '../components/shared';
 import { MatchPoster } from '../components/MatchPoster';
@@ -15,6 +15,7 @@ import { cardLabels, matchClock, matchRecap, playerCards, refereeLabels } from '
 import './MatchSummaryPage.css';
 
 export function MatchSummaryPage({ params }) {
+  const [editing, setEditing] = useState(false);
   const { community, getFixture, getStatus, getScore, getPlayer } = useApp();
   const fixture = getFixture(params.fixtureId);
   if (!fixture) return null;
@@ -31,12 +32,21 @@ export function MatchSummaryPage({ params }) {
   const hasScore = !cancelled && (completed || Boolean(fixture.result) || performances.some(player => player.goals > 0));
   const outcome = score.a === score.b ? 'Draw' : `Team ${score.a > score.b ? 'A' : 'B'} wins`;
 
+  const admin = completed && community?.isAdmin;
+  const path = '/fixtures/' + fixture.id;
   return <>
     <header className="page-header recap-header">
       <Link className="back-btn" to="/home" aria-label="Back to Home"><ArrowLeft size={18} /></Link>
       <h1>{cancelled ? 'Fixture details' : 'Match recap'}</h1>
+      {admin && <button className="btn btn-secondary recap-edit" aria-expanded={editing}
+        onClick={() => setEditing(!editing)}><Pencil size={15} /> Edit match</button>}
     </header>
     <main className="page-content recap-content">
+      {admin && editing && <nav className="recap-admin" aria-label="Edit completed match">
+        <Link className="btn btn-secondary" to={path + '/teams'}><UsersRound size={17} /> Manage teams</Link>
+        <Link className="btn btn-primary" to={path + '/corrections'}><Goal size={17} /> Edit scores</Link>
+        <Link className="btn btn-secondary" to={path + '/edit'}><Pencil size={16} /> Fixture details</Link>
+      </nav>}
       <section className="card recap-scoreboard pitch-banner" aria-labelledby="recap-title">
         <span className={`badge ${completed ? 'badge-completed' : 'badge-past'}`}>{completed ? 'Full time' : cancelled ? 'Cancelled' : 'Abandoned'}</span>
         <h2 id="recap-title">{fixture.title}</h2>
@@ -54,11 +64,11 @@ export function MatchSummaryPage({ params }) {
 
       {!cancelled && <>
         {performances.length > 0 && <Lineup match={fixture} displayOnly />}
+        {completed && <MatchPoster match={fixture} community={community?.name} score={score} />}
         <RecapDetails key={fixture.id} fixture={fixture} performances={performances} events={events} />
       </>}
 
       {completed && <>
-        <MatchPoster match={fixture} community={community?.name} score={score} />
         <MatchAwards key={fixture.id} fixture={fixture} players={performances} />
       </>}
       {completed && <section className="card recap-award" aria-labelledby="recap-award-heading">
@@ -77,7 +87,7 @@ export function MatchSummaryPage({ params }) {
         </div>
       </section>}
 
-      <ShareButton title={fixture.title} label={cancelled ? 'Share fixture' : 'Share match recap'} />
+      {!completed && <ShareButton title={fixture.title} match={fixture} label="Share" />}
       <DeleteFixture fixture={fixture} />
     </main>
   </>;
@@ -113,7 +123,7 @@ function RecapDetails({ fixture, performances, events }) {
           const iconClass = card ? event.type === 'yellow-card' ? 'recap-booking-icon' : 'recap-dismissal-icon' : '';
           const label = card || decision || (isGoal ? [event.team && `Team ${event.team}`, 'Goal'].filter(Boolean).join(' · ') : 'Match update');
           return <li key={event.id || index} className={event.overturned ? 'event-overturned' : isGoal ? 'recap-goal' : undefined}>
-            {fixture.liveTracking !== false && <span className="recap-clock" aria-label={`Elapsed time ${matchClock(event.elapsedSeconds)}`}>{matchClock(event.elapsedSeconds)}</span>}
+            {fixture.liveTracking !== false && <span className="recap-clock" aria-label={event.postMatch ? 'Post-match correction' : `Elapsed time ${matchClock(event.elapsedSeconds)}`}>{event.postMatch ? 'FT' : matchClock(event.elapsedSeconds)}</span>}
             <span className={`recap-event-icon ${iconClass}`}>{card ? <CardMark type={event.type} /> : <Icon size={16} aria-hidden="true" />}</span>
             <div><strong>{label}{event.overturned && (isGoal ? ' · Overturned' : ' · Revoked')}</strong>
               <p>{isGoal && event.scorer ? <CommunityPlayerName name={event.scorer} nickname={getPlayer(event.playerId)?.nickname} /> : <>{event.message}<NicknameBadge nickname={getPlayer(event.playerId)?.nickname} /></>}</p></div>

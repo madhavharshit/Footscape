@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Share2 } from 'lucide-react';
 
-export function ShareButton({ title, label = 'Share fixture', url = window.location.href }) {
+export function ShareButton({ title, label = 'Share fixture', path, match }) {
+  const kind = match?.status === 'completed' ? 'recap' : 'fixture';
+  const link = match?.shareKey ? `/share/${kind}/${match.id}/${match.shareKey}/${match.revision}` : path;
   const [message, setMessage] = useState('');
   const share = async () => {
+    const url = link ? new URL(link, window.location.origin).href : window.location.href;
     setMessage('');
     if (navigator.share) {
       try {
@@ -17,13 +20,13 @@ export function ShareButton({ title, label = 'Share fixture', url = window.locat
       await navigator.clipboard.writeText(url);
       setMessage('copied');
     } catch {
-      setMessage('manual');
+      setMessage(url);
     }
   };
   return <div className="share-control">
     <button className="btn btn-secondary" type="button" onClick={share}><Share2 size={16} />{label}</button>
     {message && <small role="status">{message === 'copied' ? 'Link copied' : 'Copy this link to share it.'}</small>}
-    {message === 'manual' && <input aria-label="Link to share" className="input-field share-link" readOnly value={url}
+    {message && message !== 'copied' && <input aria-label="Link to share" className="input-field share-link" readOnly value={message}
       onFocus={event => event.currentTarget.select()} />}
   </div>;
 }

@@ -8,7 +8,7 @@ const Community = require("../models/Community");
 const Membership = require("../models/Membership");
 const routes = require("../routes/communityRoutes");
 
-test("nicknames can be set and cleared only by an admin in the matching community", async t => {
+test("only a matching community admin can edit nicknames and register a guest without a fixture", async t => {
   process.env.JWT_SECRET = "nickname-test-secret";
   const admin = new User({ name: "Captain", email: "captain@example.test" });
   const player = new User({ name: "Sidd", email: "sidd@example.test" });
@@ -43,8 +43,8 @@ test("nicknames can be set and cleared only by an admin in the matching communit
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await once(server, "listening");
-  const request = (viewer, path, body) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {
-    method: body === undefined ? "GET" : "PATCH",
+  const request = (viewer, path, body, method) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+    method: method || (body === undefined ? "GET" : "PATCH"),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt.sign({ userId: viewer.id }, process.env.JWT_SECRET)}` },
     body: JSON.stringify(body),
   });
@@ -62,4 +62,31 @@ test("nicknames can be set and cleared only by an admin in the matching communit
   assert.equal((await request(admin, endpoint, { nickname: "  " })).status, 200);
   assert.equal((await (await request(player, `/${first.id}`)).json()).members[0].nickname, "");
   assert.deepEqual(events, Array.from({ length: 2 }, () => [`community:${first.id}`, "community:members-updated"]));
+
+  let saved;
+  t.mock.method(User.prototype, "save", async function ({ session }) {
+    assert.ok(session);
+    await this.validate();
+    saved = this;
+  });
+  const join = t.mock.method(Membership, "create", async ([row], { session }) => {
+    assert.ok(session);
+    assert.equal(String(row.community), first.id);
+    assert.equal(String(row.user), saved.id);
+  });
+  const add = (user, name) => request(user, "/" + first.id + "/guests", { name }, "POST");
+  assert.equal((await add(otherAdmin, "Other")).status, 403);
+  assert.equal((await add(player, "Other")).status, 403);
+  for (const name of ["   ", {}, "x".repeat(81)]) assert.equal((await add(admin, name)).status, 400);
+  const response = await add(admin, "  Aryan    Rai  ");
+  assert.equal(response.status, 201);
+  assert.equal(join.mock.callCount(), 1);
+  const { guest } = await response.json();
+  assert.equal(guest.id, saved.id);
+  assert.equal(guest.name, "Aryan Rai");
+  assert.equal(guest.isGuest, true);
+  assert.equal(guest.guestCreatedBy, admin.id);
+  assert.equal(guest.isAdmin, false);
+  assert.equal(guest.email, undefined);
+  assert.deepEqual(events.at(-1), ["community:" + first.id, "community:members-updated"]);
 });

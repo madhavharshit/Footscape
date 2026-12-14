@@ -31,8 +31,11 @@ export function ManageTeamsPage({ params }) {
   const [side, setSide] = useState('A');
   if (!fixture) return null;
   const fixturePath = `/fixtures/${fixture.id}`;
-  if (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || (!fixture.startedAt && fixture.lineupLocked)) {
-    return <Navigate to={fixturePath} replace />;
+  const correcting = fixture.status === 'completed' && currentUser.isAdmin;
+  const correctionRevision = correcting ? fixture.revision : undefined;
+  const back = correcting ? fixturePath + '/summary' : fixturePath;
+  if (!correcting && (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || (!fixture.startedAt && fixture.lineupLocked))) {
+    return <Navigate to={back} replace />;
   }
 
   const { rsvpIds, waitlistIds = [], teams, capacity } = fixture;
@@ -45,7 +48,7 @@ export function ManageTeamsPage({ params }) {
     return { value, disabled, label: 'Team ' + value + (disabled ? ' · Full' : spaces) };
   });
   const guestSide = teamOptions.find(t => !t.disabled && t.value === side) ?? teamOptions.find(t => !t.disabled);
-  const confirmed = rsvpIds.map(getPlayer).filter(Boolean);
+  const confirmed = rsvpIds.map(id => getPlayer(id) ?? (correcting ? { id, name: 'Former player', initials: '?' } : null)).filter(Boolean);
   const waiting = waitlistIds.map(getPlayer).filter(Boolean);
   const responded = new Set([...rsvpIds, ...waitlistIds]);
   const notJoined = players.filter(player => !responded.has(player.id) && (currentUser.isAdmin || player.isGuest));
@@ -63,7 +66,7 @@ export function ManageTeamsPage({ params }) {
     if (!guestSide || saving || !name.trim()) return;
     setGuestError('');
     save(async () => {
-      await apiRequest(fixturePath + '/guests', { method: 'POST', body: JSON.stringify({ name, team: guestSide.value }) });
+      await apiRequest(fixturePath + '/guests', { method: 'POST', body: JSON.stringify({ name, team: guestSide.value, correctionRevision }) });
       setName('');
       const result = await selectCommunity(fixture.communityId);
       if (!result.ok) setGuestError('Player saved. Refresh to see the new roster.');
@@ -72,7 +75,8 @@ export function ManageTeamsPage({ params }) {
 
   function handleAssign(playerId, team) {
     const unassigning = teams[team].includes(playerId);
-    save(() => assignTeam(fixture.id, playerId, unassigning ? null : team, unassigning ? team : undefined));
+    if (correcting && unassigning && !window.confirm('Remove this player from the result? Their appearance and any votes they cast or received will be removed.')) return;
+    save(() => assignTeam(fixture.id, playerId, unassigning ? null : team, unassigning ? team : undefined, correctionRevision));
   }
 
   function renderAssignment(player, joining = false) {
@@ -92,7 +96,7 @@ export function ManageTeamsPage({ params }) {
 
   return <>
     <header className="page-header">
-      <Link className="back-btn" aria-label="Back to fixture" to={fixturePath}><ArrowLeft size={18} /></Link>
+      <Link className="back-btn" aria-label="Back to fixture" to={back}><ArrowLeft size={18} /></Link>
       <h1>Manage teams</h1>
     </header>
     <main className="page-content">
@@ -103,14 +107,15 @@ export function ManageTeamsPage({ params }) {
         </div>)}
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {fixture.startedAt && <Lineup busy={saving} match={fixture}
-        change={data => save(() => changeFixture(fixture.id, 'lineup', { ...data, revision: fixture.revision }))} />}
+      {correcting && <p className="attendance-hint">Full time · Changes save immediately. Recorded goals stay with the side that scored. Clear a player’s stats and cards before removing them.</p>}
+      {(fixture.startedAt || correcting) && <Lineup busy={saving} match={fixture}
+        change={data => save(() => changeFixture(fixture.id, 'lineup', { ...data, revision: fixture.revision, correctionRevision }))} />}
       <AttendanceList label="Confirmed players" members={confirmed} empty="No players have joined this match yet."
         hint="Tap A or B to assign a player. Tap their current side again to remove them from the team."
         renderActions={renderAssignment} />
-      {waiting.length > 0 && <AttendanceList label="Waitlist" members={waiting} />}
+      {waiting.length > 0 && <AttendanceList label="Waitlist" members={waiting} renderActions={correcting ? player => renderAssignment(player, true) : undefined} />}
       <AttendanceList label={currentUser.isAdmin ? 'Not joined yet' : 'Available guests'} members={notJoined} empty="No available players."
-        hint={currentUser.isAdmin ? 'Adding a player sends them a notification.' : undefined}
+        hint={!correcting && currentUser.isAdmin ? 'Adding a player sends them a notification.' : undefined}
         renderActions={player => renderAssignment(player, true)} />
       <form className="card player-tools guest-entry" onSubmit={addGuest}>
         <h3><UserPlus size={18} aria-hidden="true" /> Add a guest</h3>
@@ -130,8 +135,9 @@ export function ManageTeamsPage({ params }) {
         </div>
         {guestError && <p className="form-error" role="alert">{guestError}</p>}
       </form>
-      {fixture.startedAt && <Link className="btn btn-primary" to={fixturePath + (fixture.liveTracking === false ? '/result' : '/live')}>Track Scores</Link>}
-      <Link className="btn btn-secondary" to={fixturePath}>Done</Link>
+      {correcting && <Link className="btn btn-primary" to={fixturePath + '/corrections'}>Edit scores</Link>}
+      {!correcting && fixture.startedAt && <Link className="btn btn-primary" to={fixturePath + (fixture.liveTracking === false ? '/result' : '/live')}>Track Scores</Link>}
+      <Link className="btn btn-secondary" to={back}>Done</Link>
     </main>
   </>;
 }

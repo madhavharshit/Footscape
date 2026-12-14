@@ -3,6 +3,7 @@ import { lineup } from '../utils/lineup';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Image, Share2, X } from 'lucide-react';
 import { posterPNG, posterScorers } from '../utils/poster';
+import { ShareButton } from './ShareButton';
 import { LoadingState } from './LoadingState';
 
 function Preview({ match, community, score, story, teams, scorers }) {
@@ -32,7 +33,7 @@ function Preview({ match, community, score, story, teams, scorers }) {
     {image && <div className="poster-actions">
       <a className="btn btn-primary" download={image.file.name} href={image.url}><Download size={17} /> Save PNG</a>
       {navigator.share && navigator.canShare?.({ files: [image.file] }) &&
-        <button className="btn btn-secondary" onClick={share}><Share2 size={17} /> Share</button>}
+        <button className="btn btn-secondary" onClick={share}><Share2 size={17} /> Share image</button>}
     </div>}
   </>;
 }
@@ -49,9 +50,11 @@ export function MatchPoster({ match, community, score }) {
   const title = score ? 'Full-time poster' : 'Match-day poster';
   return <div className="poster-control">
     <button type="button" className="btn btn-secondary" aria-haspopup="dialog"
-      onClick={() => { setOpen(true); dialog.current.showModal(); }}><Image size={18} /> {title}</button>
+      onClick={() => { setOpen(true); dialog.current.showModal(); }}>
+      {score ? <><Share2 size={17} /> Share</> : <><Image size={18} /> {title}</>}</button>
     <dialog className="poster-dialog" aria-label={title} ref={dialog} onClose={() => setOpen(false)}>
       <header><h3>{title}</h3><button type="button" className="btn-ghost" aria-label="Close poster" onClick={() => dialog.current.close()}><X size={20} /></button></header>
+      {score && <ShareButton title={match.title} label="Share recap link" match={match} />}
       <div role="group" aria-label="Poster format" className="match-switch">
         <button type="button" aria-pressed={!story} onClick={() => setStory(false)}>Feed · 4:5</button>
         <button type="button" aria-pressed={story} onClick={() => setStory(true)}>Story · 9:16</button>

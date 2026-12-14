@@ -119,3 +119,12 @@ test('lineup contributions follow current player stats through corrections, swap
     assert.deepEqual(read({ ...fixture, status: 'completed' }), read(fixture));
   }
 });
+
+test('only the correction editor can swap players in a closed lineup', () => {
+  const from = { revision: 2, side: 'A', player: 'one' };
+  const to = { side: 'B', slot: 2 };
+  const f = { status: 'completed', revision: 2, lineupLocked: true };
+  assert.equal(moveIntent(f, from, to), null);
+  assert.deepEqual(moveIntent(f, from, to, true), { side: 'A', player: 'one', targetSide: 'B', slot: 2 });
+  assert.equal(moveIntent({ ...f, status: 'cancelled' }, from, to, true), null);
+});
