@@ -1,5 +1,4 @@
 import { Lineup } from '../components/Lineup';
-import { CommunityPlayerLink } from '../components/CommunityPlayer';
 import { FixtureAttendance } from '../components/FixtureAttendance';
 import { MatchPoster } from '../components/MatchPoster';
 import { ShareButton } from '../components/ShareButton';
@@ -11,7 +10,7 @@ import { AdminConfirmation } from '../components/AdminConfirmation';
 import { StatusBadge } from '../components/shared';
 
 export function FixtureDetailPage({ params, navigate }) {
-  const { community, getFixture, getStatus, getScore, currentUser, getPlayer, changeFixture } = useApp();
+  const { community, getFixture, getStatus, getScore, currentUser, changeFixture } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [callingOff, setCallingOff] = useState(false);
   const [pending, setPending] = useState(false);
@@ -87,25 +86,6 @@ export function FixtureDetailPage({ params, navigate }) {
         {status === 'upcoming' && <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />}
 
         {canViewTeams && <Lineup match={fixture} />}
-        {canViewTeams && (
-          <details className="card" style={{ padding: '16px 20px' }}>
-            <summary style={{ marginBottom: 12 }}>Team profiles</summary>
-            {['A', 'B'].map((team) => (
-              <div key={team} style={{ marginBottom: team === 'A' ? 14 : 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: team === 'A' ? 'var(--blue)' : 'var(--red)', marginBottom: 6 }}>
-                  TEAM {team}
-                </div>
-                {fixture.teams[team].length ? fixture.teams[team].map((id) => {
-                  const player = getPlayer(id);
-                  return player ? (
-                    <CommunityPlayerLink key={id} player={player} showChevron />
-                  ) : null;
-                }) : <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>No players assigned yet.</span>}
-              </div>
-            ))}
-          </details>
-        )}
-
         {/* Action buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {status === 'live' && <button className="btn btn-primary" onClick={handleLiveMatch}>

@@ -1,4 +1,5 @@
-import { pitchPoint } from './lineup.js';
+import { kitLayers } from './kit.js';
+import { lineupName, pitchPoint } from './lineup.js';
 
 const lime = '#b2fa39';
 const white = '#f9fbf4';
@@ -106,14 +107,13 @@ export function drawPoster(ctx, { match, community, score, story, teams }, pitch
     ctx.arc(540, mid, field * .088, 0, Math.PI * 2);
     ctx.stroke();
     teams.forEach((team, index) => {
-      const { side, rows, formation } = team;
+      const { side, rows } = team;
       const kit = index ? '#ff916d' : '#7edaff';
       const goal = index ? base + field - 10 : base + 10;
       const dir = index ? -1 : 1;
       ctx.strokeRect(285, goal, 510, dir * field * .146);
       ctx.strokeRect(422, goal, 236, dir * field * .048);
       label('TEAM ' + side, index ? 1008 : 72, start + 26, 29, 230, kit, index ? 'right' : 'left');
-      label(formation, index ? 846 : 234, start + 26, 25, 188, white, index ? 'right' : 'left');
       const scale = Math.min(1.12, field / 875);
       rows.forEach((row, line) => row.forEach(({ role, player, held }, i) => {
         const [depth, across] = pitchPoint(team, line, i);
@@ -121,20 +121,22 @@ export function drawPoster(ctx, { match, community, score, story, teams }, pitch
         const cy = base + field * depth;
         const width = Math.min(380, 936 / row.length - 12);
         if (player) {
-          ctx.fillStyle = role === 'GK' ? (index ? '#e8b6ff' : '#ffe176') : kit;
-          ctx.beginPath();
-          [[-12,-43],[-29,-37],[-37,-22],[-23,-15],[-18,-22],[-18,-1],[18,-1],
-            [18,-22],[23,-15],[37,-22],[29,-37],[12,-43],[0,-37]].forEach(([dx,dy],n) => {
-            if (n) ctx.lineTo(x+dx*scale,cy+dy*scale);
-            else ctx.moveTo(x+dx*scale,cy+dy*scale);
-          });
-          ctx.fill();
-          label(role, x, cy-15*scale, 15*scale, 34*scale, ink, 'center');
-          label((player.captain ? '(C) ' : '') + player.name, x, cy+24*scale, 24*scale, width, white, 'center');
-          if (player.nickname) label(player.nickname, x, cy+44*scale, 17*scale, width, kit, 'center');
+          const color = role === 'GK' ? (index ? '#e8b6ff' : '#ffe176') : kit;
+          for (const [fill, points] of kitLayers(player.captain)) {
+            ctx.fillStyle = fill ?? color;
+            ctx.beginPath();
+            points.forEach(([px,py],n) => {
+              const left = x + (px - 36) * scale;
+              const top = cy + (py - 48) * scale;
+              if (n) ctx.lineTo(left,top);
+              else ctx.moveTo(left,top);
+            });
+            ctx.fill();
+          }
+          label(lineupName(player.name), x, cy+39*scale, 23*scale, width, white, 'center');
         } else label(role + (held ? ' · Held' : ' · —'), x, cy+6, 21*scale, width, kit, 'center');
       }));
-      subs[index].forEach(({ player }, i) => label(side + ' · ' + player.name + (player.nickname ? ' / ' + player.nickname : ''),
+      subs[index].forEach(({ player }, i) => label(side + ' · ' + lineupName(player.name),
         74 + i % 4 * 234, base + field + 21 + (index * benchRows[0] + Math.floor(i / 4)) * 26, 16, 226, kit));
     });
     label(format({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ' IST', 72, bottom + 12, 27, 408, lime);

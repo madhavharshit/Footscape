@@ -3,7 +3,6 @@ import { MatchPoster } from './MatchPoster';
 import { useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { canHostFixture, useApp } from '../context/AppContext';
-import { CommunityPlayerLink } from './CommunityPlayer';
 import './FixtureAttendance.css';
 
 function PlayerLimit({ capacity, confirmed, disabled, onSave }) {
@@ -25,7 +24,7 @@ function PlayerLimit({ capacity, confirmed, disabled, onSave }) {
 }
 
 export function FixtureAttendance({ fixture, onManageTeams }) {
-  const { community, getPlayer, changeFixture, currentUser, setFixtureRsvp, setFixtureCapacity } = useApp();
+  const { community, changeFixture, currentUser, setFixtureRsvp, setFixtureCapacity } = useApp();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const open = !fixture.lineupLocked && fixture.status === 'scheduled' && !fixture.startedAt;
@@ -44,8 +43,10 @@ export function FixtureAttendance({ fixture, onManageTeams }) {
   }
 
   return <section className="lineup-zone fixture-attendance" aria-labelledby="fixture-teams-heading">
-    <header className="attendance-heading"><h3 id="fixture-teams-heading">Join the match</h3></header>
-    <MatchPoster match={fixture} community={community?.name} />
+    <header className="attendance-heading">
+      <h3 id="fixture-teams-heading">Join the match</h3>
+      <MatchPoster match={fixture} community={community?.name} />
+    </header>
     {error && <p className="form-error" role="alert">{error}</p>}
     <Lineup key={fixture.id} match={fixture}
       onWait={open && !confirmed ? () => save(() => setFixtureRsvp(fixture.id, position ? 'clear' : 'waitlist')) : undefined} busy={pending}
@@ -53,12 +54,6 @@ export function FixtureAttendance({ fixture, onManageTeams }) {
       change={canHost ? data => save(() => changeFixture(fixture.id, 'lineup', { ...data, revision: fixture.revision })) : undefined} />
     {open && confirmed && <button className="btn btn-secondary attendance-clear" type="button" disabled={pending}
       onClick={() => save(() => setFixtureRsvp(fixture.id, 'clear'))}>{side ? 'Leave team' : 'Release my spot'}</button>}
-    {(teams.A.length > 0 || teams.B.length > 0) && <details className="lineup-profiles">
-      <summary>Player profiles</summary>
-      {['A','B'].map(team => <div key={team}><strong>Team {team}</strong>
-        {teams[team].map(id => getPlayer(id) && <CommunityPlayerLink key={id} player={getPlayer(id)} showChevron />)}
-      </div>)}
-    </details>}
     {canHost && open && fixture.playersPerSide == null && <PlayerLimit capacity={capacity} confirmed={rsvpIds.length}
       key={capacity ?? 'unlimited'} disabled={pending} onSave={limit => save(() => setFixtureCapacity(fixture.id, limit))} />}
     {canHost && open && <button className="btn btn-secondary" type="button" onClick={onManageTeams}>Manage Teams</button>}

@@ -1,28 +1,27 @@
 .fixture-attendance.lineup-zone { padding:0; min-width:0; grid-template-columns:minmax(0,1fr) }
 .screen:has(.lineup-zone) { --content:1080px }
-.lineup-profiles summary { font-size:14px; font-weight:750; cursor:pointer }
-.lineup-profiles > div { display:grid; gap:10px; padding:12px 0 }
+.lineup-zone .attendance-heading { flex-wrap:wrap; gap:8px; padding:2px 0 }
+.lineup-zone .attendance-heading h3 { font-size:clamp(17px,3vw,22px) }
+.lineup-zone .poster-control > button { width:auto; min-height:38px; padding:8px 14px; font-size:13px; gap:7px }
 .arena {
   container: arena / inline-size;
-  background:#0c1515; color:#f7faf8; border:1px solid #31423e; border-radius:22px;
+  background:#0e1614; color:#f7faf8; border:1px solid #28362f; border-radius:22px;
   isolation:isolate; min-width:0; width:100%; overflow:clip; font-size:13px;
-  box-shadow:0 14px 42px #030d0a1c,inset 0 1px #ffffff0a;
+  box-shadow:0 12px 32px #030d0a14;
 }
-.arena [data-side=A] { --kit:#7edaff }
-.arena [data-side=B] { --kit:#ff916d }
+.arena [data-side=A] { --kit:#86d9fb }
+.arena [data-side=B] { --kit:#ff9978 }
 .arena button { font-family:inherit; border:0; background:none; color:inherit; font-size:inherit; font-weight:750 }
 .team-strip {
-  display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; padding:15px 3% 10px;
-  background:linear-gradient(105deg,#16313c66,transparent 44% 56%,#4a292266);
+  display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; padding:18px 3.3% 10px;
 }
 .team-strip > div { display:flex; align-items:center; gap:10px; line-height:1.2 }
-.team-strip > div::before { content:''; width:4px; height:20px; background:var(--kit); border-radius:4px; box-shadow:0 0 12px color-mix(in srgb,var(--kit) 40%,transparent) }
+.team-strip > div::before { content:''; width:10px; height:10px; background:var(--kit); border-radius:50% }
 .team-strip > div:nth-child(2) { grid-column:3; grid-row:1; flex-direction:row-reverse }
 .team-strip > :last-child { grid-column:2; grid-row:1 }
 .team-strip > span { color:#9cb3ab; font-weight:850; font-size:11px; letter-spacing:.1em }
 .team-strip strong { font-size:clamp(14px,2cqw,19px); letter-spacing:-.045em }
-.team-strip div span { color:var(--kit); font-weight:800; font-variant-numeric:tabular-nums }
-.team-strip small { color:#afc1bd; font-size:12px }
+.team-strip small { color:#b5c2bb; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap }
 .team-strip button,.coaching button,.touchline button {
   display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:0 14px;
   box-shadow:inset 0 0 0 1px #ffffff24; background:#ffffff0d; border-radius:30px;
@@ -33,41 +32,35 @@
 .playbook { display:flex; gap:3px 10px; flex-wrap:wrap; justify-content:center; padding:0 10px 6px; color:#c1d4ca; font-size:12px; text-align:center }
 .playbook strong { color:var(--lime) }
 .stadium {
-  display:grid; place-items:center; position:relative; isolation:isolate; height:clamp(342px,min(59cqw,63svh),655px);
-  background:radial-gradient(ellipse at 50% 130%,#317c5961,transparent 75%),
-    radial-gradient(ellipse at 0% 25%,#38697838,transparent 33%),
-    radial-gradient(ellipse at 100% 25%,#ab745523,transparent 36%),#0c1515;
+  display:grid; place-items:center; position:relative; isolation:isolate;
+  height:clamp(354px,min(60cqw,63svh),646px);
+  background:radial-gradient(ellipse closest-side,#194635,transparent);
 }
-.stadium::before,.stadium::after {
-  content:''; position:absolute; top:2%; left:6%; width:19%; height:3px;
-  background:repeating-linear-gradient(90deg,#f1fff7 0 2px,#8da5a7 2px 4px,transparent 4px 6px);
-  opacity:.8; transform:skewX(-28deg); box-shadow:0 2px 7px #a9ffe2aa,0 9px 24px 3px #a4ffe690;
-}
-.stadium::after { left:auto; right:6%; transform:skewX(28deg) }
 .turf {
-  position:relative; width:94%; height:91%; container-type:size; transform-style:preserve-3d;
-  transform:perspective(1550px) rotateX(14deg);
-  border-radius:8px; background-color:#10523e;
-  background-image:radial-gradient(ellipse at 50% 3%,#68aa6040,transparent 63%),
-    linear-gradient(100deg,#0e38448c,transparent 28% 72%,#4f45232b),
-    repeating-linear-gradient(90deg,#000d0a0d 0 6.25%,#affd930a 6.25% 12.5%);
-  box-shadow:0 2px #395e48,0 6px #142f26,0 8px #0a1f18,0 17px 29px #030d099c,
-    inset 0 0 0 1px #c3f4d62e,inset 0 -12px 40px #031f18a8;
+  position:relative; width:94%; height:92%; container-type:size; transform-style:preserve-3d;
+  transform:perspective(1850px) rotateX(10deg);
+  --stripe-direction:90deg;
+  border-radius:12px; background-color:#15533f;
+  background-image:radial-gradient(ellipse at 50% 24%,#67a86d36,transparent 72%),
+    linear-gradient(180deg,#062a2319,#072a223b),
+    repeating-linear-gradient(var(--stripe-direction),#000d0a09 0 6.25%,#d4ffc10a 6.25% 12.5%);
+  box-shadow:0 1px #416d58,0 5px #0b2b20,0 14px 20px #030e0a59,
+    inset 0 0 0 1px #daffed24,inset 0 -8px 38px #06241c75;
 }
 .turf::before,.turf::after { content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit }
 .turf::before {
-  opacity:.15; mix-blend-mode:soft-light;
+  opacity:.12; mix-blend-mode:soft-light;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='155' height='155'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.73' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h155v155H0z'/%3E%3C/svg%3E");
 }
-.turf::after { background:radial-gradient(ellipse 26% 44% at 13% 0%,#d3ffdc24,transparent),radial-gradient(ellipse 26% 44% at 87% 0%,#fffadb26,transparent) }
-.field-lines { position:absolute; left:50%; top:50%; width:100%; height:100%; transform:translate(-50%,-50%); color:#ecffe08a; pointer-events:none }
+.turf::after { background:linear-gradient(175deg,#f7fff809,transparent 40%); box-shadow:inset 0 0 35px #02190c24 }
+.field-lines { position:absolute; left:50%; top:50%; width:100%; height:100%; transform:translate(-50%,-50%); color:#e2f6dc70; pointer-events:none }
 .arena .shirt {
   display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:0; line-height:1; touch-action:manipulation; user-select:none;
   -webkit-user-select:none; -webkit-touch-callout:none; min-width:0; cursor:default;
 }
 .turf .shirt {
-  position:absolute; left:var(--x); top:var(--y); width:11.1%; height:23.7%;
-  transform:translate(-50%,-50%) translateZ(6px) rotateX(-14deg);
+  position:absolute; left:var(--x); top:var(--y); width:11.4%; height:23.7%;
+  transform:translate(-50%,-50%) translateZ(6px) rotateX(-10deg);
   transition:left .45s var(--motion-out),top .45s var(--motion-out);
 }
 .arena .shirt[aria-disabled=false] { cursor:pointer }
@@ -75,41 +68,41 @@
 .arena .shirt[data-gk=true][data-side=B][data-filled=true] { --kit:#e8b6ff }
 .kit-content {
   position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
-  width:100%; min-width:0; pointer-events:none; gap:2px; transition:scale .2s var(--motion-out);
+  width:100%; min-width:0; pointer-events:none; gap:clamp(3px,.8cqh,6px); transition:scale .2s var(--motion-out);
   animation:kit-in .34s var(--motion-out) backwards;
 }
 @keyframes kit-in { from { opacity:0; translate:0 -6px; scale:.91 } }
 .match-kit {
-  position:relative; display:block; color:var(--kit); width:clamp(32px,min(6cqw,12cqh),59px);
-  margin-bottom:2px; filter:drop-shadow(0 3px 2px #02171380);
+  display:block; color:var(--kit); width:clamp(35px,min(5.8cqw,12.4cqh),58px);
+  height:auto; filter:drop-shadow(0 2px 0 #061e2280) drop-shadow(0 4px 4px #001a155e);
 }
-.match-kit svg { display:block; width:100%; height:auto; filter:drop-shadow(0 1px #082621) }
-.match-kit > span,.match-kit sup,.touchline sup {
-  position:absolute; font-size:9px; font-weight:850; line-height:1.2; font-style:normal; border-radius:5px; padding:2px 4px;
-  background:#091d1b; color:var(--kit); bottom:0; left:50%; transform:translate(-50%,25%); white-space:nowrap;
+.kit-content b {
+  display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+  line-height:1.22; font-weight:800; letter-spacing:.024em; color:#fff;
+  font-size:clamp(9px,min(1.44cqw,14.6cqw / var(--letters, 1)),13px);
+  text-shadow:0 1px 2px #001e17,0 2px 7px #031f1b;
 }
-.match-kit sup { top:0; bottom:auto; left:auto; right:-5px; color:#171908; background:#ffe56c; transform:none }
-.kit-content b,.kit-content small {
-  display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; line-height:1.25;
-  font-size:clamp(10px,1.3cqw,13px); font-weight:800; letter-spacing:-.015em;
+.shirt[data-mine=true] b,.shirt[aria-pressed=true] b,.shirt[data-over=true] b {
+  color:var(--lime); text-shadow:0 1px 2px #041a0a;
 }
-.kit-content b { background:#071c18d9; border-radius:5px; padding:2px 5px; box-shadow:0 2px 3px #03191023 }
-.kit-content small { color:#e4f8eb; text-shadow:0 1px 3px #000; font-size:clamp(9px,1.2cqw,11px); font-weight:650 }
-.shirt[data-mine=true] b,.shirt[aria-pressed=true] b { background:var(--lime); color:#0c1d0d }
-.shirt[data-mine=true] .match-kit { filter:drop-shadow(0 0 6px #bcff477f) }
+.shirt[data-mine=true] .match-kit { filter:drop-shadow(0 2px 2px #031d15) }
+.shirt[data-mine=true] .kit-content::after {
+  content:''; position:absolute; left:50%; top:100%; width:15px; height:2px;
+  transform:translate(-50%,3px); border-radius:3px; background:var(--lime);
+}
 .kit-content i {
   display:grid; place-items:center; width:clamp(26px,min(4.4cqw,10cqh),39px); aspect-ratio:1;
-  border:1px dashed var(--kit); border-radius:50%; color:#fff; background:#09261e96;
-  box-shadow:0 0 0 4px #061e1936; margin-bottom:3px; transition:background .18s,color .18s;
+  border:1px dashed var(--kit); border-radius:50%; color:#fff; background:#09261e69;
+  box-shadow:0 0 0 3px #061e191a; margin-bottom:1px; transition:background .18s,color .18s;
 }
 .shirt[data-filled=false][aria-disabled=true] .kit-content { opacity:.66 }
-.shirt[data-filled=false] b { font-size:10px }
+.shirt[data-filled=false] b { font-size:10px; font-weight:750; letter-spacing:.08em; color:#d3e8dd }
 .shirt[aria-pressed=true] i,.shirt[aria-disabled=false]:is(:hover,:focus-visible) i { color:#0c1d0d; background:var(--lime); border-color:transparent }
 .shirt[aria-disabled=false]:is(:hover,:focus-visible) .kit-content { scale:1.075 }
 .arena[data-edit=true] .shirt[data-filled=true] { touch-action:none; cursor:grab }
 .arena .shirt[data-drag=true] { z-index:8; pointer-events:none; opacity:.88; transition:none }
 .shirt[data-over=true] .kit-content,.shirt[aria-pressed=true] .kit-content { filter:drop-shadow(0 0 6px #bcff4780) }
-.shirt[data-over=true] b { background:var(--lime); color:#101810 }
+
 .coaching,.coaching div { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:7px }
 .coaching { padding:12px 6px; gap:14px; background:#13221d }
 .coaching div b { color:var(--kit) }
@@ -123,47 +116,55 @@
 .touchline header span { color:#afc3bb }
 .touchline button { margin-left:auto; font-size:12px; padding:0 12px; min-height:32px; color:var(--lime) }
 .touchline ol {
-  list-style:none; display:flex; gap:6px; flex-wrap:wrap; padding:8px 0 0; margin:0; justify-content:center;
-  background:linear-gradient(transparent 40px,#071211 40px 43px,#30403e 43px 45px,transparent 45px);
+  list-style:none; display:flex; gap:8px; flex-wrap:wrap; padding:12px 0 0; margin:0; justify-content:center;
 }
-.touchline li { flex:1; min-width:42px; max-width:95px; display:grid; justify-items:center; gap:6px; min-height:40px }
+.touchline li {
+  display:flex; flex-direction:column; align-items:center; gap:8px; flex:1 1 72px; min-width:0; max-width:104px;
+}
 .touchline i {
-  display:grid; place-items:center; position:relative; width:36px; height:32px; font-size:12px; font-style:normal; font-weight:850;
-  border-radius:8px 8px 4px 4px; background:linear-gradient(120deg,#354944,#202f2c);
-  box-shadow:inset 0 1px #ffffff24,0 3px #42554f,0 5px 3px #060d0a;
+  display:grid; place-items:center; position:relative; width:37px; height:30px; font-size:11px;
+  font-weight:800; font-style:normal; font-variant-numeric:tabular-nums;
+  border-radius:9px 9px 4px 4px; background:linear-gradient(155deg,#384d43,#24352e);
+  box-shadow:inset 0 1px #ffffff24,0 3px #405549,0 6px 3px #060d0a;
+  padding-bottom:3px;
 }
-.touchline i::after { content:''; position:absolute; inset:auto -2px 0; height:5px; border-radius:4px; background:#425953; box-shadow:inset 0 1px #ffffff14 }
-.touchline li[aria-hidden] i { opacity:.55 }
-.touchline sup { background:#536f64; color:white; left:auto; bottom:auto; top:-4px; right:-5px; transform:none }
+.touchline i::after { content:''; position:absolute; inset:auto -2px -1px; height:5px; border-radius:4px; background:#405549; box-shadow:inset 0 1px #ffffff14 }
+.touchline li[aria-hidden] i { opacity:.45 }
 .touchline li[data-mine=true] i { color:var(--lime); outline:1px solid var(--lime) }
-.touchline li b { font-size:11px; text-align:center; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.touchline li b {
+  font-size:11px; letter-spacing:.02em; text-align:center; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.touchline li[aria-hidden] { flex-basis:38px }
 .arena .lock-teams { display:flex; width:100%; min-height:46px; align-items:center; justify-content:center; gap:8px; border-top:1px solid #ffffff14; color:var(--lime) }
 .arena .lock-teams:hover { background:#ffffff08 }
 @container arena (max-width:659px) {
-  .stadium { height:clamp(432px,min(152cqw,calc(100svh - 200px)),740px) }
-  .turf { width:95%; height:93%; transform:perspective(1500px) rotateX(8deg); background-image:radial-gradient(ellipse at 50% 3%,#68aa6052,transparent 63%),repeating-linear-gradient(0deg,#000d0a0d 0 6.25%,#affd930a 6.25% 12.5%) }
+  .stadium { height:clamp(440px,min(150cqw,calc(100svh - 185px)),745px) }
+  .turf { width:94%; height:94%; transform:perspective(1800px) rotateX(6deg); --stripe-direction:0deg }
   .field-lines { width:100cqh; height:100cqw; transform:translate(-50%,-50%) rotate(90deg); max-width:none }
-  .turf .shirt { left:calc(100% - var(--y)); top:var(--x); width:24.6%; height:11.35%; transform:translate(-50%,-50%) translateZ(4px) rotateX(-8deg) }
-  .match-kit { width:clamp(26px,6.9cqh,46px) }
-  .kit-content { gap:1px }
-  .kit-content b { padding:1px 3px; font-size:clamp(10px,2.8cqw,12px) }
-  .kit-content small { font-size:10px }
-  .match-kit > span { font-size:8px; padding:1px 3px }
-  .kit-content i { width:clamp(23px,5.6cqh,36px) }
-  .team-strip { gap:6px; padding-top:10px }
-  .team-strip > div { gap:6px; flex-wrap:wrap }
-  .team-strip button { padding:0 9px; font-size:12px }
+  .turf .shirt { left:calc(100% - var(--y)); top:var(--x); width:24.6%; height:11.35%; transform:translate(-50%,-50%) translateZ(4px) rotateX(-6deg) }
+  .match-kit { width:clamp(29px,7.35cqh,48px) }
+  .kit-content { gap:2px }
+  .kit-content b { font-size:clamp(9px,min(3.2cqw,31.8cqw / var(--letters,1)),12px); letter-spacing:.012em }
+  .kit-content i { width:clamp(23px,5.5cqh,35px) }
+  .team-strip { gap:6px; padding:13px 3.5% 9px }
+  .team-strip > div { gap:6px }
+  .team-strip > div::before { width:7px; height:7px }
+  .team-strip button { padding:0 10px; font-size:12px }
+  .team-strip small { font-size:10px }
+  .playbook { font-size:11px; padding-bottom:3px }
+  .touchline li { flex-basis:65px; max-width:88px }
+  .touchline li[aria-hidden] { flex-basis:38px }
+  .touchline ol { gap:8px 4px }
+  .touchline li b { font-size:clamp(9px,min(2.85cqw,21cqw / var(--letters,1)),11px) }
+  .touchline i { width:31px; height:26px }
+}
+@container arena (max-width:370px) {
+  .touchline li[aria-hidden]:last-child { display:none }
   .team-strip small { display:none }
-  .playbook { font-size:11px }
+  .team-strip button { padding:0 9px }
+  .team-strip button svg { display:none }
 }
-@container arena (max-width:365px) {
-  .team-strip div span { flex-basis:100%; padding-inline:10px; font-size:11px }
-  .team-strip div:nth-child(2) span { text-align:right }
-  .team-strip > div { row-gap:0 }
-}
-@container (max-height:460px) and (max-width:659px) {
-  .turf .kit-content small { font-size:9px; line-height:1.1 }
-  .turf .match-kit { width:24px; margin-bottom:1px }
-  .turf .kit-content { gap:0 }
+@media (max-width:420px) {
+  .lineup-zone .poster-control > button { padding:7px 10px; font-size:12px }
 }
 @media (prefers-reduced-motion:reduce) { .arena .shirt .kit-content { scale:1 } }

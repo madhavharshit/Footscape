@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lineup, pitchPoint, moveIntent } from '../src/utils/lineup.js';
+import { lineup, lineupName, pitchPoint, moveIntent } from '../src/utils/lineup.js';
 import { drawPoster } from '../src/utils/poster.js';
 import { changeRoster } from '../backend/utils/roster.js';
 
@@ -39,16 +39,27 @@ test('venue starters, held spots and substitutes use confirmed booking positions
   assert.equal(side.bench[1].player.name, 'Kay');
 });
 
-test('latest poster includes both teams, captain, nickname and lock state in both sizes', () => {
+test('pitch labels use uppercase first names and preserve punctuation', () => {
+  assert.equal(lineupName('  Rajat   Sharma '), 'RAJAT');
+  assert.equal(lineupName('Sawaransh Mittal'), 'SAWARANSH');
+  assert.equal(lineupName('João-Paulo Silva'), 'JOÃO-PAULO');
+  assert.equal(lineupName('   '), 'PLAYER');
+  assert.equal(lineupName(undefined), 'PLAYER');
+});
+
+test('both lineup exports show first names and a captain armband without shirt lettering or formations', () => {
   const f = { ...match, teams:{ A:['a'], B:['b'] }, captains:{ A:'a' }, lineupLocked:true };
-  const teams = lineup(f, [{ id:'a', name:'Mina', nickname:'Ace' }, { id:'b', name:'Dev' }]);
+  const teams = lineup(f, [{ id:'a', name:'Sawaransh Mittal', nickname:'Ace' }, { id:'b', name:'Rajat Sharma' }]);
   for (const story of [false,true]) {
     const labels = [];
+    const fills = [];
     const ctx = { createLinearGradient: () => ({ addColorStop() {} }), fillRect(){}, strokeRect(){},
-      beginPath(){}, arc(){}, stroke(){}, moveTo(){}, lineTo(){}, fill(){}, measureText: s => ({width:s.length * 10}),
+      beginPath(){}, arc(){}, stroke(){}, moveTo(){}, lineTo(){}, fill(){ fills.push(this.fillStyle); }, measureText: s => ({width:s.length * 10}),
       fillText(text,x,y){ assert.ok(x>0 && x<1080 && y>0 && y<(story ? 1920 : 1350)); labels.push(text); } };
     drawPoster(ctx, { match:f, teams, story });
-    for (const label of ['LINEUPS CONFIRMED','TEAM A','TEAM B','(C) Mina','Ace','Dev']) assert.ok(labels.includes(label),label);
+    for (const label of ['LINEUPS CONFIRMED','TEAM A','TEAM B','SAWARANSH','RAJAT']) assert.ok(labels.includes(label),label);
+    assert.ok(fills.includes('#ffdc55'));
+    assert.doesNotMatch(labels.join(' '), /Ace|Mittal|Sharma|1-2-1|\(C\)|\bGK\b/i);
   }
 });
 

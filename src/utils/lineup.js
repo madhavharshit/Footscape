@@ -1,5 +1,9 @@
 import { formats, pitchRows, place, sideSize } from '../../backend/utils/pitch.mjs';
 
+export function lineupName(name) {
+  return name?.trim().split(/\s+/, 1)[0].toUpperCase() || 'PLAYER';
+}
+
 export function lineup(match, people = []) {
   const size = sideSize(match);
   const names = new Map(people.map(p => [p.id, p]));
@@ -29,9 +33,11 @@ export function lineup(match, people = []) {
 // Coordinates on a single pitch. Team A attacks right, Team B attacks left.
 // A quarter turn on narrow screens keeps exactly the same opposing positions.
 export function pitchPoint(team, line, index) {
-  const lanes = [[.075], [.075,.385], [.075,.235,.405], [.068,.193,.318,.443]];
+  const lanes = [[.1], [.1,.36], [.093,.249,.405], [.086,.204,.322,.44]];
   const depth = lanes[team.rows.length - 1][team.rows.length - line - 1];
-  const across = (index + .5) / team.rows[line].length;
+  // Keep wide players clear of the painted lines and the edge of the pitch.
+  const count = team.rows[line].length;
+  const across = .5 + (index - (count - 1) / 2) * [0, 0, .46, .31, .25][count];
   return team.side === 'A' ? [depth, across] : [1 - depth, 1 - across];
 }
 
