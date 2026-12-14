@@ -45,6 +45,13 @@ io.use(async (socket, next) => {
 io.on("connection", (socket) => {
   socket.join(`user:${socket.userId}`);
   if (["admin", "master_admin"].includes(socket.data.globalRole)) socket.join("admin:workspace");
+  socket.on("venue:watch", id => {
+    if (socket.data.venueRoom) socket.leave(socket.data.venueRoom);
+    if (typeof id === "string" && /^[a-f0-9]{24}$/.test(id)) {
+      socket.data.venueRoom = "venue:" + id;
+      socket.join(socket.data.venueRoom);
+    }
+  });
   socket.on("community:join", async (communityId, acknowledge) => {
     try {
       const member = await Membership.exists({ user: socket.userId, community: communityId });

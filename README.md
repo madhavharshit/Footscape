@@ -16,7 +16,7 @@ Footscape brings local football games, team organisation and season stats togeth
 | Stage | What you can do |
 | --- | --- |
 | **Bring the squad together** | Create a community and share an invite link or code. Keep the group’s fixtures and standings private. |
-| **Set the fixture** | Choose a pitch, kick-off time and player limit. Track RSVPs, manage a waitlist and share a match-day poster in feed or story format. |
+| **Set the fixture** | Choose a pitch, kick-off time and player limit. Tap an open position to join a side. Hosts can switch formations, move players, appoint captains and lock the lineup. Use **Match-day poster → Latest lineup** to share both teams in feed or story format. |
 | **Run the game** | Start the match clock and record goals, assists, cards and match events as they happen. You can also enter the result after the game. |
 | **Look back** | Revisit the timeline, vote for Player of the Match and download a full-time poster. |
 

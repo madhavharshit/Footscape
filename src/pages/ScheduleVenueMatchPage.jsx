@@ -62,7 +62,7 @@ export function ScheduleVenueMatchPage({ navigate }) {
           <div className="schedule-two-col">
             <div className="input-group">
               <label htmlFor="field-format">Format</label>
-              <Dropdown id="field-format" value={form.format} onChange={value => updateField('format', value)} options={formats} />
+              <Dropdown id="field-format" value={form.format} onChange={value => setForm(old => ({ ...old, format: value, sideCapacity: value.split('v')[0] }))} options={formats} />
             </div>
             <div className="input-group">
               <label htmlFor="field-duration">Duration</label>

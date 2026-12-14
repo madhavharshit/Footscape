@@ -261,6 +261,18 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.ok(updates[0].message.includes("IST"));
   assert.ok(notices.some(item => item.type === "waitlist-promoted" && String(item.user) === supporter.id));
 
+  const tactics = (data, as = organizer) => request("PATCH", path + "/lineup",
+    { revision: stored.get(fixture.id).__v, ...data }, as);
+  assert.equal((await tactics({ locked: true }, player)).status, 403);
+  assert.equal((await tactics({ locked: true, revision: -1 })).status, 409);
+  assert.equal((await tactics({ side: "A", captain: player.id })).status, 400);
+  const captain = await tactics({ side: "A", captain: organizer.id });
+  assert.equal((await captain.json()).fixture.captains.A, organizer.id);
+  const switched = await tactics({ side: "A", player: organizer.id, slot: 1 });
+  assert.equal((await switched.json()).fixture.positions[organizer.id], 1);
+  assert.equal((await tactics({ locked: true })).status, 200);
+  assert.equal((await request("PATCH", path + "/rsvp", { response: "clear" })).status, 409);
+  assert.equal((await tactics({ locked: false })).status, 200);
   const vote = (nominee, voter = organizer) => request("PATCH", path + "/potm", { playerId: nominee.id }, voter);
   assert.equal((await vote(player)).status, 409);
   const started = await request("PATCH", path + "/start", {});

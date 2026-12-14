@@ -27,6 +27,7 @@ async function razorpayWebhook(req, res) {
       booking.status = "confirmed";
       booking.paymentId = payment.id;
       await match.save();
+      req.app.get("io")?.to("venue:" + match._id).emit("venue:changed", String(match._id));
     }
     return res.sendStatus(200);
   } catch (error) {

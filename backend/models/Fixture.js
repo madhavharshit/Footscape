@@ -54,6 +54,10 @@ const fixtureSchema = new mongoose.Schema({
   waitlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   waitlistOrigin: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   rsvp: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  positions: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+  formations: { A: String, B: String },
+  captains: { A: String, B: String },
+  lineupLocked: { type: Boolean, default: false },
   teams: {
     A: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     B: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],

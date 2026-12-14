@@ -1,0 +1,27 @@
+import { formats, pitchRows, place, sideSize } from '../../backend/utils/pitch.mjs';
+
+export function lineup(match, people = []) {
+  const size = sideSize(match);
+  const names = new Map(people.map(p => [p.id, p]));
+  return ['A','B'].map(side => {
+    const bookings = match.bookings?.filter(b => b.side === side);
+    const ids = bookings ? bookings.map(b => b.userId) : match.teams[side];
+    const positions = bookings ? Object.fromEntries(bookings.map(b => [b.userId, b.slot])) : match.positions;
+    bookings?.forEach(b => names.set(b.userId, { ...b, id: b.userId }));
+    const slots = place(ids, positions, size);
+    const starters = Math.min(size, 11, Number(match.format?.match(/^(\d+)\s*v/i)?.[1]) || size);
+    const choices = formats(starters);
+    const formation = choices.includes(match.formations?.[side]) ? match.formations[side] : choices[0];
+    const card = ({ slot, role }) => {
+      const id = slots[slot];
+      const person = names.get(id);
+      const name = person?.name || 'Former player';
+      return { slot, role, held: !id && match.held?.[side]?.includes(slot),
+        player: id ? { id, name, nickname: person?.nickname, initials: person?.initials || name.split(' ').map(w => w[0]).join('').slice(0,2),
+          captain: match.captains?.[side] === id } : null };
+    };
+    const rows = pitchRows(starters, formation).map(row => row.map(card));
+    const bench = slots.slice(starters).map((_, i) => card({ slot: i+starters, role: 'SUB ' + (i+1) }));
+    return { side, rows, bench, choices, formation, count: ids.length, limit: size };
+  });
+}

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const bookingSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  slot: Number,
   side: { type: String, enum: ["A", "B"], required: true },
   status: { type: String, enum: ["pending", "confirmed", "cancelled"], default: "pending" },
   amount: { type: Number, required: true, min: 0 },
@@ -38,7 +39,7 @@ const venueMatchSchema = new mongoose.Schema({
   bookings: [bookingSchema],
   result: { type: resultSchema, default: null },
   status: { type: String, enum: ["open", "cancelled", "completed"], default: "open" },
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 venueMatchSchema.index({ status: 1, city: 1 });
 

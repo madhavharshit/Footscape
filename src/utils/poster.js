@@ -30,7 +30,7 @@ export function titleLines(text, fits) {
   return lines;
 }
 
-export function drawPoster(ctx, { match, community, score, story }, pitch, mark) {
+export function drawPoster(ctx, { match, community, score, story, teams }, pitch, mark) {
   const h = story ? 1920 : 1350;
   const top = story ? 208 : 86;
   const bottom = h - (story ? 255 : 84);
@@ -73,6 +73,60 @@ export function drawPoster(ctx, { match, community, score, story }, pitch, mark)
   if (mark) ctx.drawImage(mark, 72, top - 36, 62, 62);
   label('Footscape', mark ? 150 : 72, top + 10, 42, 280);
   label((community || 'Football').toUpperCase(), 1008, top + 7, 26, 560, lime, 'right');
+  if (teams) {
+    const confirmed = match.lineupLocked || match.startedAt || score;
+    const start = top + 158;
+    const end = bottom - 32;
+    const half = (end - start) / 2;
+    label(confirmed ? 'LINEUPS CONFIRMED' : 'OPEN LINEUP', 72, top + 79, 46, 760, lime, 'left', true);
+    if (score) label(score.a + ' – ' + score.b, 1008, top + 79, 44, 180, white, 'right');
+    label(match.title, 72, top + 126, 32, 936);
+    teams.forEach(({ side, rows, bench, formation }, index) => {
+      const y = start + index * half;
+      const kit = index ? '#ffab91' : '#8dd7ff';
+      const subs = bench.filter(s => s.player);
+      const field = half - 69 - Math.ceil(subs.length / 4) * 28;
+      label('TEAM ' + side, 72, y + 30, 30, 410, kit);
+      label(formation, 1008, y + 30, 28, 340, white, 'right');
+      const base = y + 46;
+      ctx.fillStyle = '#103b2eee';
+      ctx.fillRect(72, base, 936, field);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#daffe24d';
+      ctx.strokeRect(80, base + 8, 920, field - 16);
+      ctx.strokeRect(364, base + 8, 352, field * .17);
+      ctx.strokeRect(364, base + field * .83 - 8, 352, field * .17);
+      ctx.beginPath();
+      ctx.moveTo(80, base + field / 2);
+      ctx.lineTo(1000, base + field / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(540, base + field / 2, field * .15, 0, Math.PI * 2);
+      ctx.stroke();
+      const height = field / rows.length;
+      rows.forEach((row, line) => row.forEach(({ role, player, held }, i) => {
+        const x = 72 + 936 * (i + .5) / row.length;
+        const cy = base + height * ((index ? line : rows.length - line - 1) + .5);
+        const width = Math.min(380, 936 / row.length - 16);
+        if (height > 80) {
+          ctx.fillStyle = player ? kit : '#204c40';
+          ctx.beginPath();
+          ctx.arc(x, cy - 19, 19, 0, Math.PI * 2);
+          ctx.fill();
+          label(player?.initials || role, x, cy - 13, 15, 34, player ? ink : white, 'center');
+        }
+        const baseline = cy + (height > 80 ? 24 : 0);
+        label(player ? (player.captain ? '(C) ' : '') + player.name : role + (held ? ' · Held' : ' · —'),
+          x, baseline, height > 80 ? 25 : 18, width, player ? white : kit, 'center');
+        if (player?.nickname) label(player.nickname, x, baseline + (height > 80 ? 21 : 17), height > 80 ? 19 : 15, width, kit, 'center');
+      }));
+      subs.forEach(({ player }, i) => label('SUB · ' + player.name + (player.nickname ? ' / ' + player.nickname : ''),
+        74 + i % 4 * 234, base + field + 21 + Math.floor(i / 4) * 28, 16, 226, kit));
+    });
+    label(format({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ' IST', 72, bottom + 12, 27, 408, lime);
+    label(location, 1008, bottom + 12, 27, 514, white, 'right');
+    return;
+  }
   ctx.strokeStyle = '#d4ffa595';
   ctx.lineWidth = 4;
   ctx.setLineDash([14, 17]);

@@ -1,0 +1,51 @@
+.fixture-attendance.lineup-zone { padding:0; min-width:0; grid-template-columns:minmax(0,1fr) }
+.screen:has(.lineup-zone) { --content: 1020px }
+.dugout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; color:#f8fffa }
+.eleven { --kit:#8dd7ff; min-width:0 }
+.eleven + .eleven { --kit:#ffab91 }
+.eleven header { display:flex; gap:12px; align-items:center; background:#10241e; color:var(--kit); border-radius:16px 16px 0 0; padding:0 14px; height:36px; font-size:14px }
+.eleven header span,.eleven header b { color:#dcf1e9; font-size:12px; font-variant-numeric:tabular-nums }
+.eleven header b { margin-left:auto }
+.turf { position:relative; isolation:isolate; display:flex; flex-direction:column; padding:6px; height:clamp(210px,61svh,510px); overflow:clip; border-radius:0 0 16px 16px;
+ background:radial-gradient(ellipse at center,#52986438,transparent 76%),repeating-linear-gradient(0deg,#ffffff06 0 10%,transparent 10% 20%),linear-gradient(130deg,#153b2d,#0a261e); container-type:size }
+.turf svg { position:absolute; inset:0; width:100%; height:100%; color:#cdffdc44; z-index:-1; animation:footscape-fade .45s ease-out }
+.pitch-line { display:flex; justify-content:space-evenly; align-items:stretch; flex:1; min-height:0 }
+.shirt { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; min-width:0; max-width:32%; color:white; background:none; border:0; padding:0 1px; font:inherit; animation:shirt-arrive .32s var(--motion-out) backwards }
+.shirt i { font:800 clamp(10px,3.4cqh,14px) Manrope,sans-serif; color:#081c1a; font-style:normal; display:grid; place-items:center; position:relative; width:clamp(18px,10cqh,42px); aspect-ratio:1; border-radius:50%; background:var(--kit); box-shadow:0 3px 10px #0005; transition:transform .2s,background .2s }
+.shirt sup { position:absolute; right:-6px; top:-3px; padding:1px 4px; border-radius:5px; background:#ffe475; color:#151908; font-size:10px }
+.shirt b,.shirt small { white-space:nowrap; max-width:100%; text-overflow:ellipsis; overflow:hidden; line-height:1.16; font-size:clamp(10px,3.5cqh,13px); text-shadow:0 1px 3px #000 }
+.shirt b { margin-top:2px }
+.shirt small { color:var(--kit); font-size:clamp(9px,3cqh,12px) }
+button.shirt i { background:#082b20ac; border:1px dashed var(--kit); color:var(--kit); font-size:16px }
+button.shirt b { color:var(--kit); font-size:10px; letter-spacing:.06em }
+.shirt[data-self=true] i,button.shirt[aria-pressed=true] i,button.shirt:enabled:is(:hover,:focus-visible) i { background:var(--lime); color:#0a2218; transform:scale(1.09); border-color:transparent }
+.subs { background:#132a22; padding:10px; font-size:13px }
+.subs>div { display:grid; grid-template-columns:repeat(4,1fr); gap:10px }
+.subs .shirt { max-width:none }
+.lineup-tools,.lineup-tools details>div { display:grid; gap:12px; font-size:14px }
+.lineup-tools summary,.subs summary { cursor:pointer; font-weight:750; padding:8px 0 }
+.lineup-tools fieldset { min-width:0; border:1px solid var(--border); border-radius:14px; padding:12px; display:grid; gap:8px }
+.lineup-tools label { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.lineup-tools select { min-width:0; max-width:60%; background:var(--surface-2); color:inherit; font:inherit; border:0; border-radius:8px; padding:8px }
+@keyframes shirt-arrive { from { opacity:0; transform:translateY(5px) scale(.93) } }
+@media (min-width:680px) { .lineup-tools details>div { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:679px) and (orientation:portrait) {
+ .dugout { grid-template-columns:minmax(0,1fr); gap:4px }
+ .eleven header { height:28px }
+ .turf { height:clamp(192px,calc(44svh - 48px),340px); padding:3px }
+ .eleven:first-child .turf { flex-direction:column-reverse }
+ .eleven:nth-child(2) { display:flex; flex-direction:column }
+ .eleven:nth-child(2) header { order:1; border-radius:0 0 16px 16px }
+ .eleven:nth-child(2) .turf { border-radius:16px 16px 0 0 }
+ .subs { order:2 }
+}
+@media (max-height:470px) { .turf { height:clamp(180px,calc(100dvh - 114px),310px) } }
+@media (prefers-reduced-motion:reduce) { .shirt i { transform:none!important } }
+
+.lineup-profiles summary { font-size:14px; font-weight:750; cursor:pointer }
+.lineup-profiles > div { display:grid; gap:10px; padding:12px 0 }
+@media (prefers-reduced-motion:no-preference) {
+  .pitch-line:nth-child(3) .shirt { animation-delay:30ms }
+  .pitch-line:nth-child(4) .shirt { animation-delay:60ms }
+  .pitch-line:nth-child(5) .shirt { animation-delay:90ms }
+}

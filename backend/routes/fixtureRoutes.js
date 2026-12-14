@@ -11,6 +11,7 @@ const { assignConfirmedTeams, changeRoster, validCapacity } = require("../utils/
 const { createNotifications, serializeNotification } = require("../utils/notifications");
 const { outcomeForScore, scoreForFixture } = require("../utils/playerStatistics");
 
+const { formats, sideSize, place } = require("../utils/pitch.mjs");
 const router = express.Router();
 router.use(authenticate);
 
@@ -226,6 +227,7 @@ router.patch("/:fixtureId", async (req, res) => {
   if (details.error) return res.status(400).json({ message: details.error });
   const { playersPerSide } = details;
   const formatChanged = playersPerSide !== (fixture.playersPerSide ?? null);
+  if (formatChanged && fixture.lineupLocked) return res.status(409).json({ message: "Reopen the lineup before resizing." });
   if (formatChanged && (fixture.rsvp.length > playersPerSide * 2 || Math.max(fixture.teams.A.length, fixture.teams.B.length) > playersPerSide)) {
     return res.status(400).json({ message: "The new format needs room for confirmed players and both assigned teams." });
   }
@@ -350,13 +352,50 @@ router.patch("/:fixtureId/category", async (req, res) => {
   return res.json({ fixture: forMember(updated, req.user._id) });
 });
 
+router.patch("/:fixtureId/lineup", async (req, res) => {
+  const f = await Fixture.findById(req.params.fixtureId);
+  if (!f) return res.status(404).json({ message: "Fixture unavailable." });
+  if (!canHost(f, req.user, await membershipFor(req.user._id, f.community))) {
+    return res.status(403).json({ message: "Host access required." });
+  }
+  const { revision, locked, side, captain, formation, player, slot } = req.body || {};
+  if (!beforeKickoff(f) || revision !== (f.__v ?? 0)) return rosterConflict(res);
+  const changes = {};
+  if (typeof locked === "boolean") {
+    if (locked && (!f.teams.A.length || !f.teams.B.length || f.teams.A.length + f.teams.B.length !== f.rsvp.length)) {
+      return res.status(409).json({ message: "Assign all confirmed players and fill both sides before locking." });
+    }
+    changes.lineupLocked = locked;
+  } else {
+    if (f.lineupLocked || !["A","B"].includes(side)) return rosterConflict(res);
+    const ids = f.teams[side].map(idOf);
+    const size = sideSize(f);
+    if (captain === "" || ids.includes(captain)) changes.captains = { A: f.captains?.A, B: f.captains?.B, [side]: captain };
+    else if (formats(size).includes(formation)) changes.formations = { A: f.formations?.A, B: f.formations?.B, [side]: formation };
+    else if (ids.includes(player) && Number.isInteger(slot) && slot >= 0 && slot < size) {
+      const slots = place(ids, f.positions, size);
+      const from = slots.indexOf(player);
+      [slots[from], slots[slot]] = [slots[slot], slots[from]];
+      changes.positions = { ...f.positions };
+      slots.forEach((id, index) => { if (id) changes.positions[id] = index; });
+    } else return res.status(400).json({ message: "Invalid lineup selection." });
+  }
+  const updated = await Fixture.findOneAndUpdate(
+    { _id: f._id, __v: rosterVersion(f), status: "scheduled", startedAt: null },
+    { $set: changes, $inc: { __v: 1 } }, { new: true });
+  if (!updated) return rosterConflict(res);
+  const fixture = serializeFixture(updated);
+  emitFixture(req, fixture);
+  return res.json({ fixture });
+});
+
 router.patch("/:fixtureId/rsvp", (req, res) => {
   const { response, remove } = req.body || {};
   const attendance = response ?? (typeof remove === "boolean" ? (remove ? "clear" : "going") : null);
   if (!["A", "B", "waitlist", "clear", "going", "maybe", "out"].includes(attendance)) {
     return res.status(400).json({ message: "Choose Team A, Team B, or the waitlist." });
   }
-  return updateRoster(req, res, { player: req.user._id, response: attendance });
+  return updateRoster(req, res, { player: req.user._id, response: attendance, slot: req.body?.slot });
 });
 
 router.patch("/:fixtureId/capacity", (req, res) => {

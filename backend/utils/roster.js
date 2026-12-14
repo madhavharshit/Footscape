@@ -22,7 +22,37 @@ function assignConfirmedTeams(fixture) {
   return teams;
 }
 
-function changeRoster(fixture, { player, response, capacity = fixture.capacity ?? null, playersPerSide = fixture.playersPerSide }) {
+const { place, sideSize } = require("./pitch.mjs");
+
+function changeRoster(fixture, change) {
+  if (fixture.lineupLocked) return { error: "The host has confirmed the lineup." };
+  const result = changeMembership(fixture, change);
+  if (result.error) return result;
+  const { roster } = result;
+  const size = sideSize({ ...roster, playersPerSide: change.playersPerSide ?? fixture.playersPerSide });
+  const moving = idOf(change.player);
+  roster.positions = {};
+  roster.captains = {};
+  for (const side of sides) {
+    const ids = roster.teams[side].map(idOf);
+    const last = fixture.teams[side].map(idOf);
+    const previous = place(last, fixture.positions, sideSize(fixture));
+    const preferred = {};
+    previous.forEach((id, i) => { if (id && ids.includes(id)) preferred[id] = i; });
+    if (change.slot !== undefined && change.response === side) {
+      const slot = change.slot;
+      if (!Number.isInteger(slot) || slot < 0 || slot >= sideSize(fixture) ||
+          (previous[slot] && previous[slot] !== moving)) return { error: "Position unavailable. Choose another spot." };
+      preferred[moving] = slot;
+    }
+    place(ids, preferred, size).forEach((id, i) => { if (id) roster.positions[id] = i; });
+    const captain = fixture.captains?.[side];
+    if (ids.includes(captain)) roster.captains[side] = captain;
+  }
+  return result;
+}
+
+function changeMembership(fixture, { player, response, capacity = fixture.capacity ?? null, playersPerSide = fixture.playersPerSide }) {
   const roster = {
     capacity,
     rsvp: [...fixture.rsvp],

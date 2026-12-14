@@ -1,3 +1,4 @@
+const { place } = require("../utils/pitch.mjs");
 const crypto = require("crypto");
 const express = require("express");
 const VenueMatch = require("../models/VenueMatch");
@@ -19,13 +20,15 @@ const id = (value) => value?._id?.toString() || value?.toString();
 
 function serialize(match) {
   return {
-    id: match._id.toString(), title: match.title, venueName: match.venueName,
+    revision: match.__v ?? 0, id: match._id.toString(), title: match.title, venueName: match.venueName,
     address: match.address, city: match.city, dateTime: match.dateTime,
     duration: match.duration, format: match.format, sideCapacity: match.sideCapacity,
     price: match.price, description: match.description, status: match.status,
     createdBy: id(match.createdBy),
+    held: Object.fromEntries(["A","B"].map(side => [side, match.bookings.filter(b =>
+      b.side === side && b.status === "pending" && b.expiresAt > new Date() && id(b.user) !== match._viewerId).map(b => b.slot)])),
     bookings: match.bookings.filter((booking) => booking.status === "confirmed").map((booking) => ({
-      id: booking._id.toString(), userId: id(booking.user), side: booking.side,
+      id: booking._id.toString(), userId: id(booking.user), side: booking.side, slot: booking.slot,
       name: booking.user?.name || "Player", username: booking.user?.username || "",
     })),
     myBooking: match.bookings.find((booking) => id(booking.user) === match._viewerId)?.status || null,
@@ -102,7 +105,12 @@ router.post("/matches/:matchId/bookings", async (req, res, next) => {
     if (!["A", "B"].includes(side)) return res.status(400).json({ message: "Choose a side to book" });
     const existing = match.bookings.find((booking) => id(booking.user) === req.user._id.toString() && booking.status !== "cancelled");
     if (existing?.status === "confirmed") return res.status(409).json({ message: "You already have a confirmed place in this match" });
-    const occupied = match.bookings.filter((booking) => booking.side === side && (booking.status === "confirmed" || (booking.status === "pending" && booking.expiresAt > new Date())) && booking._id.toString() !== existing?._id.toString()).length;
+    const active = match.bookings.filter(b => b.side === side && b !== existing &&
+      (b.status === "confirmed" || (b.status === "pending" && b.expiresAt > new Date())));
+    const slots = place(active.map(b => id(b.user)), Object.fromEntries(active.map(b => [id(b.user), b.slot])), match.sideCapacity);
+    const slot = req.body.slot ?? slots.indexOf(null);
+    if (!Number.isInteger(slot) || slots[slot] !== null) return res.status(409).json({ message: "Spot taken or reserved. Choose another position." });
+    const occupied = active.length;
     if (occupied >= match.sideCapacity) return res.status(409).json({ message: `Side ${side} is full. Choose the other side.` });
 
     let order = null;
@@ -118,13 +126,17 @@ router.post("/matches/:matchId/bookings", async (req, res, next) => {
     }
 
     if (existing) match.bookings.pull(existing._id);
-    match.bookings.push({ user: req.user._id, side, amount: match.price, status: match.price === 0 ? "confirmed" : "pending", paymentOrderId: order?.id || "", expiresAt: order ? new Date(Date.now() + 15 * 60 * 1000) : null });
+    match.bookings.push({ user: req.user._id, side, slot, amount: match.price, status: match.price === 0 ? "confirmed" : "pending", paymentOrderId: order?.id || "", expiresAt: order ? new Date(Date.now() + 15 * 60 * 1000) : null });
     await match.save();
+    req.app.get("io")?.to("venue:" + match._id).emit("venue:changed", String(match._id));
     const booking = match.bookings.at(-1);
     const updatedMatch = await VenueMatch.findById(match._id).populate("bookings.user", "name username");
     updatedMatch._viewerId = req.user._id.toString();
     return res.status(201).json({ bookingId: booking._id.toString(), order: order ? { id: order.id, amount: order.amount, currency: order.currency, keyId: process.env.RAZORPAY_KEY_ID } : null, match: serialize(updatedMatch) });
-  } catch (error) { return next(error); }
+  } catch (error) {
+    if (error.name === "VersionError") return res.status(409).json({ message: "Bookings changed. Refresh and try again." });
+    return next(error);
+  }
 });
 
 router.post("/matches/:matchId/bookings/verify", async (req, res, next) => {
@@ -154,6 +166,7 @@ router.post("/matches/:matchId/bookings/verify", async (req, res, next) => {
     booking.status = "confirmed";
     booking.paymentId = paymentId;
     await match.save();
+    req.app.get("io")?.to("venue:" + match._id).emit("venue:changed", String(match._id));
     await match.populate("bookings.user", "name username");
     match._viewerId = req.user._id.toString();
     return res.json({ match: serialize(match) });

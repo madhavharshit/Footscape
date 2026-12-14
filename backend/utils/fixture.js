@@ -58,6 +58,10 @@ const serializeFixture = (fixture) => ({
   declinedIds: (fixture.declined || []).map(idOf),
   waitlistIds: (fixture.waitlist || []).map(idOf),
   rsvpIds: fixture.rsvp.map(idOf),
+  positions: fixture.positions || {},
+  formations: fixture.formations || {},
+  captains: fixture.captains || {},
+  lineupLocked: Boolean(fixture.lineupLocked),
   teams: { A: fixture.teams.A.map(idOf), B: fixture.teams.B.map(idOf) },
   stats: Object.fromEntries(fixture.stats.map((stat) => [idOf(stat.player), { goals: stat.goals, assists: stat.assists }])),
   events: (fixture.events || []).map((event) => ({

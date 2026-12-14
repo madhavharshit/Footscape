@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { lineup } from '../src/utils/lineup.js';
+import { drawPoster } from '../src/utils/poster.js';
+import { changeRoster } from '../backend/utils/roster.js';
+
+const match = { teams: { A: [], B: [] }, playersPerSide: 5, rsvp: [], capacity: 10,
+  dateTime: '2026-12-15T12:00:00Z', title: 'Sunday game' };
+
+test('slots cover the roster exactly once for every supported side size', () => {
+  for (let n = 1; n <= 50; n++) {
+    const [team] = lineup({ ...match, playersPerSide: n });
+    for (const shape of team.choices) {
+      const [custom] = lineup({ ...match, playersPerSide: n, formations: { A: shape } });
+      assert.equal(custom.rows.at(-1)[0].role, 'GK');
+      assert.equal(new Set([...custom.rows.flat(), ...custom.bench].map(s => s.slot)).size, n);
+    }
+  }
+  assert.deepEqual([5,7,11].map(n => lineup({ ...match, playersPerSide:n })[0].formation), ['1-2-1','2-3-1','4-3-3']);
+});
+
+test('positions survive teammates leaving and prevent competing claims', () => {
+  const join = (f, player, slot, response = 'A') => changeRoster(f, { player, response, slot });
+  const first = { ...match, ...join(match, 'one', 4).roster };
+  assert.ok(join(first, 'two', 4).error);
+  assert.ok(join(first, 'two', -1).error);
+  const both = { ...first, ...join(first, 'two', 0).roster };
+  assert.equal(join(both, 'two', undefined, 'clear').roster.positions.one, 4);
+  assert.equal(join(both, 'one', 1).roster.positions.one, 1);
+  assert.deepEqual(join(both, 'one', 0, 'B').roster.teams.B, ['one']);
+  assert.ok(join({ ...both, lineupLocked:true }, 'one', 3).error);
+});
+
+test('venue starters, held spots and substitutes use confirmed booking positions', () => {
+  const [side] = lineup({ sideCapacity: 7, format: '5v5', held:{ A:[2] },
+    bookings:[{ side:'A', userId:'a', name:'Kay', slot:6 }] });
+  assert.equal(side.rows.flat().length, 5);
+  assert.equal(side.rows.flat().find(s => s.slot === 2).held, true);
+  assert.equal(side.bench[1].player.name, 'Kay');
+});
+
+test('latest poster includes both teams, captain, nickname and lock state in both sizes', () => {
+  const f = { ...match, teams:{ A:['a'], B:['b'] }, captains:{ A:'a' }, lineupLocked:true };
+  const teams = lineup(f, [{ id:'a', name:'Mina', nickname:'Ace' }, { id:'b', name:'Dev' }]);
+  for (const story of [false,true]) {
+    const labels = [];
+    const ctx = { createLinearGradient: () => ({ addColorStop() {} }), fillRect(){}, strokeRect(){},
+      beginPath(){}, arc(){}, stroke(){}, moveTo(){}, lineTo(){}, fill(){}, measureText: s => ({width:s.length * 10}),
+      fillText(text,x,y){ assert.ok(x>0 && x<1080 && y>0 && y<(story ? 1920 : 1350)); labels.push(text); } };
+    drawPoster(ctx, { match:f, teams, story });
+    for (const label of ['LINEUPS CONFIRMED','TEAM A','TEAM B','(C) Mina','Ace','Dev']) assert.ok(labels.includes(label),label);
+  }
+});

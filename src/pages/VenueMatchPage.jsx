@@ -1,3 +1,5 @@
+import { lineup } from '../utils/lineup';
+import { Lineup } from '../components/Lineup';
 import { useCallback, useEffect, useState } from 'react';
 import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, ShieldCheck, Users } from 'lucide-react';
@@ -20,32 +22,43 @@ const timeLabel = (date) => new Date(date).toLocaleTimeString('en-IN', { hour: '
 const fullDate = (date) => new Date(date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 export function VenueMatchPage({ navigate, params }) {
-  const { currentUser } = useApp();
+  const { currentUser, watchVenue } = useApp();
   const [match, setMatch] = useState(null);
   const [paymentConfigured, setPaymentConfigured] = useState(false);
-  const [side, setSide] = useState('A');
+  const [selected, choose] = useState(null);
+  const side = selected?.side;
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
   const refresh = useCallback(async () => {
     const data = await apiRequest(`/venues/matches/${params.matchId}`);
-    setMatch(data.match); setPaymentConfigured(data.paymentConfigured);
+    setMatch(old => old?.id === data.match.id && old.revision > data.match.revision ? old : data.match); setPaymentConfigured(data.paymentConfigured);
     return data.match;
   }, [params.matchId]);
 
   useEffect(() => {
     let active = true;
     apiRequest(`/venues/matches/${params.matchId}`).then((data) => {
-      if (active) { setMatch(data.match); setPaymentConfigured(data.paymentConfigured); }
+      if (active) { setMatch(old => old?.id === data.match.id && old.revision > data.match.revision ? old : data.match); setPaymentConfigured(data.paymentConfigured); }
     }).catch((error) => { if (active) setMessage(error.message); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [params.matchId]);
 
+  useEffect(() => {
+    let active = true;
+    const reload = () => apiRequest('/venues/matches/' + params.matchId).then(({ match: latest }) => {
+      if (active) setMatch(old => old?.id === latest.id && old.revision > latest.revision ? old : latest);
+    }).catch(() => {});
+    const stop = watchVenue?.(params.matchId, reload);
+    const timer = setInterval(reload, 30000);
+    return () => { active = false; stop?.(); clearInterval(timer); };
+  }, [params.matchId, watchVenue]);
+
   const book = async () => {
     setBusy(true); setMessage('');
     try {
-      const result = await apiRequest(`/venues/matches/${match.id}/bookings`, { method: 'POST', body: JSON.stringify({ side }) });
+      const result = await apiRequest(`/venues/matches/${match.id}/bookings`, { method: 'POST', body: JSON.stringify({ side, slot: selected.slot }) });
       if (!result.order) { setMatch(result.match); setMessage(`You're in! Side ${side} is yours.`); return; }
       const loaded = await loadRazorpay();
       if (!loaded) throw new Error('Could not load secure checkout. Check your connection and try again.');
@@ -97,7 +110,9 @@ export function VenueMatchPage({ navigate, params }) {
   const confirmed = Boolean(match.myBooking === 'confirmed');
   const started = new Date(match.dateTime) <= new Date();
   const full = sideA.length >= match.sideCapacity && sideB.length >= match.sideCapacity;
-  const selectedFull = (side === 'A' ? sideA : sideB).length >= match.sideCapacity;
+  const team = lineup(match).find(item => item.side === side);
+  const spot = team && [...team.rows.flat(), ...team.bench].find(item => item.slot === selected.slot);
+  const selectedFull = !spot || !!spot.player || spot.held;
 
   return <>
     <div className="page-header"><button className="back-btn" aria-label="Back to venues" onClick={() => navigate('venues')}><ArrowLeft size={18} /></button><h1>Public match</h1></div>
@@ -106,20 +121,15 @@ export function VenueMatchPage({ navigate, params }) {
       <section className="venue-detail-summary card"><h2>{match.venueName}</h2><p className="venue-detail-address"><MapPin size={15} /> {match.address}, {match.city}</p><div className="venue-detail-chips"><span><CalendarDays size={14} /> {fullDate(match.dateTime)}</span><span><Clock3 size={14} /> {timeLabel(match.dateTime)} · {match.duration} min</span></div><div className="venue-detail-price"><strong>{match.price ? `₹${match.price}` : 'Free'}</strong><span>per player</span><span className="venue-detail-price-sep">·</span><span>{match.format}</span></div>{match.description && <p className="venue-description">{match.description}</p>}</section>
 
       {!started && <MatchPoster match={match} community="Public match" />}
-      <section className="venue-side-section"><div className="section-label">CHOOSE YOUR SIDE</div><div className="venue-side-grid">{[['A', sideA], ['B', sideB]].map(([key, players]) => {
-        const sideFull = players.length >= match.sideCapacity;
-        return <button key={key} className={`venue-side-card ${side === key ? 'selected' : ''} ${sideFull ? 'is-full' : ''}`} aria-pressed={side === key} disabled={sideFull || confirmed} onClick={() => setSide(key)}>
-          <span className="venue-side-title">SIDE {key}</span><strong>{players.length}<small> / {match.sideCapacity}</small></strong><span className="venue-side-bar"><i style={{ width: `${Math.min(players.length / match.sideCapacity * 100, 100)}%` }} /></span><span className="venue-side-availability">{sideFull ? 'FULL' : `${match.sideCapacity - players.length} spots left`}</span>
-        </button>;
-      })}</div></section>
-
-      <section className="venue-attendees-section"><div className="section-label">PLAYERS JOINED <span>{joinedIds.length} / {match.sideCapacity * 2}</span></div><div className="venue-attendee-card card">{[['A', sideA], ['B', sideB]].map(([key, players]) => <div className="venue-attendee-side" key={key}><strong>Side {key}</strong><div>{players.length ? players.map((player) => <span className="venue-attendee" key={player.id}><i>{player.name.slice(0, 1).toUpperCase()}</i>{player.name}{player.userId === match.createdBy && <small>HOST</small>}</span>) : <span className="venue-attendee-empty">Waiting for players</span>}</div></div>)}</div></section>
+      <div className="section-label">{confirmed ? 'YOUR LINEUP' : 'CHOOSE A POSITION · THEN CONFIRM BELOW'}</div>
+      <Lineup match={match} busy={busy} selected={selected}
+        onPick={confirmed || started || full || match.status !== 'open' ? undefined : (side, slot) => choose({ side, slot })} />
 
       <section className="venue-trust-row"><span><Users size={16} /> {joinedIds.length} players in this game</span><span><ShieldCheck size={16} /> Secure booking</span></section>
       {message && <p className={`venue-booking-message ${message.startsWith("You're in") || message.startsWith('Payment confirmed') ? 'success' : ''}`}>{message}</p>}
       {match.myBooking === 'pending' && <p className="venue-pending-note">Your payment is still pending. Complete checkout again to claim your place.</p>}
       {match.price > 0 && !paymentConfigured && !confirmed && <p className="venue-pending-note">Secure payment checkout is being set up for this app.</p>}
-      <button className="venue-book-button" onClick={book} disabled={busy || confirmed || started || full || selectedFull || (match.price > 0 && !paymentConfigured)}>{confirmed ? <><Check size={20} /> YOU'RE BOOKED · SIDE {match.mySide}</> : busy ? 'Opening secure checkout…' : started ? 'MATCH STARTED' : full ? 'MATCH FULL' : selectedFull ? `SIDE ${side} FULL` : match.price ? `BOOK SIDE ${side} · ₹${match.price}` : `JOIN SIDE ${side} · FREE`}</button>
+      <button className="venue-book-button" onClick={book} disabled={!selected || busy || confirmed || started || full || selectedFull || (match.price > 0 && !paymentConfigured)}>{confirmed ? <><Check size={20} /> YOU'RE BOOKED · SIDE {match.mySide}</> : busy ? 'Opening secure checkout…' : started ? 'MATCH STARTED' : full ? 'MATCH FULL' : !selected ? 'SELECT A POSITION' : selectedFull ? `CHOOSE ANOTHER POSITION` : match.price ? `BOOK ${side} · ${spot.role} · ₹${match.price}` : `JOIN ${side} · ${spot.role} · FREE`}</button>
       <p className="venue-payment-caption">{match.price ? 'Secure checkout powered by Razorpay' : 'Your booking is confirmed right away'}</p>
     </main>
 

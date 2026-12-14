@@ -110,7 +110,7 @@ export function FixtureDetailPage({ params, navigate }) {
             <BarChart3 size={17} /> {canHost ? 'Manage Live Match' : 'View live stats and events'}
           </button>}
           {status === 'live' && canHost && <button className="btn btn-secondary" onClick={handleManageTeams}>Manage Teams</button>}
-          <MatchPoster match={fixture} community={community?.name} />
+          {status === 'live' && <MatchPoster match={fixture} community={community?.name} />}
           <ShareButton title={fixture.title} />
         </div>
       </div>

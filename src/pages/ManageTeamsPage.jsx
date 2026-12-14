@@ -25,7 +25,7 @@ export function ManageTeamsPage({ params }) {
 
   if (!fixture) return null;
   const fixturePath = `/fixtures/${fixture.id}`;
-  if (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || fixture.startedAt) {
+  if (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || fixture.startedAt || fixture.lineupLocked) {
     return <Navigate to={fixturePath} replace />;
   }
 

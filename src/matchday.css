@@ -70,7 +70,7 @@ body:has(.poster-dialog[open]) { overflow: hidden; }
 .poster-dialog[open] { display: grid; gap: 14px; animation: footscape-pop .25s var(--motion-out); }
 .poster-dialog::backdrop { background: #020905c9; backdrop-filter: blur(7px); animation: footscape-fade .25s; }
 .poster-dialog header button { color: inherit; width: 40px; height: 40px; }
-.poster-frame { height: clamp(220px, 94dvh - 240px, 525px); display: grid; place-items: center; }
+.poster-frame { height: clamp(220px, 94dvh - 302px, 525px); display: grid; place-items: center; }
 .poster-frame img { display: block; max-width: 100%; max-height: 100%; height: inherit; width: 100%; object-fit: contain; animation: poster-enter .36s var(--motion-out); }
 @keyframes poster-enter { from { opacity: .3; transform: perspective(800px) rotateX(5deg) scale(.96); } }
 @media (min-width: 740px) { .honour-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
