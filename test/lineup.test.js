@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lineup } from '../src/utils/lineup.js';
+import { lineup, pitchPoint, moveIntent } from '../src/utils/lineup.js';
 import { drawPoster } from '../src/utils/poster.js';
 import { changeRoster } from '../backend/utils/roster.js';
 
@@ -50,4 +50,33 @@ test('latest poster includes both teams, captain, nickname and lock state in bot
     drawPoster(ctx, { match:f, teams, story });
     for (const label of ['LINEUPS CONFIRMED','TEAM A','TEAM B','(C) Mina','Ace','Dev']) assert.ok(labels.includes(label),label);
   }
+});
+
+test('teams share one halfway line with mirrored roles and separated touch targets', () => {
+  for (let size = 1; size <= 11; size++) {
+    const [a,b] = lineup({ ...match, playersPerSide:size });
+    const points = [];
+    a.rows.forEach((row,i) => row.forEach((_,j) => {
+      const [x,y] = pitchPoint(a,i,j);
+      const [bx,by] = pitchPoint(b,i,j);
+      assert.ok(x > 0 && x < .5 && bx > .5 && bx < 1);
+      assert.equal(x + bx,1);
+      assert.equal(y + by,1);
+      points.push([x,y],[bx,by]);
+    }));
+    points.forEach(([x,y],i) => points.slice(i+1).forEach(([u,v]) => {
+      assert.ok(Math.abs(x-u) >= .113 || Math.abs(y-v) >= .249);
+    }));
+  }
+});
+
+test('host gestures cancel on new revisions, kickoff, lock and self drops', () => {
+  const f = { status:'scheduled',revision:7 };
+  const from = { side:'A',player:'one',revision:7 };
+  const to = { side:'B',slot:1 };
+  assert.deepEqual(moveIntent(f,from,to), {side:'A',targetSide:'B',player:'one',slot:1});
+  for (const update of [{revision:8},{startedAt:'today'},{lineupLocked:true},{status:'completed'}]) {
+    assert.equal(moveIntent({...f,...update},from,to),null);
+  }
+  assert.equal(moveIntent(f,from,{player:{id:'one'}}),null);
 });

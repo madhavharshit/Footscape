@@ -55,6 +55,19 @@ export function VenueMatchPage({ navigate, params }) {
     return () => { active = false; stop?.(); clearInterval(timer); };
   }, [params.matchId, watchVenue]);
 
+  const move = async data => {
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await apiRequest('/venues/matches/' + match.id + '/position', {
+        method: 'PATCH', body: JSON.stringify({ ...data, revision: match.revision }),
+      });
+      setMatch(old => old?.revision > result.match.revision ? old : result.match);
+      setMessage('Position updated.');
+    } catch (error) { setMessage(error.message); await refresh().catch(() => {}); }
+    finally { setBusy(false); }
+  };
+
   const book = async () => {
     setBusy(true); setMessage('');
     try {
@@ -122,8 +135,10 @@ export function VenueMatchPage({ navigate, params }) {
 
       {!started && <MatchPoster match={match} community="Public match" />}
       <div className="section-label">{confirmed ? 'YOUR LINEUP' : 'CHOOSE A POSITION · THEN CONFIRM BELOW'}</div>
-      <Lineup match={match} busy={busy} selected={selected}
-        onPick={confirmed || started || full || match.status !== 'open' ? undefined : (side, slot) => choose({ side, slot })} />
+      <Lineup match={match} busy={busy} selected={confirmed ? null : selected}
+        change={!started && match.status === 'open' && currentUser?.id === match.createdBy ? move : undefined}
+        onlySide={confirmed ? match.mySide : null}
+        onPick={started || match.status !== 'open' ? undefined : confirmed ? (_, slot) => move({ slot }) : full ? undefined : (side, slot) => choose({ side, slot })} />
 
       <section className="venue-trust-row"><span><Users size={16} /> {joinedIds.length} players in this game</span><span><ShieldCheck size={16} /> Secure booking</span></section>
       {message && <p className={`venue-booking-message ${message.startsWith("You're in") || message.startsWith('Payment confirmed') ? 'success' : ''}`}>{message}</p>}

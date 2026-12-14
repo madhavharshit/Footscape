@@ -1,3 +1,4 @@
+import { Lineup } from '../components/Lineup';
 import { CommunityPlayerLink } from '../components/CommunityPlayer';
 import { FixtureAttendance } from '../components/FixtureAttendance';
 import { MatchPoster } from '../components/MatchPoster';
@@ -85,9 +86,10 @@ export function FixtureDetailPage({ params, navigate }) {
         {error && !callingOff && <p className="form-error" role="alert">{error}</p>}
         {status === 'upcoming' && <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />}
 
+        {canViewTeams && <Lineup match={fixture} />}
         {canViewTeams && (
-          <div className="card" style={{ padding: '16px 20px' }}>
-            <h4 style={{ marginBottom: 12 }}>Teams</h4>
+          <details className="card" style={{ padding: '16px 20px' }}>
+            <summary style={{ marginBottom: 12 }}>Team profiles</summary>
             {['A', 'B'].map((team) => (
               <div key={team} style={{ marginBottom: team === 'A' ? 14 : 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: team === 'A' ? 'var(--blue)' : 'var(--red)', marginBottom: 6 }}>
@@ -101,7 +103,7 @@ export function FixtureDetailPage({ params, navigate }) {
                 }) : <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>No players assigned yet.</span>}
               </div>
             ))}
-          </div>
+          </details>
         )}
 
         {/* Action buttons */}

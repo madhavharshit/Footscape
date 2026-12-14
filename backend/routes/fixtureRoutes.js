@@ -358,7 +358,7 @@ router.patch("/:fixtureId/lineup", async (req, res) => {
   if (!canHost(f, req.user, await membershipFor(req.user._id, f.community))) {
     return res.status(403).json({ message: "Host access required." });
   }
-  const { revision, locked, side, captain, formation, player, slot } = req.body || {};
+  const { revision, locked, side, targetSide = side, captain, formation, player, slot } = req.body || {};
   if (!beforeKickoff(f) || revision !== (f.__v ?? 0)) return rosterConflict(res);
   const changes = {};
   if (typeof locked === "boolean") {
@@ -372,12 +372,25 @@ router.patch("/:fixtureId/lineup", async (req, res) => {
     const size = sideSize(f);
     if (captain === "" || ids.includes(captain)) changes.captains = { A: f.captains?.A, B: f.captains?.B, [side]: captain };
     else if (formats(size).includes(formation)) changes.formations = { A: f.formations?.A, B: f.formations?.B, [side]: formation };
-    else if (ids.includes(player) && Number.isInteger(slot) && slot >= 0 && slot < size) {
-      const slots = place(ids, f.positions, size);
-      const from = slots.indexOf(player);
-      [slots[from], slots[slot]] = [slots[slot], slots[from]];
+    else if (ids.includes(player) && ["A","B"].includes(targetSide) && Number.isInteger(slot) && slot >= 0 && slot < size) {
+      // Both sides move in one versioned write. Keep RSVP order and waitlist untouched.
+      const source = place(ids, f.positions, size);
+      const destination = side === targetSide ? source : place(f.teams[targetSide].map(idOf), f.positions, size);
+      const from = source.indexOf(player);
+      const other = destination[slot];
+      source[from] = other;
+      destination[slot] = player;
       changes.positions = { ...f.positions };
-      slots.forEach((id, index) => { if (id) changes.positions[id] = index; });
+      source.forEach((id, index) => { if (id) changes.positions[id] = index; });
+      if (side !== targetSide) {
+        destination.forEach((id, index) => { if (id) changes.positions[id] = index; });
+        changes.teams = { [side]: source.filter(Boolean), [targetSide]: destination.filter(Boolean) };
+        changes.captains = {};
+        for (const key of ["A","B"]) {
+          const captainId = f.captains?.[key];
+          if (changes.teams[key].includes(captainId)) changes.captains[key] = captainId;
+        }
+      }
     } else return res.status(400).json({ message: "Invalid lineup selection." });
   }
   const updated = await Fixture.findOneAndUpdate(

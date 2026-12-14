@@ -270,7 +270,18 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   assert.equal((await captain.json()).fixture.captains.A, organizer.id);
   const switched = await tactics({ side: "A", player: organizer.id, slot: 1 });
   assert.equal((await switched.json()).fixture.positions[organizer.id], 1);
+  const swap = { side: "A", targetSide: "B", player: organizer.id, slot: 0 };
+  assert.equal((await tactics(swap, player)).status, 403);
+  const beforeSwap = (await (await request("GET", path)).json()).fixture;
+  const swapped = (await (await tactics(swap)).json()).fixture;
+  assert.deepEqual(swapped.waitlistIds, beforeSwap.waitlistIds);
+  assert.deepEqual(swapped.rsvpIds, beforeSwap.rsvpIds);
+  assert.ok(swapped.teams.B.includes(organizer.id));
+  assert.equal(swapped.positions[organizer.id], 0);
+  assert.ok(!swapped.captains.A);
+  assert.equal((await tactics({ ...swap, side: "B", targetSide: "A", slot: 1 })).status, 200);
   assert.equal((await tactics({ locked: true })).status, 200);
+  assert.equal((await tactics(swap)).status, 409);
   assert.equal((await request("PATCH", path + "/rsvp", { response: "clear" })).status, 409);
   assert.equal((await tactics({ locked: false })).status, 200);
   const vote = (nominee, voter = organizer) => request("PATCH", path + "/potm", { playerId: nominee.id }, voter);

@@ -96,6 +96,47 @@ router.get("/matches/:matchId", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+// Move only an existing confirmed booking. Its payment, capacity and side stay unchanged.
+router.patch("/matches/:matchId/position", async (req, res, next) => {
+  try {
+    const match = await VenueMatch.findById(req.params.matchId);
+    const viewer = id(req.user);
+    if (!match) return res.status(404).json({ message: "Match unavailable." });
+    const { slot, revision, player, side, targetSide } = req.body || {};
+    const organizing = player !== undefined && id(match.createdBy) === viewer;
+    if (player !== undefined && !organizing) return res.status(403).json({ message: "Host access required." });
+    const owner = organizing ? player : viewer;
+    const booking = match.bookings.find(b => id(b.user) === owner && b.status === "confirmed");
+    if (!booking) return res.status(403).json({ message: "A confirmed booking is required." });
+    if (organizing && (booking.side !== side || side !== targetSide)) {
+      return res.status(409).json({ message: "Keep players on their booked side." });
+    }
+    if (match.status !== "open" || match.dateTime <= new Date() || revision !== (match.__v ?? 0)) {
+      return res.status(409).json({ message: "Match changed or closed. Check the lineup." });
+    }
+    const active = match.bookings.filter(b => b.side === booking.side &&
+      (b.status === "confirmed" || (b.status === "pending" && b.expiresAt > new Date())));
+    const slots = place(active.map(b => id(b.user)), Object.fromEntries(active.map(b => [id(b.user), b.slot])), match.sideCapacity);
+    const other = active.find(b => id(b.user) === slots[slot]);
+    if (!Number.isInteger(slot) || slot < 0 || slot >= slots.length ||
+        (other && (!organizing || other.status !== "confirmed"))) {
+      return res.status(409).json({ message: "Position unavailable." });
+    }
+    // Anchor legacy bookings before moving so another player never slides into the old slot.
+    const from = slots.indexOf(owner);
+    [slots[from], slots[slot]] = [slots[slot], slots[from]];
+    for (const b of active) b.slot = slots.indexOf(id(b.user));
+    await match.save();
+    req.app.get("io")?.to("venue:" + match._id).emit("venue:changed", String(match._id));
+    await match.populate("bookings.user", "name username");
+    match._viewerId = viewer;
+    return res.json({ match: serialize(match) });
+  } catch (error) {
+    if (error.name === "VersionError") return res.status(409).json({ message: "Lineup changed. Try again." });
+    return next(error);
+  }
+});
+
 router.post("/matches/:matchId/bookings", async (req, res, next) => {
   try {
     const match = await VenueMatch.findById(req.params.matchId);

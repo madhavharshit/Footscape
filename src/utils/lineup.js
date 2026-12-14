@@ -25,3 +25,19 @@ export function lineup(match, people = []) {
     return { side, rows, bench, choices, formation, count: ids.length, limit: size };
   });
 }
+
+// Coordinates on a single pitch. Team A attacks right, Team B attacks left.
+// A quarter turn on narrow screens keeps exactly the same opposing positions.
+export function pitchPoint(team, line, index) {
+  const lanes = [[.075], [.075,.385], [.075,.235,.405], [.068,.193,.318,.443]];
+  const depth = lanes[team.rows.length - 1][team.rows.length - line - 1];
+  const across = (index + .5) / team.rows[line].length;
+  return team.side === 'A' ? [depth, across] : [1 - depth, 1 - across];
+}
+
+export function moveIntent(match, source, destination) {
+  if (!source || !destination || source.revision !== match.revision || match.lineupLocked ||
+    match.startedAt || destination.held || source.player === destination.player?.id ||
+    (match.bookings ? match.status !== 'open' || destination.side !== source.side : match.status !== 'scheduled')) return null;
+  return { side: source.side, player: source.player, targetSide: destination.side, slot: destination.slot };
+}
