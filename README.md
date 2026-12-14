@@ -96,7 +96,7 @@ Free matches work without payment credentials. For paid bookings, start in Razor
 
 1. Generate [API keys](https://razorpay.com/docs/api/authentication/) and set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and a separate `RAZORPAY_WEBHOOK_SECRET` on the backend. Currency defaults to INR.
 2. Configure a [webhook](https://razorpay.com/docs/webhooks/) at `https://<api-host>/api/venues/razorpay-webhook` with the same webhook secret. Subscribe to `payment.captured` and enable automatic capture.
-3. Complete a test checkout and verify that the confirmed player appears on the chosen side. Use live credentials only after verifying the full flow.
+3. Complete a test checkout and verify that the confirmed player appears on the chosen side. Use live credentials only after verifying the full workflow.
 
 </details>
 
