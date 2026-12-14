@@ -43,3 +43,14 @@ test('awards respect ties, roster, voting deadline and zero totals', () => {
   assert.deepEqual(leaders(now), [['b'], [], ['a', 'b'], ['a', 'b']]);
   assert.deepEqual(leaders(now - 1)[3], []);
 });
+
+test('the official player of the match wins immediately, regardless of vote counts', () => {
+  const game = { status: 'completed', teams: { A: ['a'], B: ['b'] }, stats: {},
+    potm: { decidedAt: '2026-10-12T12:00:00Z', winnerId: 'b', closesAt: null, counts: { a: 4 } } };
+  const now = Date.parse(game.potm.decidedAt);
+  assert.deepEqual(potmWinners(game, now), ['b']);
+  const players = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }];
+  assert.deepEqual(seasonAwards([game], players, now).at(-1).leaders.map(p => p.id), ['b']);
+  game.potm.winnerId = null;
+  assert.deepEqual(potmWinners(game, now), []);
+});

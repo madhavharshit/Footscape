@@ -11,7 +11,7 @@ const idOf = (value) => value?._id?.toString() || value?.toString();
 const teamLimit = ({ playersPerSide, capacity }) => playersPerSide ?? (capacity == null ? Infinity : Math.ceil(capacity / 2));
 
 const VOTING_WINDOW_MS = 24 * 60 * 60 * 1000;
-const voteDeadline = fixture => fixture.status === "completed" && fixture.endedAt
+const voteDeadline = fixture => fixture.status === "completed" && !fixture.potmDecidedAt && fixture.endedAt
   ? new Date(fixture.endedAt.getTime() + VOTING_WINDOW_MS) : null;
 
 // Community sockets and profile responses must never carry individual ballots.
@@ -21,7 +21,8 @@ function voteSummary(fixture) {
     const id = idOf(nominee);
     counts[id] = (counts[id] || 0) + 1;
   }
-  return { counts, closesAt: voteDeadline(fixture) };
+  return { counts, closesAt: voteDeadline(fixture), winnerId: idOf(fixture.potmWinner) ?? null,
+    decidedAt: fixture.potmDecidedAt ?? null };
 }
 
 function scoreForFixture(fixture) {

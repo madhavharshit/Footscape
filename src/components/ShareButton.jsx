@@ -3,7 +3,9 @@ import { Share2 } from 'lucide-react';
 
 export function ShareButton({ title, label = 'Share fixture', path, match }) {
   const kind = match?.status === 'completed' ? 'recap' : 'fixture';
-  const link = match?.shareKey ? `/share/${kind}/${match.id}/${match.shareKey}/${match.revision}` : path;
+  const target = match?.shareKey ? `/share/${kind}/${match.id}/${match.shareKey}/${match.revision}` : path;
+  // Refresh cached previews from before square-safe cards and trailing-slash support.
+  const link = target?.replace(/\/(\d+)$/, '/v2-$1');
   const [message, setMessage] = useState('');
   const share = async () => {
     const url = link ? new URL(link, window.location.origin).href : window.location.href;

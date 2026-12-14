@@ -345,6 +345,32 @@ router.get("/:fixtureId", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+// The official award is separate from ballots. A concurrent vote or lineup
+// edit must never silently replace the selected winner.
+router.patch("/:fixtureId/potm/final", async (req, res) => {
+  const nominee = req.body?.playerId;
+  if (typeof nominee !== "string" || !isObjectIdOrHexString(nominee)) {
+    return res.status(400).json({ message: "Choose a player from this match." });
+  }
+  const fixture = await Fixture.findById(req.params.fixtureId);
+  if (!fixture) return res.status(404).json({ message: "Fixture not found." });
+  if (!canHost(fixture, req.user, await membershipFor(req.user._id, fixture.community))) {
+    return res.status(403).json({ message: "Only the host or a community admin can decide this award." });
+  }
+  if (fixture.status !== "completed") return res.status(409).json({ message: "Finish the match first." });
+  if (fixture.potmWinner) return res.status(409).json({ message: "The winner has already been confirmed." });
+  if (!teamOf(fixture, nominee)) return res.status(400).json({ message: "Choose a player from either team." });
+  if (req.body.revision !== (fixture.__v ?? 0)) return rosterConflict(res);
+  const updated = await Fixture.findOneAndUpdate(
+    { _id: fixture._id, status: "completed", __v: rosterVersion(fixture), potmWinner: null },
+    { $set: { potmWinner: nominee, potmDecidedAt: new Date() }, $inc: { __v: 1 } },
+    { new: true, runValidators: true },
+  );
+  if (!updated) return rosterConflict(res);
+  emitFixture(req, serializeFixture(updated));
+  return res.json({ fixture: forMember(updated, req.user._id) });
+});
+
 router.patch("/:fixtureId/potm", async (req, res) => {
   const nominee = req.body?.playerId;
   if (typeof nominee !== "string" || !isObjectIdOrHexString(nominee)) {
@@ -359,6 +385,7 @@ router.patch("/:fixtureId/potm", async (req, res) => {
     if (!participants.has(voter) || !await membershipFor(req.user._id, fixture.community)) {
       return res.status(403).json({ message: "Only community members who played can vote." });
     }
+    if (fixture.potmDecidedAt) return res.status(409).json({ message: "The final decision has closed voting." });
     const deadline = voteDeadline(fixture);
     if (!deadline || deadline.getTime() <= Date.now()) {
       return res.status(409).json({ message: "Voting is open for 24 hours after full-time." });
@@ -370,7 +397,7 @@ router.patch("/:fixtureId/potm", async (req, res) => {
     ballots.push({ voter, nominee });
     const updated = await Fixture.findOneAndUpdate(
       { _id: fixture._id, __v: rosterVersion(fixture), status: "completed",
-        endedAt: { $gt: new Date(Date.now() - VOTING_WINDOW_MS) } },
+        potmDecidedAt: null, endedAt: { $gt: new Date(Date.now() - VOTING_WINDOW_MS) } },
       { $set: { ballots }, $inc: { __v: 1 } }, { new: true, runValidators: true },
     );
     if (!updated) continue;
@@ -409,6 +436,8 @@ function prepareRosterEdit(fixture, changes) {
   preserveEventSides(fixture, changes);
   if (fixture.status !== "completed" || !changes.teams) return;
   const participants = new Set([...changes.teams.A, ...changes.teams.B].map(idOf));
+  // Removing an incorrectly listed winner requires a new decision, never a reopened vote.
+  if (fixture.potmWinner && !participants.has(idOf(fixture.potmWinner))) changes.potmWinner = null;
   changes.ballots = fixture.ballots.filter(b => participants.has(idOf(b.voter)) && participants.has(idOf(b.nominee)));
   changes.stats = fixture.stats.filter(s => participants.has(idOf(s.player)));
   changes.result = resultFromPlay({ teams: changes.teams, stats: changes.stats, events: fixture.events });

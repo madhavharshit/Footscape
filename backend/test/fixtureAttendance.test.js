@@ -387,6 +387,34 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   stored.get(fixture.id).endedAt = new Date(Date.now() - 86400001);
   assert.equal((await vote(player)).status, 409);
 
+  await t.test("the host or admin can make a final pick independent of the vote deadline", async () => {
+    const choose = (id, nominee, actor, revision = stored.get(id).__v) =>
+      request("PATCH", "/" + id + "/potm/final", { playerId: nominee.id, revision }, actor);
+    assert.equal((await choose(fixture.id, organizer, player)).status, 403);
+    assert.equal((await choose(fixture.id, new User(), organizer)).status, 400);
+    assert.equal((await choose(fixture.id, player, organizer, -1)).status, 409);
+    const response = await choose(fixture.id, player, organizer);
+    assert.equal(response.status, 200);
+    const { fixture: selected } = await response.json();
+    assert.equal(selected.potm.winnerId, player.id);
+    assert.ok(selected.potm.decidedAt);
+    assert.equal(selected.potm.closesAt, null);
+    assert.deepEqual(selected.potm.counts, updated.potm.counts);
+    assert.equal((await choose(fixture.id, supporter, organizer)).status, 409);
+    const other = new Fixture({ title: "Another match", community: community.id, createdBy: player.id,
+      teams: { A: [organizer.id], B: [supporter.id] }, rsvp: [organizer.id, supporter.id],
+      dateTime: new Date(), status: "scheduled", __v: 0 });
+    stored.set(other.id, other.toObject());
+    assert.equal((await choose(other.id, supporter, player)).status, 409);
+    Object.assign(stored.get(other.id), { status: "completed", endedAt: new Date() });
+    const decisions = await Promise.all([choose(other.id, supporter, player), choose(other.id, organizer, organizer)]);
+    assert.deepEqual(decisions.map(r => r.status).sort(), [200, 409]);
+    assert.equal((await request("PATCH", "/" + other.id + "/potm", { playerId: supporter.id })).status, 409);
+    const event = broadcasts.filter(e => e.name === "fixture:updated" && e.data.id === other.id).at(-1);
+    assert.equal(event.data.potm.winnerId, String(stored.get(other.id).potmWinner));
+    assert.ok(!Object.hasOwn(event.data, "myVote"));
+  });
+
   const scheduled = (await (await request("POST", createPath, data)).json()).fixture;
   const cancelled = await request("PATCH", `/${scheduled.id}/cancel`, {});
   assert.equal(cancelled.status, 200);
@@ -509,7 +537,11 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
     assert.equal((await correct("/cards", { playerId: player.id, card: "yellow" }, "POST")).status, 201);
     assert.equal((await correct("/events", { message: "Corrected" }, "POST")).status, 201);
     assert.equal((await correct("/lineup", { revision: rev(), side: "A", player: player.id, targetSide: "B", slot: 0 })).status, 200);
+    assert.equal((await request("PATCH", url + "/potm/final", { playerId: organizer.id, revision: rev() }, player)).status, 200);
     const removed = (await (await correct("/teams", { playerId: organizer.id, team: null })).json()).fixture;
+    assert.equal(removed.potm.winnerId, null);
+    assert.ok(removed.potm.decidedAt);
+    assert.equal(removed.potm.closesAt, null);
     assert.deepEqual(removed.potm.counts, {});
     assert.deepEqual(removed.waitlistIds, [supporter.id]);
     assert.deepEqual(removed.teams.A, []);

@@ -141,12 +141,12 @@ export function CommunityPage({ navigate }) {
             <ShareButton key={community.id} label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
               path={`/share/invite/${community.id}/${encodeURIComponent(community.inviteCode)}/${players.length}`} />
           </section>
-          <GuestLinker key={community.id + "-guests"} />
           <Link className="btn btn-secondary" to="/leaderboards?scope=community"><Trophy size={18} /> Season awards &amp; standings <ChevronRight size={16} /></Link>
         </div>
         <div className="community-roster" key={community.id}>
           <CommunityMembers community={community} players={players} navigate={navigate} />
           {community.isAdmin && <CommunityGuest communityId={community.id} />}
+          <GuestLinker />
         </div>
       </>}
     </main>

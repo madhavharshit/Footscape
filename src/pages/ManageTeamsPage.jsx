@@ -75,7 +75,10 @@ export function ManageTeamsPage({ params }) {
 
   function handleAssign(playerId, team) {
     const unassigning = teams[team].includes(playerId);
-    if (correcting && unassigning && !window.confirm('Remove this player from the result? Their appearance and any votes they cast or received will be removed.')) return;
+    if (correcting && unassigning) {
+      const warning = fixture.potm?.winnerId === playerId ? ' You will need to choose a new Player of the Match.' : '';
+      if (!window.confirm('Remove this player from the result? Their appearance and any votes they cast or received will be removed.' + warning)) return;
+    }
     save(() => assignTeam(fixture.id, playerId, unassigning ? null : team, unassigning ? team : undefined, correctionRevision));
   }
 

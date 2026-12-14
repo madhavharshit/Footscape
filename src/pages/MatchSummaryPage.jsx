@@ -3,7 +3,7 @@ import { Lineup } from '../components/Lineup';
 import { ViewSwitch } from '../components/ViewSwitch';
 import { DeleteFixture } from '../components/DeleteFixture';
 import { CommunityPlayerName, NicknameBadge } from '../components/CommunityPlayer';
-import { ArrowLeft, CalendarDays, ChartNoAxesColumn, Clock3, Goal, MapPin, MessageSquare, Pencil, UsersRound, Trophy, Undo2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChartNoAxesColumn, ChevronRight, Clock3, Goal, MapPin, MessageSquare, Pencil, UsersRound, Trophy, Undo2 } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { Avatar } from '../components/shared';
 import { MatchPoster } from '../components/MatchPoster';
@@ -108,7 +108,14 @@ function RecapDetails({ fixture, performances, events }) {
         <thead><tr><th scope="col">Player</th><th scope="col">Goals</th><th scope="col">Assists</th></tr></thead>
         <tbody>{contributors.map(player => <tr key={player.id}>
           <th scope="row">
-            <span className="recap-player"><Avatar initials={player.initials} /><span><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /><small className={player.team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {player.team}</small><PlayerCardStatus type={cards.get(player.id)} /></span></span>
+            <Link className="recap-player" to={'/players/' + player.id} state={{ fromFixture: '/fixtures/' + fixture.id + '/summary' }}>
+              <Avatar initials={player.initials} />
+              <span><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} />
+                <small className={player.team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {player.team}</small>
+                <PlayerCardStatus type={cards.get(player.id)} />
+              </span>
+              <ChevronRight size={15} aria-hidden="true" />
+            </Link>
           </th>
           <td>{player.goals || '–'}</td><td>{player.assists || '–'}</td>
         </tr>)}</tbody>

@@ -524,3 +524,12 @@
   .community-guest .guest-fields { grid-template-columns: minmax(0, 1fr); }
 }
 .correction-title { text-align: center; font-size: 14px; font-weight: 700; margin-top: 10px; }
+
+.guest-linker .dropdown-trigger { min-width: 0; width: 100%; }
+.guest-link-toggle {
+  display: flex; gap: 10px; align-items: center; width: 100%; min-height: 44px;
+  color: var(--text-primary); font: inherit; font-weight: 800; border: 0; background: transparent;
+}
+.guest-link-toggle svg:first-child { color: var(--green); }
+.guest-link-toggle svg:last-child { margin-left: auto; color: var(--text-secondary); }
+.guest-link-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }

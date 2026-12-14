@@ -3,6 +3,7 @@ import { ChevronRight, GitMerge, Pencil, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 import { AdminConfirmation } from './AdminConfirmation';
+import { Dropdown } from './Dropdown';
 
 function MergeAccounts({ user, close }) {
   const [challenge, setChallenge] = useState(null);
@@ -121,6 +122,7 @@ export function AccountSettings() {
 
 export function GuestLinker() {
   const { players, currentUser, community, selectCommunity } = useApp();
+  const [expanded, setExpanded] = useState(false);
   const [guest, setGuest] = useState('');
   const [target, setTarget] = useState('');
   const [review, setReview] = useState(false);
@@ -144,19 +146,22 @@ export function GuestLinker() {
     finally { setBusy(false); }
   }
   if (!guests.length && !success) return null;
-  return <section className="card player-tools">
-    <h3><GitMerge size={18} /> Link guest history</h3>
+  return <section className="card player-tools guest-linker">
+    {guests.length > 0 && <button type="button" className="guest-link-toggle" aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}>
+      <GitMerge size={18} aria-hidden="true" /> Link guest history <ChevronRight size={17} aria-hidden="true" />
+    </button>}
     {success && <small role="status">{success}</small>}
-    {guests.length > 0 && <>
-      <small>When a guest joins Footscape, transfer their appearances and scores to their member profile.</small>
-      <select aria-label="Guest player" className="input-field" value={guest} onChange={e => setGuest(e.target.value)}>
-        <option value="">Select guest</option>
-        {guests.map(p => <option key={p.id} value={p.id}>{p.name} · {p.nickname || p.id.slice(-6)}</option>)}
-      </select>
-      <select aria-label="Member account" className="input-field" value={target} onChange={e => setTarget(e.target.value)}>
-        <option value="">Select member</option>
-        {members.map(p => <option key={p.id} value={p.id}>{p.name} · {p.username}</option>)}
-      </select>
+    {expanded && guests.length > 0 && <>
+      <small>Transfer a guest’s appearances and scores to their member profile.</small>
+      <Dropdown label="Guest player" value={from ? guest : ''} onChange={setGuest}
+        options={[{ value: '', label: 'Select guest' }, ...guests.map(p => ({
+          value: p.id, label: p.name + ' · ' + (p.nickname || p.id.slice(-6)),
+        }))]} />
+      <Dropdown label="Member account" value={to ? target : ''} onChange={setTarget}
+        options={[{ value: '', label: 'Select member' }, ...members.map(p => ({
+          value: p.id, label: p.name + ' · ' + p.username,
+        }))]} />
       <button type="button" className="btn btn-secondary" disabled={!from || !to} onClick={() => { setError(''); setReview(true); }}>Review transfer</button>
       {review && from && to && <AdminConfirmation danger busy={busy} error={error} title="Link guest history?"
         description={`Transfer ${from.name}’s match history to ${to.name} (${to.username}) in ${community.name} and remove the guest profile? This cannot be undone.`}

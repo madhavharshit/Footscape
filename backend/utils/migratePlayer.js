@@ -31,6 +31,7 @@ function migrateRoster(match, from, to) {
   match.stats = [...stats.values()];
   if (!match.community) return; // Venue result
   match.createdBy = replace(match.createdBy);
+  if (match.potmWinner) match.potmWinner = replace(match.potmWinner);
   const assigned = new Set([...a, ...b]);
   for (const field of ["rsvp", "waitlist", "maybe", "declined"]) {
     match[field] = unique(match[field]).filter(id => field === "rsvp" || !assigned.has(id));
@@ -78,7 +79,7 @@ async function migratePlayer(source, target, session) {
     }
   }
   const fields = ["createdBy", "teams.A", "teams.B", "rsvp", "maybe", "declined", "waitlist", "waitlistOrigin",
-    "stats.player", "events.player", "ballots.voter", "ballots.nominee", "captains.A", "captains.B"];
+    "stats.player", "events.player", "potmWinner", "ballots.voter", "ballots.nominee", "captains.A", "captains.B"];
   const fixtures = await Fixture.find({ ...scope, $or: fields.map(field => ({ [field]: from })) }).session(session);
   for (const fixture of fixtures) {
     communities.add(idOf(fixture.community));

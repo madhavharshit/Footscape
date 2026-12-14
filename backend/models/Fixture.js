@@ -35,6 +35,8 @@ const fixtureSchema = new mongoose.Schema({
   description: { type: String, trim: true, default: "" },
   status: { type: String, enum: ["scheduled", "completed", "abandoned", "cancelled"], default: "scheduled" },
   category: { type: String, enum: ["season", "friendly"], default: "season" },
+  potmWinner: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  potmDecidedAt: Date,
   ballots: [{
     _id: false,
     voter: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

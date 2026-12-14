@@ -32,7 +32,7 @@ Footscape brings local football games, team organisation and season stats togeth
 
 **Community standings** show how players in your group compare on goals, assists and appearances. Only completed **season matches** count, grouped by the calendar year of kickoff in India. Existing fixtures count by default. Admins can mark a fixture as a **friendly** when scheduling it or change the category from the recap. Friendlies keep their votes, recap and career stats.
 
-**Season awards** recognise goals (Golden Boot), assists (Playmaker), appearances (Ever-present) and Player of the Match wins (Players’ choice). Each player on either team can vote for another participant and change their pick for 24 hours after the result is recorded. Tied leaders share awards. Each joint match winner earns one win when voting closes.
+**Season awards** recognise goals (Golden Boot), assists (Playmaker), appearances (Ever-present) and Player of the Match wins (Players’ choice). Each player on either team can vote for another participant and change their pick for 24 hours after the result is recorded. The host or community admin can confirm any player on either side as the final winner, including after the deadline. Confirmation closes voting and takes priority over ballots. Otherwise, tied leaders share the award and each earns a win when voting closes.
 
 **[Public leaderboards](https://footscape-phi.vercel.app/leaderboards)** use completed public venue matches. Filter by city or open a player’s public profile. Private fixtures stay out of public rankings.
 

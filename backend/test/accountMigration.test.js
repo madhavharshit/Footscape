@@ -19,6 +19,7 @@ test("a shared match combines contributions once, keeps the retained vote and re
     positions: { [old]:1, [current]:0 }, captains: { A: old },
     stats: [{ player: old, goals: 1 }, { player: current, assists: 2 }],
     events: [{ player: old, type: "goal", team: "A", message: "Goal", elapsedSeconds: 4 }],
+    potmWinner: old, potmDecidedAt: new Date(),
     ballots: [{ voter: old, nominee: current }, { voter: current, nominee: other }, { voter: other, nominee: old }],
   });
   migrateRoster(match, old, current);
@@ -31,6 +32,7 @@ test("a shared match combines contributions once, keeps the retained vote and re
   assert.deepEqual(result.positions, { [current]:0 });
   assert.equal(result.captains.A, current);
   assert.deepEqual(result.stats[current], { goals: 1, assists: 2 });
+  assert.equal(result.potm.winnerId, current);
   assert.deepEqual(result.potm.counts, { [other]:1, [current]:1 });
   assert.equal(result.events[0].playerId, current);
   assert.throws(() => migrateRoster(match, current, other), MigrationConflict);
