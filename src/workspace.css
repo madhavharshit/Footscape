@@ -20,7 +20,6 @@
   z-index: 60;
   position: fixed;
   inset: auto 0 0;
-  padding: 6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
   background: color-mix(in srgb, var(--bg) 91%, transparent);
   backdrop-filter: blur(20px);
   border-top: 1px solid var(--border-light);
@@ -97,8 +96,24 @@
   html:has(.workspace) { scroll-padding-top: 96px; }
 }
 @media (max-width: 899px) {
-  .app-navigation { background: var(--bg); backdrop-filter: none; }
-  html:has(.workspace) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  /* Paint the gesture inset with the dock while keeping every link above it. */
+  html {
+    --dock-surface: #151a18;
+    --dock-inset: env(safe-area-inset-bottom, 0px);
+    --dock-gap: 6px;
+    --dock-target: 52px;
+    --dock-height: calc(1px + 2 * var(--dock-gap) + var(--dock-target) + var(--dock-inset));
+  }
+  html:has(.workspace) { scroll-padding-bottom: calc(var(--dock-height) + 12px); }
+  html[data-theme="light"] { --dock-surface: var(--surface-2); }
+  .workspace > .screen { padding-bottom: calc(var(--dock-height) + 10px); }
+  .app-navigation {
+    background: var(--dock-surface);
+    backdrop-filter: none;
+    padding: var(--dock-gap) max(6px, env(safe-area-inset-right, 0px))
+      calc(var(--dock-gap) + var(--dock-inset)) max(6px, env(safe-area-inset-left, 0px));
+  }
+  .app-navigation .destination { min-height: var(--dock-target); }
   .screen > .page-header { padding-top: calc(18px + env(safe-area-inset-top)); }
   .guest-brand { margin: 0; }
   .guest-brand .brand-lockup { font-size: 0; gap: 0; }
