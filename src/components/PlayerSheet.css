@@ -38,3 +38,32 @@
   .player-tools-row .btn { font-size: 12px; }
   .player-tools-row .btn svg { display: none; }
 }
+
+.player-history {
+  display: grid; gap: 12px; background: var(--surface-2);
+  padding: 14px; border-radius: 18px; font-variant-numeric: tabular-nums;
+}
+.player-history header, .player-history footer {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; font-weight: 650; color: var(--text-secondary);
+}
+.player-history h4 { color: var(--text-primary); font-size: 14px; font-weight: 800; }
+.player-history header span, .player-history footer span:last-child { margin-left: auto; }
+.player-history dl { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.player-history dl div { display: flex; flex-direction: column-reverse; align-items: center; gap: 3px; }
+.player-history dl div + div { border-left: 1px solid var(--border); }
+.player-history dt { color: var(--text-secondary); font-size: 11px; font-weight: 650; }
+.player-history dd { font-size: clamp(16px,4.5vw,19px); font-weight: 800; line-height: 1.25; }
+.player-history footer { border-top: 1px solid var(--border); padding-top: 10px; }
+.player-history ol { display: flex; gap: 4px; list-style: none; }
+.player-history li {
+  display: grid; place-items: center; width: 21px; height: 21px; border-radius: 6px;
+  font-size: 11px; font-weight: 800; background: var(--surface);
+}
+.player-history [data-result=Win] { background: var(--green-light); color: var(--green); }
+.player-history [data-result=Loss] { background: var(--team-b-bg); color: var(--red); }
+@media (max-width: 360px) {
+  .player-history { padding: 12px 9px; }
+  .player-history footer { font-size: 11px; gap: 5px; }
+  .player-history li { width: 18px; height: 19px; }
+}

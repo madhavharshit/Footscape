@@ -200,7 +200,7 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
       </small>}
       {endError && !confirmEnd && <p className="form-error" role="alert">{endError}</p>}
       {tab === 'lineup' && (hasPlayers
-        ? <Lineup match={fixture} displayOnly scoringOpen={canHost} busy={busy} />
+        ? <Lineup match={fixture} displayOnly busy={busy} />
         : <p className="live-empty">Teams have not been assigned yet.</p>)}
       {tab === 'stats' && <>
         <div className="live-table-heading"><span>Player</span><span>Goals</span><span>Assists</span>

@@ -1,70 +1,26 @@
 import { AccountSettings } from '../components/AccountSettings';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
-import { useEffect, useMemo, useState } from 'react';
+import { usePlayerProfile } from '../utils/usePlayerProfile';
 import { LoadingState } from '../components/LoadingState';
 import { ArrowLeft, ChevronRight, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
-function calculateLocalStats(fixtures, playerId, getScore) {
-  const stats = { appearances: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0, goalContributions: 0, goalsPerMatch: 0, winRate: 0 };
-
-  fixtures.forEach((fixture) => {
-    if (fixture.status !== 'completed') return;
-    const team = fixture.teams.A.includes(playerId) ? 'A' : fixture.teams.B.includes(playerId) ? 'B' : null;
-    if (!team) return;
-    const score = getScore(fixture);
-    const playerStats = fixture.stats[playerId] || { goals: 0, assists: 0 };
-    stats.appearances += 1;
-    stats.goals += playerStats.goals;
-    stats.assists += playerStats.assists;
-    if (score.a === score.b) stats.draws += 1;
-    else if ((team === 'A' && score.a > score.b) || (team === 'B' && score.b > score.a)) stats.wins += 1;
-    else stats.losses += 1;
-  });
-
-  stats.goalContributions = stats.goals + stats.assists;
-  stats.goalsPerMatch = stats.appearances ? Number((stats.goals / stats.appearances).toFixed(2)) : 0;
-  stats.winRate = stats.appearances ? Math.round((stats.wins / stats.appearances) * 1000) / 10 : 0;
-  return stats;
-}
-
 export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
-  const { currentUser, fixtures: currentFixtures, getPlayer, getScore, logout, loadPlayerProfile, theme, toggleTheme } = useApp();
+  const { currentUser, getPlayer, getScore, logout, theme, toggleTheme } = useApp();
   const { state } = useLocation();
   const go = useNavigate();
   const playerId = params.playerId?.toLowerCase() || currentUser?.id;
   const isOwnProfile = !publicProfile && playerId === currentUser?.id;
   const backPath = publicProfile ? '/leaderboards?scope=global' : '/community';
-  const [profile, setProfile] = useState(null);
-  const [error, setError] = useState('');
-  const localProfile = useMemo(() => {
-    if (publicProfile) return null;
-    const player = isOwnProfile ? currentUser : getPlayer(playerId);
-    if (!player) return null;
-    const fixtures = currentFixtures.filter((fixture) => fixture.status === 'completed' && (fixture.teams.A.includes(playerId) || fixture.teams.B.includes(playerId)));
-    return {
-      player,
-      fixtures,
-      stats: calculateLocalStats(fixtures, playerId, getScore),
-    };
-  }, [currentFixtures, currentUser, getPlayer, getScore, isOwnProfile, playerId, publicProfile]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadPlayerProfile(playerId, { publicProfile, signal: controller.signal }).then(data => {
-      if (!controller.signal.aborted) { setError(''); setProfile(data); }
-    }).catch(requestError => { if (!controller.signal.aborted) setError(requestError.message); });
-    return () => controller.abort();
-  }, [loadPlayerProfile, playerId, publicProfile]);
+  const { data, error } = usePlayerProfile(playerId, publicProfile);
 
   const back = state?.fromPlayerLink
     ? <button className="back-btn" aria-label="Go back" onClick={() => go(-1)}><ArrowLeft size={18} /></button>
     : <Link className="back-btn" aria-label="Go back" to={backPath}><ArrowLeft size={18} /></Link>;
-  if (error && !localProfile) return <><div className="page-header">{back}<h1>Profile</h1></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
-  if ((!profile || profile.player.id !== playerId) && !localProfile) return <div className="page-content"><LoadingState label="Loading profile…" /></div>;
+  if (error && !data) return <><div className="page-header">{back}<h1>Profile</h1></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
+  if (!data) return <div className="page-content"><LoadingState label="Loading profile…" /></div>;
 
-  const data = profile?.player.id === playerId ? profile : localProfile;
   const { stats, fixtures } = data;
   const player = isOwnProfile ? currentUser : (!publicProfile && getPlayer(playerId)) || data.player;
   return (

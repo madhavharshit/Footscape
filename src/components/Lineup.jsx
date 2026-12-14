@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Armchair, Check, ChevronDown, Lock, Move, Plus, Unlock } from 'lucide-react';
 import { canHostFixture, useApp } from '../context/AppContext';
+import { useClock } from '../utils/useClock';
 import { PlayerSheet } from './PlayerSheet';
 import { lineup, lineupName, matchLabels, moveIntent, pitchPoint } from '../utils/lineup';
 import { ballPath, bootPath, lacePath, stackLimit } from '../utils/contributionMarks';
@@ -134,7 +135,9 @@ export function Lineup(props) {
   const past = match.status === 'completed';
   const manager = !match.bookings && (past ? currentUser?.isAdmin :
     match.status === 'scheduled' && canHostFixture(currentUser, match));
-  const canScore = manager && Boolean(past || match.startedAt || (match.liveTracking === false && props.scoringOpen));
+  const kickoff = match.liveTracking === false ? Date.parse(match.dateTime) : NaN;
+  const now = useClock([kickoff]);
+  const canScore = manager && Boolean(past || match.startedAt || now >= kickoff);
 
   async function adjust(data) {
     setSaving(true);
@@ -155,20 +158,19 @@ export function Lineup(props) {
 }
 
 export function PitchLineup({ match, players, currentUser, score, busy, onPick, change, selected, onWait,
-  onlySide, displayOnly: overview = false, canScore = false }) {
+  onlySide, displayOnly = false, canScore = false }) {
   const viewer = currentUser?.id ?? null;
   const labels = matchLabels(match, players);
   const teams = lineup(match, players, labels);
   const correcting = Boolean(change && currentUser?.isAdmin && match.status === 'completed' && !match.bookings);
   const liveEditor = correcting || Boolean(change && match.startedAt && match.status === 'scheduled' && !match.bookings);
-  const locked = (overview && !change) || (!liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed'));
+  const locked = (displayOnly && !change) || (!liveEditor && !!(match.lineupLocked || match.startedAt || match.status === 'completed'));
   const full = match.capacity != null && match.rsvpIds?.length >= match.capacity && !match.rsvpIds.includes(viewer);
   const [editing, edit] = useState(false);
   const [picked, pick] = useState(null);
   const [inspected, inspect] = useState(null);
-  const source = editing && change && !locked && picked?.revision === match.revision ? picked : null;
-  const moving = !!(editing && change && !locked && (!overview || source));
-  const displayOnly = overview && !source;
+  const moving = !!(editing && change && !locked && !displayOnly);
+  const source = moving && picked?.revision === match.revision ? picked : null;
   const drag = useRef(null);
   const suppress = useRef(false);
   const all = teams.flatMap(t => [...t.rows.flat(), ...t.bench].map(s => ({...s, side:t.side})));
@@ -182,7 +184,6 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
   const origin = s => ({ player: s.player.id, name: s.player.label, side:s.side, revision:match.revision });
   function deliver(from, to) {
     pick(null);
-    if (overview) edit(false);
     const data = moveIntent(match, from, to, liveEditor);
     if (data && !busy && moving) change(data);
   }
@@ -303,17 +304,12 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
       <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length}{!displayOnly && ' / ' + t.bench.length}<ChevronDown size={16} aria-hidden="true" /></summary>
       <div>{t.bench.map(s => spot(t,s))}</div>
     </details>)}
-    {!overview && !correcting && match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
-    {!overview && !correcting && change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
+    {!displayOnly && !correcting && match.waitlistIds && <Queue labels={labels} ids={match.waitlistIds} busy={busy} onWait={onWait} />}
+    {!displayOnly && !correcting && change && !match.startedAt && !match.bookings && <button className="lock-teams" disabled={busy} onClick={() => { edit(false); pick(null); change({locked: !locked}); }}>
       {locked ? <Unlock size={15}/> : <Lock size={15}/>}{locked ? 'Reopen lineup' : 'Confirm & lock lineup'}</button>}
     {detail && <PlayerSheet key={detail.player.id} match={match} spot={detail} canScore={canScore}
       member={!!viewer && !match.bookings && players.some(p => p.id === detail.player.id)}
       onClose={() => inspect(null)}
-      onMove={change && !locked && !busy ? () => {
-        inspect(null);
-        edit(true);
-        pick(origin(detail));
-      } : undefined}
       onCaptain={change && !locked && !match.bookings && !busy ? () => {
         inspect(null);
         change({ side: detail.side, captain: detail.player.captain ? '' : detail.player.id });

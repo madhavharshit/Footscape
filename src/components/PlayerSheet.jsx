@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Crown, Move, Pencil, Star, UserRound } from 'lucide-react';
+import { Crown, Star, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { activePlayerCards, cardLabels } from '../utils/matchRecap';
-import { potmWinners, seasonFixtures, seasonYear, summarizeSeason } from '../utils/communitySeason';
+import { recentForm } from '../utils/playerHistory';
+import { usePlayerProfile } from '../utils/usePlayerProfile';
+import { potmWinners } from '../utils/communitySeason';
 import { useClock } from '../utils/useClock';
 import { BottomSheet } from './BottomSheet';
 import { PlayerLink } from './CommunityPlayer';
@@ -18,17 +20,39 @@ const positions = {
   LW: 'Left wing', RW: 'Right wing', ST: 'Striker',
 };
 
-function SeasonForm({ player, date }) {
-  const { fixtures, players, getScore } = useApp();
-  const year = seasonYear(date);
-  const results = seasonFixtures(fixtures, year);
-  const form = summarizeSeason(results, players, getScore).players.find(p => p.id === player.id);
-  if (!form) return null;
-  return <div className="player-numbers" aria-label={year + ' community season'}>
-    <div><small>{year} matches</small><strong>{form.appearances}</strong></div>
-    <div><small>Goals</small><strong>{form.goals}</strong></div>
-    <div><small>Assists</small><strong>{form.assists}</strong></div>
-  </div>;
+function PlayerHistory({ playerId, match }) {
+  const { getScore } = useApp();
+  // A corrected result can change both the player's totals and their record.
+  const score = match.status === 'completed' && getScore(match);
+  const refreshKey = score && [score.a, score.b, match.teams.A.includes(playerId),
+    match.stats[playerId]?.goals, match.stats[playerId]?.assists].join('/');
+  const { data, localOnly } = usePlayerProfile(playerId, false, refreshKey);
+  if (!data) return null;
+  const { stats, fixtures } = data;
+  const recent = recentForm(fixtures, playerId, getScore);
+  const heading = localOnly ? 'Community stats' : 'Career stats';
+  return <section className="player-history" aria-label={heading}>
+    <header>
+      <h4>{heading}</h4>
+      <span aria-label={stats.wins + ' wins, ' + stats.draws + ' draws, ' + stats.losses + ' losses'}>
+        {stats.wins}W · {stats.draws}D · {stats.losses}L
+      </span>
+    </header>
+    <dl>
+      <div><dt>Matches</dt><dd>{stats.appearances}</dd></div>
+      <div><dt>Goals</dt><dd>{stats.goals}</dd></div>
+      <div><dt>Assists</dt><dd>{stats.assists}</dd></div>
+      <div><dt>Win rate</dt><dd>{stats.winRate}%</dd></div>
+    </dl>
+    {recent.length > 0 && <footer>
+      <span>Form</span>
+      <ol aria-label="Recent matches, newest last">
+        {recent.map(({ id, label, result }) =>
+          <li key={id} title={label} aria-label={label} data-result={result}>{result[0]}</li>)}
+      </ol>
+      <span>{stats.goalsPerMatch} goals/match</span>
+    </footer>}
+  </section>;
 }
 
 function MatchNumbers({ match, player, editable }) {
@@ -66,14 +90,12 @@ function MatchNumbers({ match, player, editable }) {
   </>;
 }
 
-export function PlayerSheet({ match, spot, member, onClose, onMove, onCaptain, canScore, children }) {
+export function PlayerSheet({ match, spot, member, onClose, onCaptain, canScore, children }) {
   const { side, role, player } = spot;
-  const [edit, setEdit] = useState(false);
   const past = match.status === 'completed';
   const now = useClock([Date.parse(match.potm?.closesAt)]);
   const winner = (match.winnerIds ?? potmWinners(match, now)).includes(player.id);
-  const played = past || match.startedAt || match.score || canScore;
-  const controls = !past || edit;
+  const played = past || match.startedAt || canScore || (match.status === 'abandoned' && match.score);
 
   return <BottomSheet title={played ? 'Match performance' : 'Player details'} onClose={onClose}>
     <div className="player-sheet" data-side={side} data-role={role}>
@@ -86,16 +108,11 @@ export function PlayerSheet({ match, spot, member, onClose, onMove, onCaptain, c
         </div>
       </div>
       {winner && <strong className="player-medal"><Star size={16} fill="currentColor" />Player of the Match</strong>}
-      {played ? <MatchNumbers player={player} match={match} editable={canScore && controls} />
-        : member && <SeasonForm player={player} date={match.dateTime} />}
-      {controls && (onMove || onCaptain) && <div className="player-tools-row">
-        {onMove && <button type="button" className="btn btn-secondary" onClick={onMove}><Move size={16} />Move player</button>}
+      {played && <MatchNumbers player={player} match={match} editable={canScore} />}
+      {member && <PlayerHistory playerId={player.id} match={match} />}
+      <div className="player-tools-row">
         {onCaptain && <button type="button" className="btn btn-secondary" onClick={onCaptain}>
           <Crown size={16} />{player.captain ? 'Remove captain' : 'Make captain'}</button>}
-      </div>}
-      <div className="player-tools-row">
-        {past && canScore && <button type="button" className="btn btn-secondary" onClick={() => setEdit(!edit)}
-          aria-pressed={edit}><Pencil size={16} />{edit ? 'Close editor' : 'Edit performance'}</button>}
         {member && <PlayerLink id={player.id} className="btn btn-primary"><UserRound size={16} />View profile</PlayerLink>}
       </div>
     </div>
