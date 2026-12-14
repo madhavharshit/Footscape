@@ -92,9 +92,12 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
   const format = options => date.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', ...options });
   const location = [match.venueName || match.venue, match.city].filter(Boolean).join(' · ');
   const kind = match.venueName ? match.format : match.category === 'friendly' ? 'Friendly' : 'Season match';
-  const type = (size, italic = false) => { ctx.font = (italic ? 'italic ' : '') + '800 ' + size + 'px ' + font; };
-  function label(value, x, y, size, width, color = white, align = 'left', italic = false) {
-    type(size, italic);
+  const type = (size, style) => {
+    ctx.font = style === 'display' ? 'italic 800 ' + size + 'px "Barlow Condensed", ' + font
+      : (style === 'player' ? '600 ' : '800 ') + size + 'px ' + font;
+  };
+  function label(value, x, y, size, width, color = white, align = 'left', style) {
+    type(size, style);
     let text = String(value);
     if (ctx.measureText(text).width > width) {
       const chars = Array.from(text);
@@ -135,7 +138,7 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
   ctx.fillRect(0, 0, 1080, h);
   if (mark) ctx.drawImage(mark, 72, top - 36, 62, 62);
   label('Footscape', mark ? 150 : 72, top + 10, 42, 280);
-  label((community || 'Football').toUpperCase(), 1008, top + 7, 26, 560, lime, 'right');
+  label((community || 'Football').toUpperCase(), 1004, top + 10, 37, 560, lime, 'right', 'display');
   if (teams) {
     pitchPoster(ctx, { match, teams, score, status, winners, top, bottom, story, format, location, label, drawBadges });
     return;
@@ -153,8 +156,8 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
   ctx.arc(775, top + 214, 13, 0, Math.PI * 2);
   ctx.fill();
   const [first, second] = status.toUpperCase().split(' ');
-  label(first, 62, top + 234, 180, 900, white, 'left', true);
-  label(second || (first === 'LIVE' ? 'SCORE' : 'MATCH'), 62, top + 396, 196, 965, lime, 'left', true);
+  label(first, 62, top + 229, 214, 900, white, 'left', 'display');
+  label(second || (first === 'LIVE' ? 'SCORE' : 'MATCH'), 62, top + 396, 222, 965, lime, 'left', 'display');
   const center = (top + 410 + bottom - 245) / 2;
   if (score) {
     // Keep the score on the team header line. Grow the scorer list downwards
@@ -182,7 +185,7 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
         const countSpace = size * (.85 + .55 * String(count).length);
         drawMark(ctx, x + dir * size * .45, y - size * .36, size * .93, true, kits[side]);
         label(count, x + dir * size * 1.13, y, size, countSpace, kits[side], align);
-        label(name, x + dir * (size * 1.13 + countSpace), y, size, width - size * 1.13 - countSpace - 8, white, align);
+        label(name, x + dir * (size * 1.13 + countSpace), y, size * .82, width - size * 1.13 - countSpace - 8, white, align, 'player');
       });
     });
   } else {
@@ -208,6 +211,8 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
 
 export async function posterPNG(options) {
   const [pitch, mark] = await Promise.all([loadArt('/brand/pitch.webp'), loadArt('/brand/mark.webp?v=2'),
+    document.fonts?.load('600 20px "Manrope"').catch(() => {}),
+    document.fonts?.load('italic 800 80px "Barlow Condensed"').catch(() => {}),
     document.fonts?.load('800 80px "Barlow Condensed"').catch(() => {}),
     document.fonts?.load('800 48px "Manrope"').catch(() => {})]);
   const canvas = document.createElement('canvas');

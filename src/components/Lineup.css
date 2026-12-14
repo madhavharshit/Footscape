@@ -50,8 +50,18 @@
   position:relative; width:94%; height:92%; container-type:size; transform-style:preserve-3d;
   transform:perspective(1850px) rotateX(10deg);
   --stripe-direction:90deg;
+  --light-nw:16% 0%;
+  --light-ne:84% 0%;
+  --light-sw:16% 100%;
+  --light-se:84% 100%;
+  --floodlight:#c9ffbd40 0%,#aeff9614 42%,transparent 100%;
   border-radius:12px; background-color:#15533f;
-  background-image:radial-gradient(ellipse at 50% 24%,#67a86d36,transparent 72%),
+  background-image:
+    radial-gradient(circle clamp(125px,25cqw,260px) at var(--light-nw),var(--floodlight)),
+    radial-gradient(circle clamp(125px,25cqw,260px) at var(--light-ne),var(--floodlight)),
+    radial-gradient(circle clamp(125px,25cqw,260px) at var(--light-sw),var(--floodlight)),
+    radial-gradient(circle clamp(125px,25cqw,260px) at var(--light-se),var(--floodlight)),
+    radial-gradient(ellipse at 50% 24%,#67a86d36,transparent 72%),
     linear-gradient(180deg,#062a2319,#072a223b),
     repeating-linear-gradient(var(--stripe-direction),#000d0a09 0 6.25%,#d4ffc10a 6.25% 12.5%);
   box-shadow:0 1px #416d58,0 5px #0b2b20,0 14px 20px #030e0a59,
@@ -153,7 +163,8 @@
 .arena .lock-teams:hover { background:#ffffff08 }
 @container arena (max-width:659px) {
   .stadium { height:clamp(440px,min(150cqw,calc(100svh - 185px)),745px) }
-  .turf { width:94%; height:94%; transform:perspective(1800px) rotateX(6deg); --stripe-direction:0deg }
+  .turf { --light-nw:0% 16%; --light-ne:100% 16%; --light-sw:0% 84%; --light-se:100% 84%;
+    width:94%; height:94%; transform:perspective(1800px) rotateX(6deg); --stripe-direction:0deg }
   .field-lines { width:100cqh; height:100cqw; transform:translate(-50%,-50%) rotate(90deg); max-width:none }
   .turf .shirt { left:calc(100% - var(--y)); top:var(--x); width:24.6%; height:11.35%; transform:translate(-50%,-50%) translateZ(4px) rotateX(-6deg) }
   .match-kit { width:clamp(29px,7.35cqh,48px) }

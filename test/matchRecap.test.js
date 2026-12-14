@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchRecap, matchClock, playerCards } from '../src/utils/matchRecap.js';
+import { matchRecap, matchClock, playerCards, activePlayerCards } from '../src/utils/matchRecap.js';
 
 const getPlayer = id => ({ a: { name: 'Asha', initials: 'A' }, b: { name: 'Bela', initials: 'B' } })[id];
 
@@ -54,4 +54,21 @@ test('a revoked booking or red card changes the current discipline without remov
   assert.equal(playerCards([booking, straightRed]).get('a'), 'yellow-and-red');
   assert.equal(playerCards([booking, { ...straightRed, overturned: true }]).get('a'), 'yellow-card');
   assert.equal(playerCards([{ ...straightRed, overturned: true }]).has('a'), false);
+});
+
+test('the scoring button undoes only the latest active card for its player, including in untimed games', () => {
+  const events = [
+    { id: 'first', type: 'yellow-card', playerId: 'a' },
+    { id: 'second', type: 'second-yellow', playerId: 'a' },
+    { id: 'goal', type: 'goal', playerId: 'a' },
+    { id: 'other', type: 'red-card', playerId: 'b' },
+  ];
+  const card = id => activePlayerCards(events).get(id);
+  assert.deepEqual(card('a'), { type: 'second-yellow', lastId: 'second' });
+  events[1].overturned = true;
+  events.push({ type: 'card-revoked', playerId: 'a', id: 'decision' });
+  assert.deepEqual(card('a'), { type: 'yellow-card', lastId: 'first' });
+  events[0].overturned = true;
+  assert.equal(card('a'), undefined);
+  assert.deepEqual(card('b'), { type: 'red-card', lastId: 'other' });
 });

@@ -53,13 +53,9 @@ export function LeaderboardsPage() {
           { value: 'global', label: 'Global', icon: Globe2 },
         ]} />
       {communityView ? community ? <>
-        <section className="card season-heading">
-          <div><span className="season-kicker">Community</span><h2>{community.name}</h2></div>
-          <Dropdown label="Filter by community" value={community.id} disabled={switching} onChange={chooseCommunity}
-            options={communities.map(item => ({ value: item.id, label: item.name }))} />
-        </section>
-        {communityError && <p className="form-error" role="alert">{communityError}</p>}
-        <Season key={community.id} fixtures={fixtures} players={players} getScore={getScore} metric={metric} setMetric={setMetric} />
+        <Season key={community.id} fixtures={fixtures} players={players} getScore={getScore}
+          metric={metric} setMetric={setMetric} community={community} communities={communities}
+          switching={switching} chooseCommunity={chooseCommunity} communityError={communityError} />
       </> : <section className="venue-empty">
         <h2>{currentUser ? 'Join a community to see its standings' : 'Sign in to see your community standings'}</h2>
         <Link to={currentUser ? '/connect' : '/auth?mode=login'} className="btn btn-secondary">{currentUser ? 'Create or join a community' : 'Sign in'}</Link>
@@ -170,7 +166,7 @@ function PlayerStandings({ players, metric, setMetric, memberIds, publicCity, em
   </section>;
 }
 
-function Season({ fixtures, players, getScore, metric, setMetric }) {
+function Season({ fixtures, players, getScore, metric, setMetric, community, communities, switching, chooseCommunity, communityError }) {
   const [params, setParams] = useSearchParams();
   const year = params.get('year');
   const setYear = year => setParams({ scope: 'community', year }, { replace: true });
@@ -191,11 +187,17 @@ function Season({ fixtures, players, getScore, metric, setMetric }) {
   ];
 
   return <>
-      <div className="season-year-filter">
-        <Dropdown label="Season" value={activeYear} onChange={setYear}
-          leadingIcon={<CalendarDays className="dropdown-leading-icon" size={15} aria-hidden="true" />}
-          options={[...years.map(item => ({ value: String(item), label: String(item) })), { value: 'all', label: 'All seasons' }]} />
-      </div>
+      <section className="card season-heading">
+        <div><span className="season-kicker">Community</span><h2>{community.name}</h2></div>
+        <div className="season-filters">
+          <Dropdown label="Filter by community" value={community.id} disabled={switching} onChange={chooseCommunity}
+            options={communities.map(item => ({ value: item.id, label: item.name }))} />
+          <Dropdown label="Season" value={activeYear} onChange={setYear} disabled={switching}
+            leadingIcon={<CalendarDays className="dropdown-leading-icon" size={15} aria-hidden="true" />}
+            options={[...years.map(item => ({ value: String(item), label: String(item) })), { value: 'all', label: 'All seasons' }]} />
+        </div>
+      </section>
+      {communityError && <p className="form-error" role="alert">{communityError}</p>}
       <SeasonTotals stats={stats} />
       <div className="season-columns">
         <div className="season-stack">

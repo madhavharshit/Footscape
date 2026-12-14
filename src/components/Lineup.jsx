@@ -237,7 +237,7 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
         <Kit />
         <strong>Team {team.side}</strong>
       </div>)}
-      {score ? <span className="strip-score">{score.a}<i>–</i>{score.b}</span> : <span className="strip-vs">VS</span>}
+      {score ? <span className="strip-score" aria-live="polite" aria-atomic="true">{score.a}<i>–</i>{score.b}</span> : <span className="strip-vs">VS</span>}
     </header>
     {!displayOnly && <div className="playbook" role="status">
       {change && !locked && <button disabled={busy} aria-pressed={!!moving} onClick={() => { pick(null); edit(!editing); }}>

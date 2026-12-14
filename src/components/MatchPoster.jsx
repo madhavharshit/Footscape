@@ -1,3 +1,4 @@
+import '@fontsource/barlow-condensed/latin-800-italic.css';
 import { useApp } from '../context/AppContext';
 import { lineup, matchLabels } from '../utils/lineup';
 import { useEffect, useMemo, useRef, useState } from 'react';

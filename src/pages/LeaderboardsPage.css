@@ -41,6 +41,19 @@ a.season-player:hover, .season-result:hover { color: var(--green); }
 
 .season-heading p { color: var(--text-secondary); margin-top: 5px; }
 .season-heading > .dropdown-trigger { width: min(100%, 210px); }
-.season-year-filter { display: flex; justify-content: flex-end; }
+.season-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  width: min(100%, 398px);
+}
+.season-heading .season-filters .dropdown-trigger { padding-inline: 13px; }
+@media (max-width: 680px) {
+  .season-filters { width: 100%; }
+  .season-heading .season-filters .dropdown-trigger { font-size: 13px; gap: 5px; padding-inline: 10px; }
+}
+@media (max-width: 405px) {
+  .season-filters .dropdown-leading-icon { display: none; }
+}
 .leaderboard-sign-in { color: var(--green); font-size: 14px; font-weight: 750; }
 .auth-leaderboards-link { display: inline-block; margin-top: 18px; }

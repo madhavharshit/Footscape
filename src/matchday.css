@@ -92,10 +92,6 @@ body:has(.poster-dialog[open]) { overflow: hidden; }
 .poster-dialog { overflow-y: auto; }
 .poster-dialog[open] { grid-template-columns: minmax(0,1fr); }
 .poster-dialog .poster-actions > * { flex:1; }
-.live-topbar .poster-dialog button { display:flex; justify-content:center; align-items:center; }
-.live-topbar .poster-dialog .match-switch button { color:var(--text-secondary); background:none; border:0; }
-.live-topbar .poster-dialog .match-switch button[aria-pressed=true] { color:var(--action-ink); }
-.live-topbar .poster-dialog .poster-actions .btn { color:var(--action-ink); background:var(--action); }
 .poster-dialog .share-control .btn { width:100%; color:var(--action); background:var(--green-light); }
 .poster-dialog .poster-actions > * { padding-inline:8px; font-size:14px; }
 

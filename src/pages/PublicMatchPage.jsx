@@ -44,7 +44,7 @@ export function SpectatorView({ match, received, path }) {
       <MatchTime match={match} received={received} />
       <h1>{match.title}</h1>
       <p>{[match.community || 'Public match', format].filter(Boolean).join(' · ')}</p>
-      {score && <div className="recap-scoreline" aria-live="polite">
+      {score && (status !== 'scheduled' || !players.length) && <div className="recap-scoreline" aria-live="polite">
         <div><span className="team-a-text">Team A</span><strong>{score.a}</strong></div>
         <span aria-hidden="true">–</span>
         <div><span className="team-b-text">Team B</span><strong>{score.b}</strong></div>

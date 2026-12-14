@@ -349,45 +349,13 @@
 .result-score, .result-lineup { font-variant-numeric: tabular-nums; }
 .result-score strong { font-size: 32px; }
 .result-lineup h3, .recap-panel h3, .recap-award h3 { font-size: 20px; }
-.recap-scoreline strong, .live-score strong { font-size: clamp(46px, 7vw, 78px); font-weight: 800; line-height: 1; letter-spacing: -.065em; }
+.recap-scoreline strong { font-size: clamp(46px, 7vw, 78px); font-weight: 800; line-height: 1; letter-spacing: -.065em; }
 .recap-award { border-color: var(--green-muted); }
-.live-header.pitch-banner { padding: 16px 20px 26px; border-radius: 24px 24px 0 0; }
-.live-header .live-topbar button { color: white; background: #ffffff10; }
-.live-badge { box-shadow: none; background: #b82035; }
-.live-timer { color: var(--lime); text-shadow: none; letter-spacing: -.03em; }
-.live-score { width: min(100%, 400px); margin-inline: auto; font-variant-numeric: tabular-nums; }
-.live-score small { font-size: 14px; font-weight: 700; color: var(--text-secondary); }
-.timer-control { border-radius: var(--pill); min-height: 44px; }
-.timer-control.resume { background: var(--action); color: var(--action-ink); border: none; }
-.live-content { gap: 0; padding-top: 18px; }
-.live-tabs { border-radius: 0 0 16px 16px; overflow: hidden; }
-.live-tabs button { min-height: 48px; font-size: 14px; }
-.live-table-heading, .live-player small, .event-item strong { font-size: 12px; }
-.live-stat > span { display: none; }
-.stat-counter { display: flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
-.stat-counter span { text-align: center; min-width: 18px; }
-.stat-counter button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  aspect-ratio: 1;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text-primary);
-  font-size: 18px;
-  font-weight: 650;
-  border-radius: 50%;
-}
-.stat-counter button:last-child { color: var(--green); background: var(--green-light); border-color: var(--green-muted); }
-.stat-counter button:enabled:hover { border-color: var(--green); }
+.event-item strong { font-size: 12px; }
 .event-composer button { width: 44px; height: 44px; border-radius: 50%; }
 .event-item.goal { border-left-color: var(--green); }
 .event-item.custom strong { color: var(--blue); }
-.live-end-button { margin-top: 24px; }
 .live-content .attendance-status, .live-content .form-error { margin-top: 12px; }
-.live-card-actions .btn:hover:enabled { color: var(--text-primary); }
-.live-card-actions .btn.red:hover:enabled { border-color: var(--red); }
-.live-card-actions .btn.yellow:hover:enabled { border-color: var(--booking-ink); }
 
 /* Admin tools, dialogs and notification feedback */
 .admin-welcome { background: var(--green-light); border-color: var(--green-muted); padding: 22px; border-radius: 20px; }
@@ -448,16 +416,6 @@
   .profile-record, .profile-stat-grid > div { padding: 12px; }
 }
 @media (max-width: 550px) {
-  .live-header.pitch-banner { border-radius: 0; padding-top: max(12px, env(safe-area-inset-top)); }
-  .live-tabs { border-radius: 0; }
-  .live-content-host .live-table-heading { display: none; }
-  .live-content-host .live-stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-block: 18px; }
-  .live-content-host .live-player { grid-column: 1 / -1; font-size: 15px; flex-wrap: nowrap; }
-  .live-content-host .live-stat > span { display: block; font-size: 11px; letter-spacing: .08em; }
-  .live-content-host .live-stat { gap: 8px; min-width: 0; }
-  .stat-counter button { width: 42px; }
-  .stat-counter { gap: 7px; }
-  .live-card-actions { justify-content: center; }
   .roster-grid { grid-template-columns: minmax(0,1fr); }
   .fixture-host-card { grid-template-columns: 1fr; }
   .season-heading > .dropdown-trigger { width: 100%; }
@@ -484,12 +442,10 @@
 
 /* Fixture tools and account settings */
 .player-tools, .account-steps, .account-steps label { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
-.player-tools h3, .score-tools, .account-steps .account-consent { display:flex; align-items:center; gap:10px; }
+.player-tools h3, .account-steps .account-consent { display:flex; align-items:center; gap:10px; }
 .player-tools h3 svg { color:var(--green); }
-.player-tools small, .score-tools small { color:var(--text-secondary); line-height:1.5; }
+.player-tools small { color:var(--text-secondary); line-height:1.5; }
 .player-tools .input-field { width:100%; min-width:0; }
-.score-tools .btn { width:auto; flex:none; }
-.score-tools { justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; }
 .account-steps { border-top:1px solid var(--border-light); padding-top:15px; }
 .account-steps label { font-size:14px; gap:6px; }
 .account-steps .account-consent input { accent-color:var(--green); }

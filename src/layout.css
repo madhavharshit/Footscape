@@ -84,7 +84,7 @@ body {
   letter-spacing: -.065em;
   line-height: 1.14;
 }
-.page-header :is(.back-btn,.btn-ghost), .live-topbar button {
+.page-header :is(.back-btn,.btn-ghost), .live-topbar > button, .live-topbar .share-icon {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -165,8 +165,6 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 .live-header, .live-tabs { max-width: calc(var(--content) - 2 * var(--gutter)); margin-inline: auto; }
 .live-header { margin-top: 28px; border-radius: 22px 22px 0 0; }
 .live-topbar-spacer { width: 42px; }
-.live-stat-row, .live-table-heading { grid-template-columns: minmax(0,1fr) auto auto; }
-.live-table-heading span:not(:first-child), .live-stat { min-width: 90px; text-align: center; }
 .stat-box .stat-value { color: var(--green); }
 .profile-stat-grid > div { min-width: 0; }
 .profile-stat-grid .stat-label { color: var(--text-secondary); }
@@ -179,14 +177,12 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 @media (max-width: 550px) {
   .page-header { position: relative; }
   .live-header, .live-tabs { max-width: none; margin-top: 0; border-radius: 0; }
-  .live-player { flex-wrap: wrap; }
   .schedule-two-col { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .venue-match-card { gap: 8px; }
 }
 @media (max-width: 370px) {
   .home-toolbar > * { width: 100%; }
   .home-toolbar .btn { width: 100%; }
-  .live-table-heading span:not(:first-child), .live-stat { min-width: 80px; }
   .venue-date-block { width: 42px; }
 }
 .share-control small { display: block; margin-top: 8px; color: var(--text-secondary); text-align: center; }

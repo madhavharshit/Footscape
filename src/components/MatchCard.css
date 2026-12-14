@@ -45,27 +45,7 @@
 
 .live-content, .recap-content { --booking-ink: #ffe08a; --booking-bg: #f5ce581c; }
 :root[data-theme="light"] :is(.live-content, .recap-content) { --booking-ink: #6f4f04; --booking-bg: #fff2ce; }
-.live-card-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
-  padding-bottom: 3px;
-}
-.live-card-actions .btn { width: 44px; min-height: 44px; padding: 0; }
-.live-card-actions .match-card-mark { width: 15px; height: 20px; }
-.live-card-actions .yellow { background: var(--booking-bg); color: var(--booking-ink); }
-.live-card-actions .red { background: var(--team-b-bg); color: var(--red); }
-.live-cards-heading { display: none; }
-@media (min-width: 960px) {
-  .live-content-host :is(.live-table-heading, .live-stat-row) {
-    grid-template-columns: minmax(0, 1fr) 90px 90px 104px;
-  }
-  .live-cards-heading { display: block; }
-  .live-card-actions { grid-column: auto; padding-bottom: 0; }
-}
-.live-player .match-card-status, .recap-player .match-card-status { margin-top: 4px; }
+.recap-player .match-card-status { margin-top: 4px; }
 .match-card-event-label { display: flex; gap: 8px; align-items: center; }
 .event-item.yellow-card { border-inline-start: 3px solid #f5ce58; }
 .event-item.red-card, .event-item.second-yellow { border-inline-start: 3px solid #f2676e; }

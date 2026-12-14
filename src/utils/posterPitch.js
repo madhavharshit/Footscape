@@ -47,7 +47,7 @@ export function awardStrip(ctx, winners, y, label) {
   star(ctx, 108, y, 19, gold);
   label('PLAYER OF THE MATCH', 144, y + 8, 22, 310, gold);
   const names = winners.map(w => w.name).join('  ·  ');
-  label(names, 980, y + 10, names.length > 24 ? 23 : 30, 518, white, 'right');
+  label(names, 980, y + 10, names.length > 24 ? 22 : 27, 518, white, 'right', 'player');
 }
 
 // Pitch coordinates use the same player positions as the joining screen.
@@ -160,7 +160,7 @@ export function pitchPoster(ctx, { match, teams, score, status, winners, top, bo
   ctx.fillStyle = '#e1ffe237';
   ctx.fillRect(72,y,232,2);
   ctx.fillRect(776,y,232,2);
-  label(state.toUpperCase(), 540, y + 9, 24, 450, lime, 'center');
+  label(state.toUpperCase(), 540, y + 10, 32, 450, lime, 'center', 'display');
   const title = match.title.toUpperCase();
   const size = Math.min(story ? 91 : 78, 1900 / title.length);
   if (size < 42) label(title, 540, titleY, 40, 938, white, 'center');
@@ -198,20 +198,24 @@ export function pitchPoster(ctx, { match, teams, score, status, winners, top, bo
       const name = player.label || lineupName(player.name);
       const color = role === 'GK' ? index ? '#e8b6ff' : '#ffe176' : kit;
       shirt(ctx,x,cy-16*s,s,color,player.captain);
-      drawBadges(ctx,player,x,cy-5*s,Math.min(28*s,27));
-      const textSize = Math.min(25*s, 30, (width-26*s) / Math.max(1,name.length) * 1.62);
-      const textWidth = Math.min(width-22*s, name.length * textSize * .72);
-      const badge = Math.min(width, textWidth + (winner ? 48 : 24)*s);
-      panel(ctx,x-badge/2,cy+16*s,badge,33*s,8*s,winner ? gold : '#061711dc');
-      if (winner) star(ctx,x-badge/2+17*s,cy+32*s,11*s,'#46300a');
-      headline(name, x+(winner ? 11*s : 0),cy+32*s+textSize*.35,Math.max(17*s,textSize*1.14),
-        badge-(winner ? 37 : 14)*s,winner ? '#201b0a' : white);
+      drawBadges(ctx,player,x,cy-4*s,Math.min(33*s,36));
+      const size = Math.min(20*s, 22);
+      const baseline = cy + 36*s;
+      ctx.save();
+      ctx.shadowColor = '#001e18';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      ctx.font = '600 ' + size + 'px "Manrope", sans-serif';
+      const nameWidth = Math.min(ctx.measureText(name).width, width - 28*s);
+      if (winner) star(ctx,x-nameWidth/2-6*s,baseline-.38*size,10*s,gold);
+      label(name,x+(winner ? 10*s : 0),baseline,size,width-28*s,winner ? gold : white,'center','player');
+      ctx.restore();
     }));
     subs[index].forEach(({ player }, i) => {
       const x = 74 + i%4*234;
       const baseline = fieldTop + height + 48 + (index*benchRows[0] + Math.floor(i/4))*26;
       const marked = player.goals || player.assists;
-      label(team.side + ' · ' + player.label,x,baseline,17,marked ? 136 : 226,winnerIds.has(player.id) ? gold : kit);
+      label(team.side + ' · ' + player.label,x,baseline,17,marked ? 136 : 226,winnerIds.has(player.id) ? gold : kit,'left','player');
       if (marked) drawBadges(ctx,player,x+184,baseline-6,19,1);
     });
   });

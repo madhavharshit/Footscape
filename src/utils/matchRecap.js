@@ -8,19 +8,24 @@ export const refereeLabels = {
   'card-revoked': 'Card revoked',
 };
 
-export function playerCards(events = []) {
+export function activePlayerCards(events = []) {
   const players = new Map();
-  for (const { type, playerId, overturned } of events) {
+  for (const { id, type, playerId, overturned } of events) {
     if (overturned || !Object.hasOwn(cardLabels, type)) continue;
     const cards = players.get(playerId) ?? { yellows: 0, red: false };
     if (type === 'red-card') cards.red = true;
     else cards.yellows += 1;
+    cards.lastId = id;
     players.set(playerId, cards);
   }
   return new Map([...players].map(([id, cards]) => {
     const type = cards.red ? cards.yellows ? 'yellow-and-red' : 'red-card' : cards.yellows >= 2 ? 'second-yellow' : 'yellow-card';
-    return [id, type];
+    return [id, { type, lastId: cards.lastId }];
   }));
+}
+
+export function playerCards(events) {
+  return new Map([...activePlayerCards(events)].map(([id, card]) => [id, card.type]));
 }
 
 export function matchRecap(fixture, getPlayer) {

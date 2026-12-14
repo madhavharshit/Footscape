@@ -66,9 +66,6 @@ export function FixtureDetailPage({ params, navigate }) {
             {fixture.playersPerSide != null && <span>{fixture.playersPerSide} vs {fixture.playersPerSide}</span>}
             {(fixture.venue || fixture.city) && <span><MapPin size={16} />{[fixture.venue, fixture.city].filter(Boolean).join(' · ')}</span>}
           </div>
-          {status === 'live' && teamAssigned && <div className="hero-score">
-            <span>Team A<b>{score.a}</b></span>–<span>Team B<b>{score.b}</b></span>
-          </div>}
         </section>
 
         {status === 'upcoming' && canHost && <section className="card fixture-host-card" aria-label="Match controls">
@@ -86,7 +83,7 @@ export function FixtureDetailPage({ params, navigate }) {
         {/* Action buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {status === 'live' && <button className="btn btn-primary" onClick={handleLiveMatch}>
-            <BarChart3 size={17} /> {canHost ? 'Track Scores' : 'View stats and events'}
+            <BarChart3 size={17} /> {canHost ? 'Track Scores' : 'View stats and events'}{!canViewTeams && teamAssigned && ' · ' + score.a + '–' + score.b}
           </button>}
           {status === 'live' && canHost && <button className="btn btn-secondary" onClick={handleManageTeams}>Manage Teams</button>}
           {status === 'live' && <MatchPoster match={fixture} community={community?.name} score={score} />}

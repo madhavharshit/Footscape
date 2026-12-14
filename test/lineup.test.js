@@ -54,9 +54,15 @@ test('both lineup exports show first names and a captain armband without shirt l
     const labels = [];
     const fills = [];
     const ctx = { createLinearGradient: () => ({ addColorStop() {} }), fillRect(){}, strokeRect(){},
-      createRadialGradient: () => ({ addColorStop() {} }), closePath(){}, quadraticCurveTo(){}, setLineDash(){},
+      createRadialGradient: () => ({ addColorStop() {} }), closePath(){}, quadraticCurveTo(){}, setLineDash(){}, save(){}, restore(){},
       beginPath(){}, arc(){}, stroke(){}, moveTo(){}, lineTo(){}, fill(){ fills.push(this.fillStyle); }, measureText: s => ({width:s.length * 10}),
-      fillText(text,x,y){ assert.ok(x>0 && x<1080 && y>0 && y<(story ? 1920 : 1350)); labels.push(text); } };
+      fillText(text,x,y){
+        assert.ok(x>0 && x<1080 && y>0 && y<(story ? 1920 : 1350));
+        if (['SAWARANSH', 'RAJAT'].includes(text)) assert.match(this.font, /^600 .*Manrope/);
+        if (text === 'LINEUPS CONFIRMED') assert.match(this.font, /italic 800 .*Barlow Condensed/);
+        labels.push(text);
+      }
+    };
     drawPoster(ctx, { match:f, teams, story });
     for (const label of ['LINEUPS CONFIRMED','TEAM A','TEAM B','SAWARANSH','RAJAT']) assert.ok(labels.includes(label),label);
     assert.ok(fills.includes('#ffdc55'));
