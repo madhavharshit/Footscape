@@ -329,11 +329,6 @@
 .player-tools { padding: 16px; }
 .profile-stat-grid-primary .stat-box { padding: clamp(9px, 1.5vw, 20px) 7px; justify-content: center; }
 .profile-stat-detail-card .profile-stat-grid { border: none; border-radius: 0; }
-.club-entry-card { justify-self: center; width: min(400px, 87%); }
-.club-entry-card .otp-icon { margin: 0; background: var(--green-light); color: var(--green); box-shadow: none; border-color: var(--border); }
-.club-entry-card .auth-panel .auth-heading { margin-bottom: 0; }
-.club-entry-card .entry-actions { margin-bottom: 32px; }
-.club-entry-card .entry-actions button { min-height: 44px; color: var(--text-secondary); }
 @media (min-width: 800px) {
   .community-content { display: grid; grid-template-columns: minmax(310px, .8fr) minmax(0, 1.2fr); align-items: start; }
   .community-content > .venue-empty { grid-column: 1 / -1; }

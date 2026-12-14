@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { LogOut, Plus, UsersRound } from 'lucide-react';
+import { Plus, UsersRound } from 'lucide-react';
 import { CommunityCodeInput } from '../components/CommunityCodeInput';
-import { AuthPitch } from './AuthPitch';
+import { Link } from 'react-router-dom';
+import { Brand } from '../components/Navigation';
 import { useApp } from '../context/AppContext';
 import { parseCommunityCode } from '../utils/communityCode';
+import './CreateJoinCommunity.css';
 
 export function CreateJoinCommunity({ navigate }) {
-  const { createCommunity, joinCommunity, logout, currentUser } = useApp();
+  const { createCommunity, joinCommunity } = useApp();
   const [mode, setMode] = useState('create');
   const [communityName, setCommunityName] = useState('');
   const [codeSlots, setCodeSlots] = useState(() => Array(7).fill(''));
@@ -36,16 +38,15 @@ export function CreateJoinCommunity({ navigate }) {
   };
 
   return (
-    <main className="auth-layout club-entry">
-      <AuthPitch />
-      <section className="auth-card club-entry-card">
-        <div className="entry-actions">
-          <button className="btn-ghost" onClick={() => navigate('home')}>Skip for now</button>
-          <button className="btn-ghost" onClick={logout}><LogOut size={16} /> Log out</button>
-        </div>
-        <header className="auth-heading"><h1>Find your crew<span>.</span></h1><p>Welcome, {currentUser.name}. Create a community or join one with an invite code.</p></header>
+    <main className="club-entry">
+      <section className="club-entry-content" aria-labelledby="club-title">
+        <header>
+          <Link className="club-brand" to="/home" aria-label="Footscape home"><Brand /></Link>
+          <h1 id="club-title">Find your crew<span>.</span></h1>
+          <p>Start a community or join your teammates with an invite code.</p>
+        </header>
         <form className="auth-panel" onSubmit={handleSubmit}>
-          <div className={`auth-tabs ${mode === 'create' ? 'is-login' : 'is-signup'}`}>
+          <div className={`auth-tabs ${mode === 'create' ? 'is-login' : 'is-signup'}`} role="group" aria-label="Community options">
             <span className="auth-tab-indicator" aria-hidden="true" />
             <button
               type="button"
@@ -63,17 +64,18 @@ export function CreateJoinCommunity({ navigate }) {
             </button>
           </div>
 
-          {mode === 'create' ? (
-            <input
-              className="input-field"
-              aria-label="Community name" aria-invalid={error ? true : undefined} aria-describedby={error ? 'community-entry-error' : undefined} required maxLength={100} disabled={isSubmitting} value={communityName}
-              onChange={(event) => { setError(''); setCommunityName(event.target.value); }}
-              placeholder="Community name"
-            />
-          ) : (
-            <CommunityCodeInput value={codeSlots} invalid={Boolean(error)} disabled={isSubmitting}
-              onChange={value => { setError(''); setCodeSlots(value); }} />
-          )}
+          <div className="club-field" key={mode}>
+            {mode === 'create' ? <>
+              <label htmlFor="club-name">Community name</label>
+              <input id="club-name" className="input-field" required maxLength={100}
+                aria-invalid={Boolean(error)} aria-describedby={error ? 'community-entry-error' : 'club-name-hint'}
+                disabled={isSubmitting} value={communityName}
+                onChange={event => { setError(''); setCommunityName(event.target.value); }}
+                placeholder="e.g. Sunday Kickers" />
+              <small id="club-name-hint">You’ll get an invite code to share with your team.</small>
+            </> : <CommunityCodeInput value={codeSlots} invalid={Boolean(error)} disabled={isSubmitting}
+              onChange={value => { setError(''); setCodeSlots(value); }} />}
+          </div>
 
           {error && <p id="community-entry-error" className="form-error" role="alert">{error}</p>}
 
@@ -81,7 +83,6 @@ export function CreateJoinCommunity({ navigate }) {
             className="btn btn-primary"
             type="submit"
             disabled={isSubmitting}
-            style={{ fontSize: 16, padding: '16px' }}
           >
             {mode === 'create' ? <Plus size={18} /> : <UsersRound size={18} />}
             {isSubmitting ? 'Please wait…' : mode === 'create' ? 'Create Community' : 'Join Community'}

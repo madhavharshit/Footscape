@@ -2,23 +2,23 @@ import { useApp } from '../context/AppContext';
 import { lineup } from '../utils/lineup';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Image, Share2, X } from 'lucide-react';
-import { posterPNG } from '../utils/poster';
+import { posterPNG, posterScorers } from '../utils/poster';
 import { LoadingState } from './LoadingState';
 
-function Preview({ match, community, score, story, teams }) {
+function Preview({ match, community, score, story, teams, scorers }) {
   const [image, setImage] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
     let url;
-    posterPNG({ match, community, score, story, teams }).then(blob => {
+    posterPNG({ match, community, score, story, teams, scorers }).then(blob => {
       if (!active) return;
       url = URL.createObjectURL(blob);
       const file = new File([blob], 'Footscape-' + (teams ? 'lineup' : score ? 'result' : 'matchday') + (story ? '-story' : '') + '.png', { type: 'image/png' });
       setImage({ url, file });
     }).catch(() => { if (active) setError('Could not render the poster. Try reopening it.'); });
     return () => { active = false; if (url) URL.revokeObjectURL(url); };
-  }, [match, community, score, story, teams]);
+  }, [match, community, score, story, teams, scorers]);
   async function share() {
     try { await navigator.share({ files: [image.file] }); }
     catch (err) { if (err.name !== 'AbortError') setError('Sharing is unavailable. Download the PNG to share it.'); }
@@ -41,6 +41,8 @@ export function MatchPoster({ match, community, score }) {
   const { players } = useApp();
   const [showTeams, toggle] = useState(false);
   const teams = useMemo(() => showTeams ? lineup(match, players) : null, [showTeams, match, players]);
+  const scorers = useMemo(() => score && !showTeams ? posterScorers(match, players) : null,
+    [score, showTeams, match, players]);
   const dialog = useRef(null);
   const [open, setOpen] = useState(false);
   const [story, setStory] = useState(false);
@@ -58,8 +60,8 @@ export function MatchPoster({ match, community, score }) {
         <button type="button" aria-pressed={!showTeams} onClick={() => toggle(false)}>Classic</button>
         <button type="button" aria-pressed={showTeams} onClick={() => toggle(true)}>Latest lineup</button>
       </div>
-      {open && <Preview key={JSON.stringify([story, teams, match.id, match.revision, community, score])}
-        teams={teams} match={match} community={community} score={score} story={story} />}
+      {open && <Preview key={JSON.stringify([story, teams, scorers, match.id, match.revision, community, score])}
+        teams={teams} scorers={scorers} match={match} community={community} score={score} story={story} />}
     </dialog>
   </div>;
 }

@@ -1,5 +1,6 @@
 import { kitLayers } from './kit.js';
-import { lineupName, pitchPoint } from './lineup.js';
+import { ballPath, bootPath, lacePath, stackLimit } from './contributionMarks.js';
+import { lineupName, matchLabels, pitchPoint } from './lineup.js';
 
 const lime = '#b2fa39';
 const white = '#f9fbf4';
@@ -33,7 +34,82 @@ export function titleLines(text, fits) {
   return lines;
 }
 
-export function drawPoster(ctx, { match, community, score, story, teams }, pitch, mark) {
+// Stats give the current goal total. Events preserve the side at the time of a
+// goal, including for a player who later changed teams. Older results have no events.
+export function posterScorers(match, players = []) {
+  const labels = matchLabels(match, players);
+  const goals = { A: new Map(), B: new Map() };
+  const remaining = new Map(Object.entries(match.stats || {}).map(([id, stats]) => [id, stats.goals]));
+  function credit(side, id, count) {
+    const team = goals[side];
+    team.set(id, (team.get(id) || 0) + count);
+    remaining.set(id, remaining.get(id) - count);
+  }
+  for (const { type, overturned, team, playerId } of match.events || []) {
+    if (type === 'goal' && !overturned && (team === 'A' || team === 'B') && remaining.get(playerId) > 0) {
+      credit(team, playerId, 1);
+    }
+  }
+  return ['A', 'B'].map(side => {
+    for (const id of match.teams[side]) {
+      if (remaining.get(id) > 0) credit(side, id, remaining.get(id));
+    }
+    return Array.from(goals[side], ([id, count]) => ({ name: labels.get(id) || 'Former player', count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  });
+}
+
+function drawMark(ctx, x, y, size, goal, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  if (!goal) ctx.rotate(-Math.PI / 6);
+  ctx.translate(-12, -12);
+  ctx.lineWidth = 1.8;
+  ctx.fillStyle = ctx.strokeStyle = color;
+  if (goal) {
+    ctx.beginPath();
+    ctx.arc(12, 12, 10, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.fill(new Path2D(ballPath));
+  } else {
+    ctx.fill(new Path2D(bootPath));
+    ctx.strokeStyle = white;
+    ctx.stroke(new Path2D(lacePath));
+  }
+  ctx.restore();
+}
+
+function drawBadges(ctx, player, x, y, diameter, limit = stackLimit) {
+  for (const goal of [false, true]) {
+    const count = goal ? player.goals : player.assists;
+    if (!count) continue;
+    const direction = goal ? 1 : -1;
+    const r = diameter / 2;
+    const extra = count > limit ? r * (1 + .8 * (String(count).length - 1)) : 0;
+    for (let i = 0; i < (extra ? 1 : count); i++) {
+      const left = x + direction * (r * 1.28 + i * diameter * .66 + extra / 2) - extra / 2;
+      ctx.beginPath();
+      ctx.arc(left + extra, y, r, -Math.PI / 2, Math.PI / 2);
+      ctx.arc(left, y, r, Math.PI / 2, Math.PI * 1.5);
+      ctx.closePath();
+      ctx.lineWidth = diameter * .055;
+      ctx.strokeStyle = ink;
+      ctx.fillStyle = white;
+      ctx.fill();
+      ctx.stroke();
+      drawMark(ctx, left, y, diameter * .82, goal, ink);
+      if (extra) {
+        ctx.font = '800 ' + (diameter * .63) + 'px ' + font;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = ink;
+        ctx.fillText(String(count), left + r * .85, y + r * .46, extra);
+      }
+    }
+  }
+}
+
+export function drawPoster(ctx, { match, community, score, story, teams, scorers = [[], []] }, pitch, mark) {
   const h = story ? 1920 : 1350;
   const top = story ? 208 : 86;
   const bottom = h - (story ? 255 : 84);
@@ -60,6 +136,15 @@ export function drawPoster(ctx, { match, community, score, story, teams }, pitch
     ctx.fillStyle = color;
     ctx.fillText(text, x, y, width);
   }
+  function scoreline(x, y, size, width, align) {
+    const text = score.a + ' – ' + score.b;
+    type(size);
+    const fitted = Math.min(size, size * width / ctx.measureText(text).width);
+    type(fitted);
+    ctx.textAlign = align;
+    ctx.fillStyle = white;
+    ctx.fillText(text, x, y - (size - fitted) * .36, width);
+  }
   ctx.fillStyle = '#153226';
   ctx.fillRect(0, 0, 1080, h);
   if (pitch) {
@@ -80,8 +165,8 @@ export function drawPoster(ctx, { match, community, score, story, teams }, pitch
     const confirmed = match.lineupLocked || match.startedAt || score;
     const start = top + 158;
     const end = bottom - 32;
-    label(confirmed ? 'LINEUPS CONFIRMED' : 'OPEN LINEUP', 72, top + 79, 46, 760, lime, 'left', true);
-    if (score) label(score.a + ' – ' + score.b, 1008, top + 79, 44, 180, white, 'right');
+    label(score ? 'FULL TIME' : confirmed ? 'LINEUPS CONFIRMED' : 'OPEN LINEUP', 72, top + 79, 46, 760, lime, 'left', true);
+    if (score) scoreline(1008, top + 79, 44, 280, 'right');
     label(match.title, 72, top + 126, 32, 936);
     const subs = teams.map(t => t.bench.filter(s => s.player));
     const benchRows = subs.map(list => Math.ceil(list.length / 4));
@@ -133,11 +218,17 @@ export function drawPoster(ctx, { match, community, score, story, teams }, pitch
             });
             ctx.fill();
           }
-          label((player.label || lineupName(player.name)), x, cy+39*scale, 23*scale, width, white, 'center');
-        } else label(role + (held ? ' · Held' : ' · —'), x, cy+6, 21*scale, width, kit, 'center');
+          drawBadges(ctx, player, x, cy + 2 * scale, 29 * scale);
+          label(player.label || lineupName(player.name), x, cy+39*scale, 23*scale, width, white, 'center');
+        } else if (!score) label(role + (held ? ' · Held' : ' · —'), x, cy+6, 21*scale, width, kit, 'center');
       }));
-      subs[index].forEach(({ player }, i) => label(side + ' · ' + (player.label || lineupName(player.name)),
-        74 + i % 4 * 234, base + field + 21 + (index * benchRows[0] + Math.floor(i / 4)) * 26, 16, 226, kit));
+      subs[index].forEach(({ player }, i) => {
+        const x = 74 + i % 4 * 234;
+        const y = base + field + 21 + (index * benchRows[0] + Math.floor(i / 4)) * 26;
+        const marked = player.goals || player.assists;
+        label(side + ' · ' + (player.label || lineupName(player.name)), x, y, 16, marked ? 140 : 226, kit);
+        if (marked) drawBadges(ctx, player, x + 184, y - 6, 19, 1);
+      });
     });
     label(format({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ' IST', 72, bottom + 12, 27, 408, lime);
     label(location, 1008, bottom + 12, 27, 514, white, 'right');
@@ -159,9 +250,34 @@ export function drawPoster(ctx, { match, community, score, story, teams }, pitch
   label(score ? 'TIME' : 'DAY', 62, top + 396, 196, 965, lime, 'left', true);
   const center = (top + 410 + bottom - 245) / 2;
   if (score) {
-    label('TEAM A', 74, center + 20, 42, 175);
-    label(score.a + ' – ' + score.b, 540, center + 52, 150, 534, white, 'center');
-    label('TEAM B', 1006, center + 20, 42, 175, white, 'right');
+    // Keep the score on the team header line. Grow the scorer list downwards
+    // and slide the entire group up on busy score sheets.
+    const longest = Math.max(...scorers.map(list => list.length));
+    const columns = Math.max(1, Math.ceil(longest / (story ? 17 : 11)));
+    const rows = Math.ceil(longest / columns);
+    const lastLine = bottom - 240 - 36;
+    const firstLine = top + 516 + 86;
+    const gaps = Math.max(0, rows - 1);
+    const lineHeight = Math.min(46, (lastLine - firstLine) / Math.max(1, gaps));
+    const baseline = Math.min(center + 20 - rows * lineHeight * .42, lastLine - gaps * lineHeight - 86);
+    const size = Math.min(30, lineHeight * .72, 39 / Math.sqrt(columns));
+    const width = 456 / columns;
+    const kits = ['#86d9fb', '#ff9978'];
+    label('TEAM A', 74, baseline, 42, 200, kits[0]);
+    scoreline(540, baseline + 32, 150, 506, 'center');
+    label('TEAM B', 1006, baseline, 42, 200, kits[1], 'right');
+    scorers.forEach((list, side) => {
+      const dir = side ? -1 : 1;
+      const align = side ? 'right' : 'left';
+      list.forEach(({ name, count }, i) => {
+        const x = (side ? 1006 : 74) + dir * Math.floor(i / rows) * width;
+        const y = baseline + 86 + (i % rows) * lineHeight;
+        const countSpace = size * (.85 + .55 * String(count).length);
+        drawMark(ctx, x + dir * size * .45, y - size * .36, size * .93, true, kits[side]);
+        label(count, x + dir * size * 1.13, y, size, countSpace, kits[side], align);
+        label(name, x + dir * (size * 1.13 + countSpace), y, size, width - size * 1.13 - countSpace - 8, white, align);
+      });
+    });
   } else {
     label(format({ weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase(), 72, center + 30, 78, 550);
     label(format({ hour: 'numeric', minute: '2-digit' }).toUpperCase() + ' IST', 1008, center + 28, 46, 370, lime, 'right');

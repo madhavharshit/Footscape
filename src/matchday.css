@@ -2,7 +2,7 @@
 .match-type { margin-inline-start: 8px; font-weight: 750; font-size: 12px; }
 .match-class, .match-honours { display: grid; gap: 12px; min-width: 0; }
 .match-class { font-size: 14px; }
-.match-class p, .match-honours p, .match-honours details { font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.match-class p, .match-honours p { font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
 .match-switch {
   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 4px; isolation: isolate;
   border-radius: 24px; background: var(--surface-2); border: 1px solid var(--border-light);
@@ -30,8 +30,6 @@
 .match-honours a:hover { text-decoration: underline; }
 .match-honours a svg { vertical-align: middle; }
 .match-honours small { color: var(--text-secondary); font-size: 12px; font-weight: 750; }
-.match-honours summary { cursor: pointer; font-weight: 750; }
-.match-honours details p { margin-top: 8px; max-width: 82ch; }
 .honour-grid { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .honour-grid article {
   display: flex; flex-direction: column; gap: 5px; padding: clamp(12px,2vw,20px);

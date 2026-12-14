@@ -18,7 +18,7 @@ function useClock(deadlines) {
   return now;
 }
 
-export function SeasonAwards({ results, players, year, excluded }) {
+export function SeasonAwards({ results, players, year }) {
   const now = useClock(results.map(match => Date.parse(match.potm?.closesAt)));
   const awards = seasonAwards(results, players, now);
   const pending = results.filter(match => Date.parse(match.potm?.closesAt) > now);
@@ -31,19 +31,13 @@ export function SeasonAwards({ results, players, year, excluded }) {
         const Icon = icons[metric];
         return <article key={metric}>
           <Icon aria-hidden="true" size={22} /><h4>{title}</h4>
-          <strong>{leaders.length ? leaders.slice(0, 2).map(player => player.name).join(' · ') : 'Unclaimed'}</strong>
-          {leaders.length > 2 && <details><summary>+{leaders.length - 2} tied</summary>
-            {leaders.slice(2).map(player => <div key={player.id}>{player.name}</div>)}</details>}
+          <strong>{leaders.length > 2 ? 'Shared award' : leaders.map(player => player.name).join(' · ') || 'Unclaimed'}</strong>
           <span>{value}</span>
         </article>;
       })}
     </div>
     {pending.length > 0 && <p>Voting open · {pending.map(match =>
       <Link key={match.id} to={'/fixtures/' + match.id + '/summary'}>{match.title} ↗ </Link>)}</p>}
-    <details><summary>{results.length} counted · {excluded} {excluded === 1 ? 'friendly' : 'friendlies'} excluded · How it works</summary>
-      <p>Only completed season matches count. Kickoff determines the calendar year in India. Admins can change a match’s category from its recap. Friendlies stay in your career stats.</p>
-      <p>Players’ choice counts Player of the Match wins after voting closes. Tied winners each earn one win. Season awards can be shared, and zero totals earn no award.</p>
-    </details>
   </section>;
 }
 

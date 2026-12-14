@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Armchair, Check, Lock, Move, Plus, Unlock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { lineup, lineupName, matchLabels, moveIntent, pitchPoint } from '../utils/lineup';
+import { ballPath, bootPath, lacePath, stackLimit } from '../utils/contributionMarks';
 import { kitLayers } from '../utils/kit';
 import './Lineup.css';
 
@@ -34,10 +35,10 @@ function StatMark({ goal }) {
   return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     {goal ? <>
       <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M12 7l5 3.6-1.9 5.9H8.9L7 10.6zM9 2.4h6L12 5zm-7 7L4 5l1 4zm20 0L20 5l-1 4zM4 18l4-1 1 4zm16 0-4-1-1 4z"/>
+      <path d={ballPath}/>
     </> : <g transform="rotate(-30 12 12)">
-      <path d="M2 7q0-2 2-2l2 2q3 2 6-1l5 5 4 1.5q2 1 1 4H2zM3 17h3v2H3zm5 0h2v2H8zm7 0h2v2h-2zm4 0h2v2h-2z"/>
-      <path d="M11 8l-2 2m5 0-2 2m5 0-2 2" fill="none" stroke="white" strokeWidth="1.5" />
+      <path d={bootPath}/>
+      <path d={lacePath} fill="none" stroke="white" strokeWidth="1.5" />
     </g>}
   </svg>;
 }
@@ -45,7 +46,7 @@ function StatMark({ goal }) {
 function StatBadges({ goal = false, count }) {
   if (!count) return null;
   // Small stacks match the pitch graphic. Keep larger totals inside the player's lane.
-  const stacked = count <= 3;
+  const stacked = count <= stackLimit;
   return <span className={goal ? 'kit-tally goals' : 'kit-tally assists'} aria-hidden="true">
     {Array.from({ length: stacked ? count : 1 }, (_, i) =>
       <span className="kit-mark" key={stacked ? i : count}>

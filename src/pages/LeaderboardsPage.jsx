@@ -201,7 +201,7 @@ function Season({ fixtures, players, getScore, metric, setMetric }) {
         <div className="season-stack">
           <PlayerStandings players={season.players} metric={metric} setMetric={setMetric} memberIds={memberIds}
             empty="Player stats appear once a season match with assigned teams is completed." />
-          <SeasonAwards key={activeYear} results={results} players={season.players} year={activeYear} excluded={history.length - results.length} />
+          <SeasonAwards key={activeYear} results={results} players={season.players} year={activeYear} />
         </div>
         <section className="card season-panel" aria-labelledby="season-results">
           <div className="season-panel-heading"><h3 id="season-results"><CalendarDays size={19} aria-hidden="true" /> Match results</h3></div>
