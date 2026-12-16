@@ -94,6 +94,15 @@ app.use((error, req, res, next) => {
   res.status(500).json({ message: "Something went wrong on the server" });
 });
 
+httpServer.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    console.error(`Port ${PORT} is already in use. Check http://localhost:${PORT}/api/health before starting another Footscape server.`);
+  } else {
+    console.error("HTTP server error:", error.message);
+  }
+  process.exit(1);
+});
+
 connectDatabase().then(() => httpServer.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     sendFixtureReminders(io).catch((error) => console.error("Could not send fixture reminders:", error.message));
