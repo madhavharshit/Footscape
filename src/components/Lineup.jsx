@@ -134,7 +134,7 @@ export function Lineup(props) {
   const score = !match.bookings && (match.status === 'completed' || match.startedAt) ? getScore(match) : null;
   const past = match.status === 'completed';
   const manager = !match.bookings && (past ? currentUser?.isAdmin :
-    match.status === 'scheduled' && canHostFixture(currentUser, match));
+    match.status === 'scheduled' && canHostFixture(currentUser));
   const kickoff = match.liveTracking === false ? Date.parse(match.dateTime) : NaN;
   const now = useClock([kickoff]);
   const canScore = manager && Boolean(past || match.startedAt || now >= kickoff);

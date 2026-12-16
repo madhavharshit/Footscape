@@ -7,7 +7,7 @@ import { BottomSheet } from './BottomSheet';
 import { CommunityPlayerName, PlayerLink } from './CommunityPlayer';
 import { Avatar } from './shared';
 import { Dropdown } from './Dropdown';
-import { canHostFixture, useApp } from '../context/AppContext';
+import { useApp } from '../context/AppContext';
 import { AdminConfirmation } from './AdminConfirmation';
 import { potmWinners, seasonAwards, seasonYear } from '../utils/communitySeason';
 
@@ -86,7 +86,7 @@ export function MatchAwards({ fixture, players }) {
   const [error, setError] = useState('');
   const { counts = {}, closesAt, winnerId, decidedAt } = fixture.potm || {};
   const official = players.find(player => player.id === winnerId);
-  const canDecide = !winnerId && players.length > 0 && canHostFixture(currentUser, fixture);
+  const canDecide = !winnerId && players.length > 0 && currentUser.isAdmin;
   const now = useClock([Date.parse(closesAt)]);
   const open = Date.parse(closesAt) > now;
   const choices = players.filter(player => player.id !== currentUser.id);

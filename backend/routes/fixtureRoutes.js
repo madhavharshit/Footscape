@@ -5,6 +5,7 @@ const { isObjectIdOrHexString } = require("mongoose");
 const Membership = require("../models/Membership");
 const User = require("../models/User");
 const authenticate = require("../middleware/authenticate");
+const { canManageFixtures } = require("../utils/communityRoles.mjs");
 const { lockCommunity } = require("../utils/communityWrite");
 const { newGuest, saveGuest } = require("../utils/guest");
 const { scoreFromPlay, idOf, populateFixture, serializeFixture, forMember, voteDeadline, VOTING_WINDOW_MS } = require("../utils/fixture");
@@ -25,7 +26,8 @@ function emitFixture(req, fixture) {
   req.app.get("io")?.to(`community:${fixture.communityId}`).emit("fixture:updated", fixture);
 }
 
-const canHost = (fixture, user, membership) => membership && (membership.role === "admin" || idOf(fixture.createdBy) === idOf(user));
+// Authorship is historical. A demoted organizer loses match controls too.
+const canHost = membership => canManageFixtures(membership?.role);
 const beforeKickoff = fixture => fixture.status === "scheduled" && !fixture.startedAt;
 const rosterVersion = fixture => fixture.__v ?? { $exists: false };
 const kickoffTime = new Intl.DateTimeFormat("en-IN", {
@@ -92,19 +94,19 @@ function rosterConflict(res) {
   return res.status(409).json({ message: "The match changed while saving. Please try again." });
 }
 
-async function updateRoster(req, res, change, adminOnly = false) {
+async function updateRoster(req, res, change, changingCapacity = false) {
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const fixture = await Fixture.findById(req.params.fixtureId);
     if (!fixture) return res.status(404).json({ message: "Fixture not found" });
 
     const membership = await membershipFor(req.user._id, fixture.community);
-    if (!membership || (adminOnly && !canHost(fixture, req.user, membership))) {
-      return res.status(403).json({ message: adminOnly ? "Only the host or a community admin can change the player limit." : "You are not a member of this community" });
+    if (!membership || (changingCapacity && !canHost(membership))) {
+      return res.status(403).json({ message: changingCapacity ? "Only community admins and moderators can change the player limit." : "You are not a member of this community" });
     }
     if (!beforeKickoff(fixture)) {
       return res.status(409).json({ message: "Team selection closes at kickoff." });
     }
-    if (adminOnly && fixture.playersPerSide != null) {
+    if (changingCapacity && fixture.playersPerSide != null) {
       return res.status(409).json({ message: "Edit the match format to change the player limit." });
     }
     if (change.capacity != null && change.capacity < fixture.rsvp.length) {
@@ -188,8 +190,8 @@ function editError(fixture, membership, req) {
 }
 
 function canScore(req, res, fixture, membership) {
-  if (!canHost(fixture, req.user, membership)) {
-    res.status(403).json({ message: "Only the host or a community admin can record events." });
+  if (!canHost(membership)) {
+    res.status(403).json({ message: "Only community admins and moderators can record events." });
     return false;
   }
   const error = editError(fixture, membership, req);
@@ -238,7 +240,7 @@ router.get("/community/:communityId", async (req, res, next) => {
 router.post("/community/:communityId", async (req, res, next) => {
   try {
     const membership = await membershipFor(req.user._id, req.params.communityId);
-    if (!membership || membership.role !== "admin") return res.status(403).json({ message: "Only community admins can create fixtures" });
+    if (!canHost(membership)) return res.status(403).json({ message: "Only community admins and moderators can create fixtures." });
     const details = fixtureDetails(req.body || {});
     if (details.error) return res.status(400).json({ message: details.error });
     const capacity = details.playersPerSide == null ? req.body?.capacity ?? null : details.playersPerSide * 2;
@@ -247,12 +249,12 @@ router.post("/community/:communityId", async (req, res, next) => {
       const community = await lockCommunity({ _id: req.params.communityId }, session);
       if (!community) return null;
       const currentMembership = await Membership.findOne({ user: req.user._id, community: community._id }).session(session);
-      if (currentMembership?.role !== "admin") return null;
+      if (!canHost(currentMembership)) return null;
       const [created] = await Fixture.create([{ community: community._id, createdBy: req.user._id,
         ...details, capacity }], { session });
       return created;
     });
-    if (!fixture) return res.status(403).json({ message: "Only community admins can create fixtures" });
+    if (!fixture) return res.status(403).json({ message: "Only community admins and moderators can create fixtures." });
     const result = serializeFixture(fixture);
     emitFixture(req, result);
     await notifyFixture(req, fixture, "fixture-created", "New fixture announced",
@@ -265,8 +267,8 @@ router.patch("/:fixtureId", async (req, res) => {
   const fixture = await Fixture.findById(req.params.fixtureId);
   if (!fixture) return res.status(404).json({ message: "Fixture not found" });
   const membership = await membershipFor(req.user._id, fixture.community);
-  if (!canHost(fixture, req.user, membership)) {
-    return res.status(403).json({ message: "Only the host or a community admin can edit this match." });
+  if (!canHost(membership)) {
+    return res.status(403).json({ message: "Only community admins and moderators can edit this match." });
   }
   const denied = editError(fixture, membership, req);
   if (denied) return res.status(denied.status).json({ message: denied.message });
@@ -315,8 +317,10 @@ router.patch("/:fixtureId", async (req, res) => {
 async function changeKickoff(req, res, cancelling) {
   const fixture = await Fixture.findById(req.params.fixtureId);
   if (!fixture) return res.status(404).json({ message: "Fixture not found" });
-  if (!canHost(fixture, req.user, await membershipFor(req.user._id, fixture.community))) {
-    return res.status(403).json({ message: "Only the host or a community admin can control kickoff." });
+  const membership = await membershipFor(req.user._id, fixture.community);
+  if (cancelling && membership?.role !== "admin") return res.status(403).json({ message: "Only community admins can call off matches." });
+  if (!canHost(membership)) {
+    return res.status(403).json({ message: "Only community admins and moderators can control kickoff." });
   }
   if (!cancelling && fixture.liveTracking === false) {
     return res.status(409).json({ message: "Live tracking is off for this match." });
@@ -363,8 +367,8 @@ router.patch("/:fixtureId/potm/final", async (req, res) => {
   }
   const fixture = await Fixture.findById(req.params.fixtureId);
   if (!fixture) return res.status(404).json({ message: "Fixture not found." });
-  if (!canHost(fixture, req.user, await membershipFor(req.user._id, fixture.community))) {
-    return res.status(403).json({ message: "Only the host or a community admin can decide this award." });
+  if ((await membershipFor(req.user._id, fixture.community))?.role !== "admin") {
+    return res.status(403).json({ message: "Only community admins can decide this award." });
   }
   if (fixture.status !== "completed") return res.status(409).json({ message: "Finish the match first." });
   if (fixture.potmWinner) return res.status(409).json({ message: "The winner has already been confirmed." });
@@ -465,8 +469,8 @@ router.patch("/:fixtureId/lineup", async (req, res) => {
   const f = await Fixture.findById(req.params.fixtureId);
   if (!f) return res.status(404).json({ message: "Fixture unavailable." });
   const membership = await membershipFor(req.user._id, f.community);
-  if (!canHost(f, req.user, membership)) {
-    return res.status(403).json({ message: "Host access required." });
+  if (!canHost(membership)) {
+    return res.status(403).json({ message: "Only community admins and moderators can manage the lineup." });
   }
   const { revision, locked, side, targetSide = side, captain, formation, player, slot } = req.body || {};
   const error = editError(f, membership, req);
@@ -554,7 +558,7 @@ router.post("/:fixtureId/guests", async (req, res) => {
     const fixture = await Fixture.findById(req.params.fixtureId).session(session);
     if (!fixture) return { status: 404, message: "Match unavailable." };
     const member = await Membership.findOne({ community: fixture.community, user: req.user._id }).session(session);
-    if (!canHost(fixture, req.user, member)) return { status: 403, message: "Host access required." };
+    if (!canHost(member)) return { status: 403, message: "Only community admins and moderators can manage the lineup." };
     const denied = editError(fixture, member, req);
     if (denied) return denied;
     const guest = newGuest(req.body?.name, fixture.community, req.user._id);
@@ -585,7 +589,7 @@ router.patch("/:fixtureId/teams", async (req, res) => {
     const fixture = await Fixture.findById(req.params.fixtureId, null, { session });
     if (!fixture) return { status: 404, message: "Fixture not found." };
     const membership = await Membership.findOne({ user: req.user._id, community: fixture.community }, null, { session });
-    if (!canHost(fixture, req.user, membership)) return { status: 403, message: "Only the host or a community admin can edit teams." };
+    if (!canHost(membership)) return { status: 403, message: "Only community admins and moderators can edit teams." };
     const denied = editError(fixture, membership, req);
     if (denied) return denied;
     const correcting = fixture.status === "completed";
@@ -696,7 +700,7 @@ router.patch("/:fixtureId/timer", async (req, res, next) => {
     const fixture = await Fixture.findById(req.params.fixtureId);
     if (!fixture) return res.status(404).json({ message: "Fixture not found" });
     const membership = await membershipFor(req.user._id, fixture.community);
-    if (!canHost(fixture, req.user, membership)) return res.status(403).json({ message: "Only the host or a community admin can control the timer." });
+    if (!canHost(membership)) return res.status(403).json({ message: "Only community admins and moderators can control the timer." });
     if (fixture.liveTracking === false) return res.status(409).json({ message: "This fixture has no timer." });
     if (!ensureStarted(res, fixture)) return;
     if (typeof req.body?.pause !== "boolean") return res.status(400).json({ message: "Choose whether to pause the timer." });
@@ -794,8 +798,8 @@ router.patch("/:fixtureId/result", async (req, res, next) => {
   try {
     const fixture = await Fixture.findById(req.params.fixtureId);
     if (!fixture) return res.status(404).json({ message: "Fixture not found" });
-    if (!canHost(fixture, req.user, await membershipFor(req.user._id, fixture.community))) {
-      return res.status(403).json({ message: "Only the host or a community admin can record the result." });
+    if (!canHost(await membershipFor(req.user._id, fixture.community))) {
+      return res.status(403).json({ message: "Only community admins and moderators can record the result." });
     }
     if (!ensureEditable(res, fixture)) return;
     if (fixture.liveTracking !== false || fixture.startedAt) {
@@ -837,7 +841,7 @@ router.patch("/:fixtureId/end", async (req, res, next) => {
     const fixture = await Fixture.findById(req.params.fixtureId);
     if (!fixture) return res.status(404).json({ message: "Fixture not found" });
     const membership = await membershipFor(req.user._id, fixture.community);
-    if (!canHost(fixture, req.user, membership)) return res.status(403).json({ message: "Only the host or a community admin can end a match." });
+    if (!canHost(membership)) return res.status(403).json({ message: "Only community admins and moderators can end a match." });
     if (!ensureStarted(res, fixture)) return;
     if (fixture.liveTracking === false && (!fixture.teams.A.length || !fixture.teams.B.length)) {
       return res.status(409).json({ message: "Assign players to both sides before ending the match." });

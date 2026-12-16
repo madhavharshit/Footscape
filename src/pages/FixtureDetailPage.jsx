@@ -19,7 +19,7 @@ export function FixtureDetailPage({ params, navigate }) {
   const status = getStatus(fixture);
   if (status === 'past') return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
   if (status === 'live') return <LiveMatchPage params={params} navigate={navigate} />;
-  const canHost = canHostFixture(currentUser, fixture);
+  const canHost = canHostFixture(currentUser);
   const liveTracking = fixture.liveTracking !== false;
 
   const date = new Date(fixture.dateTime);
@@ -73,7 +73,7 @@ export function FixtureDetailPage({ params, navigate }) {
         <FixtureAttendance fixture={fixture} onManageTeams={handleManageTeams} />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {canHost && <button type="button" className="btn admin-danger-button" disabled={pending}
+          {currentUser.isAdmin && <button type="button" className="btn admin-danger-button" disabled={pending}
             onClick={() => { setError(''); setCallingOff(true); }}><XCircle size={17} /> Call off match</button>}
           <DeleteFixture fixture={fixture} />
         </div>

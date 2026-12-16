@@ -160,7 +160,7 @@ router.delete("/communities/:communityId/members/:userId", async (req, res) => {
   const result = await User.db.transaction(async session => {
     const community = await Community.findById(req.params.communityId).session(session);
     if (!community) return { status: 404, message: "Community not found." };
-    if (id(community.admin) === req.params.userId) return { status: 400, message: "The community lead cannot be removed." };
+    if (id(community.admin) === req.params.userId.toLowerCase()) return { status: 400, message: "The community lead cannot be removed." };
     const removed = await Membership.findOneAndDelete({
       community: community.id, user: req.params.userId,
     }, { session }).populate("user", "name");

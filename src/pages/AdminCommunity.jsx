@@ -4,6 +4,7 @@ import { ArrowLeft, Search, ShieldCheck, Trash2, UserMinus, UserPlus } from 'luc
 import { Link, useNavigate } from 'react-router-dom';
 import { AdminConfirmation } from '../components/AdminConfirmation';
 import { useApp } from '../context/AppContext';
+import { roleLabels } from '../../backend/utils/communityRoles.mjs';
 import { apiRequest } from '../services/api';
 
 export function AdminCommunity({ communityId }) {
@@ -100,7 +101,8 @@ export function AdminCommunity({ communityId }) {
             {members.map(member => <li className="card admin-row admin-member-row" key={member.id}>
               <div className="avatar admin-avatar">{member.name.trim().slice(0, 1).toUpperCase()}</div>
               <div className="admin-row-main"><strong>{member.name}</strong><span>{member.isGuest ? 'Community guest' : member.email}</span></div>
-              {member.isLead ? <span className="admin-role-pill">Community lead</span> : <div className="admin-member-actions">
+              {member.isLead ? <span className="admin-role-pill">Host</span> : <div className="admin-member-actions">
+                {!member.isGuest && <span className="admin-role-pill">{roleLabels[member.role]}</span>}
                 {!member.isGuest && <button type="button" className="admin-icon-button" aria-label={`Make ${member.name} community lead`} disabled={pending}
                   onClick={() => setConfirmation({ type: 'lead', member })}><ShieldCheck size={17} /></button>}
                 <button type="button" className="admin-icon-button admin-danger-icon" aria-label={`Remove ${member.name}`} disabled={pending}

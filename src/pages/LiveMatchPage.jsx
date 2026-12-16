@@ -73,7 +73,7 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
 
   if (!fixture) return null;
   const timed = fixture.liveTracking !== false;
-  const host = canHostFixture(currentUser, fixture);
+  const host = canHostFixture(currentUser);
   const matchStatus = getStatus(fixture);
   if (correcting && (fixture.status !== 'completed' || !currentUser?.isAdmin)) {
     return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;

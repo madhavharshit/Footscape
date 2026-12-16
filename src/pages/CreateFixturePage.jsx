@@ -10,7 +10,7 @@ const localDateTime = date => new Date(date.getTime() - date.getTimezoneOffset()
 
 export function CreateFixturePage({ navigate }) {
   const { community, currentUser } = useApp();
-  if (!community || !currentUser.isAdmin) return <Navigate to="/home" replace />;
+  if (!community || !canHostFixture(currentUser)) return <Navigate to="/home" replace />;
   return <FixtureForm navigate={navigate} />;
 }
 
@@ -19,7 +19,7 @@ export function EditFixturePage({ params, navigate }) {
   const fixture = getFixture(params.fixtureId);
   if (!fixture) return null;
   const correcting = fixture.status === 'completed' && currentUser.isAdmin;
-  if (!correcting && (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || fixture.startedAt)) {
+  if (!correcting && (!canHostFixture(currentUser) || fixture.status !== 'scheduled' || fixture.startedAt)) {
     return <Navigate to={`/fixtures/${fixture.id}`} replace />;
   }
   return <FixtureForm key={fixture.id} navigate={navigate} fixture={fixture} />;

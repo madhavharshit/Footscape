@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { apiRequest, clearAuthToken, getAuthToken, setAuthToken } from '../services/api';
+import { canManageFixtures } from '../../backend/utils/communityRoles.mjs';
 
 const AppContext = createContext(null);
 const ACTIVE_COMMUNITY_KEY = 'footscape.activeCommunityId';
@@ -11,7 +12,7 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:8000';
 const newestNotificationFirst = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
   (a.id === b.id ? 0 : a.id > b.id ? -1 : 1);
 
-export const canHostFixture = (user, fixture) => Boolean(user && (user.isAdmin || user.id === fixture.createdBy));
+export const canHostFixture = user => canManageFixtures(user?.communityRole);
 
 export function AppProvider({ children }) {
   const [authenticatedUser, setAuthenticatedUser] = useState(null);
@@ -157,7 +158,10 @@ export function AppProvider({ children }) {
       if (!communityId) return;
       apiRequest(`/communities/${communityId}`)
         .then(data => {
-          if (socket.connected && localStorage.getItem(ACTIVE_COMMUNITY_KEY) === communityId) setPlayers(data.members);
+          if (socket.connected && localStorage.getItem(ACTIVE_COMMUNITY_KEY) === communityId) {
+            setPlayers(data.members);
+            setCommunity(data.community);
+          }
         })
         .catch(() => {});
     };
@@ -281,14 +285,22 @@ export function AppProvider({ children }) {
     }
     return guest;
   }, []);
-  const updateMemberNickname = useCallback(async (communityId, playerId, nickname) => {
+  const manageMember = useCallback(async (communityId, playerId, action, value) => {
     const token = getAuthToken();
-    const result = await apiRequest(`/communities/${communityId}/members/${playerId}/nickname`, {
-      method: 'PATCH', body: JSON.stringify({ nickname }),
-    });
+    const remove = action === 'remove';
+    const path = `/communities/${communityId}/members/${playerId}`;
+    const result = remove
+      ? await apiRequest(path, { method: 'DELETE' })
+      : await apiRequest(path + '/' + action, { method: 'PATCH', body: JSON.stringify({ [action]: value }) });
     if (token === getAuthToken() && localStorage.getItem(ACTIVE_COMMUNITY_KEY) === communityId) {
-      setPlayers(current => current.map(player => player.id === playerId ? { ...player, nickname: result.nickname } : player));
+      setPlayers(current => remove ? current.filter(player => player.id !== playerId)
+        : current.map(player => player.id === playerId ? { ...player, ...result } : player));
     }
+  }, []);
+  const renameCommunity = useCallback(async (id, name) => {
+    const result = await apiRequest(`/communities/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) });
+    setCommunity(current => current?.id === id ? { ...current, name: result.name } : current);
+    setCommunities(current => current.map(item => item.id === id ? { ...item, name: result.name } : item));
   }, []);
   const updateName = useCallback(async name => {
     const result = await apiRequest('/users/me/name', { method: 'PATCH', body: JSON.stringify({ name }) });
@@ -301,7 +313,7 @@ export function AppProvider({ children }) {
     catch (error) { return { ok: false, message: error.message }; }
   }, [loadCommunity]);
 
-  const currentUser = useMemo(() => authenticatedUser && ({ ...authenticatedUser, isAdmin: community?.isAdmin || false }), [authenticatedUser, community]);
+  const currentUser = useMemo(() => authenticatedUser && ({ ...authenticatedUser, communityRole: community?.role, isAdmin: community?.isAdmin || false }), [authenticatedUser, community]);
   const getStatus = useCallback((fixture) => {
     if (['completed', 'abandoned', 'cancelled'].includes(fixture.status)) return 'past';
     return fixture.startedAt ? 'live' : 'upcoming';
@@ -392,6 +404,6 @@ export function AppProvider({ children }) {
     publicProfile ? `/leaderboards/players/${playerId}` : `/users/${playerId}/profile`, { signal },
   ), []);
 
-  return <AppContext.Provider value={{ updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, loadNotifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, addCommunityGuest, updateMemberNickname, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, loadNotifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, addCommunityGuest, manageMember, renameCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

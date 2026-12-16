@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Medal, ArrowUpRight, UsersRound, CalendarDays, MapPin, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useApp } from '../context/AppContext';
+import { canHostFixture, useApp } from '../context/AppContext';
 import { Dropdown } from '../components/Dropdown';
 import { NotificationCenter } from '../components/NotificationCenter';
 import { BrandMark } from '../components/Navigation';
@@ -60,7 +60,7 @@ export function HomePage({ navigate }) {
           <Dropdown leadingIcon={<UsersRound className="dropdown-leading-icon" size={18} />} className="community-select" label="Current community" value={community.id}
             onChange={value => value === 'connect' ? navigate('/connect') : selectCommunity(value)}
             options={[...communities.map(item => ({ value: item.id, label: item.name })), { value: 'connect', label: 'Create or join a community…' }]} />
-          {currentUser.isAdmin && <Link className="btn btn-primary" to="/fixtures/new"><Plus size={17} /> Create fixture</Link>}
+          {canHostFixture(currentUser) && <Link className="btn btn-primary" to="/fixtures/new"><Plus size={17} /> Create fixture</Link>}
         </div>
         {ballots.map(match => <Link className="open-ballot" key={match.id} to={'/fixtures/' + match.id + '/summary'}>
           <Medal size={19} /><span>Vote for Player of the Match · {match.title}</span><ArrowUpRight size={18} />

@@ -24,9 +24,22 @@ Footscape brings local football games, team organisation and season stats togeth
 
 **Playing solo?** Search public matches by venue or city and reserve a place on either side. You can join without a community. Free games confirm immediately, while paid bookings confirm after payment capture.
 
+## Community roles
+
+Open **Community → Members** and select the pencil beside a name. Choose a role and select **Save role**. Select **Member** to revoke management access. A role applies only to the selected community. Guest profiles cannot receive roles.
+
+| Role | Permissions |
+| --- | --- |
+| Host | All Admin permissions. Only the host can appoint, demote or remove Admins. The host cannot be reassigned or removed from the member list. |
+| Admin | All Moderator permissions. Can appoint, demote and remove Moderators, rename the community, call off or delete fixtures, correct past results and confirm awards. |
+| Moderator | Can edit regular members’ nicknames, remove regular members, schedule fixtures, manage lineups and run live matches. |
+| Member | Can join matches, view standings and vote. |
+
+Removing a member clears their attendance for upcoming community fixtures and keeps past results. A demoted organizer loses management access even for fixtures they created. Community roles never grant platform administration privileges.
+
 ## Keep a player’s history together
 
-- Community admins can add a guest below **Community → Members**. Hosts can use **Manage Teams → Add a guest** to create a player and assign a side in one step. Both options save a reusable community member.
+- Community admins can add a guest under **Community → Invite teammates**. Hosts can use **Manage Teams → Add a guest** to create a player and assign a side in one step. Both options save a reusable community member.
 - **Community → Link guest history** lets the guest’s creator or a community admin transfer the record once the player joins with their own account.
 - **Profile** lets players edit their display name. To combine two accounts, sign in to the account to keep, select **Merge Accounts**, verify both inboxes, then confirm deletion of the old account. Shared appearances count once. Conflicting teams or duplicate active bookings stop the transfer.
 

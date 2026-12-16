@@ -67,7 +67,7 @@ async function migratePlayer(source, target, session) {
     communities.add(idOf(row.community));
     const existing = await Membership.findOne({ community: row.community, user: to }).session(session);
     if (existing) {
-      if (row.role === "admin") existing.role = "admin";
+      if (row.role === "admin" || (row.role === "moderator" && existing.role === "member")) existing.role = row.role;
       if (!existing.nickname && row.nickname) existing.nickname = row.nickname;
       existing.updatedAt = new Date();
       await existing.save({ session });

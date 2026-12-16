@@ -139,6 +139,7 @@ test("admin actions protect admins and leads, update membership, revoke accounts
   assert.equal(blocked.body.code, "COMMUNITY_LEAD");
   assert.deepEqual(blocked.body.details.communities, [{ id: community.id, name: community.name }]);
   assert.equal((await request(admin, "DELETE", `${detail}/members/${lead.id}`)).status, 400);
+  assert.equal((await request(admin, "DELETE", `${detail}/members/${lead.id.toUpperCase()}`)).status, 400);
 
   assert.equal((await request(admin, "POST", `${detail}/members`, { identifier: player.email })).status, 201);
   assert.equal((await request(admin, "POST", `${detail}/members`, { identifier: player.email })).status, 409);

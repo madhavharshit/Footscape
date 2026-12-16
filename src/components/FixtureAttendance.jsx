@@ -28,7 +28,7 @@ export function FixtureAttendance({ fixture, onManageTeams }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const open = !fixture.lineupLocked && fixture.status === 'scheduled' && !fixture.startedAt;
-  const canHost = canHostFixture(currentUser, fixture);
+  const canHost = canHostFixture(currentUser);
 
   const { capacity, rsvpIds, teams, waitlistIds = [] } = fixture;
   const side = ['A', 'B'].find(team => teams[team].includes(currentUser.id));
