@@ -127,7 +127,7 @@ export function CommunityPage({ navigate }) {
             options={communities.map(item => ({ value: item.id, label: item.name }))}
             onChange={id => { setCopyMessage(''); selectCommunity(id); }} />}
         </section>
-        <div className="club-tools">
+        <div className="club-tools" key={community.id}>
           <section className="card community-invites">
             <h3>Invite teammates</h3>
             <p role="status">{copyMessage || 'Share the invite link or send this code to your teammates.'}</p>
@@ -137,15 +137,15 @@ export function CommunityPage({ navigate }) {
                 <Copy size={16} aria-hidden="true" /> Copy code
               </button>
             </div>
-            <ShareButton key={community.id} label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
+            <ShareButton label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
               path={`/share/invite/${community.id}/${encodeURIComponent(community.inviteCode)}/${players.length}`} />
           </section>
-          <Link className="btn btn-secondary" to="/leaderboards?scope=community"><Trophy size={18} /> Season awards &amp; standings <ChevronRight size={16} /></Link>
-        </div>
-        <div className="community-roster" key={community.id}>
-          <CommunityMembers community={community} players={players} navigate={navigate} />
           {community.isAdmin && <CommunityGuest communityId={community.id} />}
           <GuestLinker />
+          <Link className="btn btn-secondary" to="/leaderboards?scope=community"><Trophy size={18} /> Season awards &amp; standings <ChevronRight size={16} /></Link>
+        </div>
+        <div className="community-roster">
+          <CommunityMembers key={community.id} community={community} players={players} navigate={navigate} />
         </div>
       </>}
     </main>
