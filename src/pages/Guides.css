@@ -44,8 +44,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(155deg,#060b0577,#091008eb),url('/brand/pitch.webp') 60% center / cover;
-  box-shadow: inset 0 0 0 1px #ffffff20;
+  background: linear-gradient(155deg,#060b0577,#091008eb),url('/brand/pitch.webp') 60% center / cover no-repeat;
 }
 .guide-art::before {
   content: '';

@@ -133,31 +133,49 @@
   --border: #ffffff47;
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   color: var(--chalk);
-  border: 1px solid #ffffff20;
+  border: 0;
   border-radius: clamp(18px, 2vw, 28px);
   padding: clamp(24px, 3.6vw, 48px);
-  background: linear-gradient(100deg, #081009fa 5%, #0a110bce 48%, #09110b58),
-    url('/brand/pitch.webp') center 49% / cover;
+  background: radial-gradient(ellipse at left bottom, #1c2b17, #080e09 75%);
+}
+.pitch-banner::before, .banner-play {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.pitch-banner::before {
+  content: '';
+  inset: 0;
+  background: linear-gradient(100deg, #0c170efa 5%, #0a110bce 48%, #09110b58),
+    url('/brand/pitch.webp') center 49% / cover no-repeat;
+  mask-image: radial-gradient(ellipse 70% 90% at 62% 50%, black 32%, transparent),
+    radial-gradient(ellipse 22% 50% at right bottom, transparent 58%, black);
+  mask-composite: intersect;
 }
 .matchday-hero, .venue-intro {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  overflow: hidden;
-  background: radial-gradient(ellipse at left bottom, #22321b, #080e09 71%);
 }
+.matchday-hero::before, .venue-intro::before { content: none; }
 .matchday-hero { min-height: clamp(262px, 25vw, 332px); }
+.venue-intro { min-height: min(21vw, 265px); }
 .banner-play {
-  position: absolute;
-  z-index: -1;
   right: 0;
   top: 0;
-  width: 77%;
+  /* Keep the right goal in view when the banner is narrower than the pitch. */
+  aspect-ratio: 3 / 2;
+  min-width: 77%;
   height: 100%;
   color: var(--lime);
   mask-image: linear-gradient(90deg, transparent, #0007 28%, black 62%);
+}
+/* Fade the floodlight in photo coordinates so the fade follows the crop. */
+.banner-play image {
+  mask-image: radial-gradient(ellipse 19% 32% at right 84%, transparent 45%, black);
 }
 .banner-copy { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 15px; max-width: min(64%, 36rem); text-shadow: 0 1px 14px #06090790; }
 .pitch-label, .season-kicker, .venues-eyebrow {
@@ -229,8 +247,8 @@
 .venue-detail-hero h2, .club-heading h2 { margin-block: 12px 0; }
 .venue-detail-hero { display: flex; align-items: flex-end; min-height: clamp(190px, 24vw, 285px); }
 .venue-verified { color: var(--lime); border-color: #b2fa3955; }
-.recap-scoreboard.pitch-banner, .live-header.pitch-banner {
-  background: linear-gradient(#070e09d9,#080d09ed), url('/brand/pitch.webp') center 49% / cover;
+.recap-scoreboard.pitch-banner::before, .live-header.pitch-banner::before {
+  background-image: linear-gradient(#070e09d9,#080d09ed), url('/brand/pitch.webp');
 }
 
 /* Fixture lists, standings and club directories */
@@ -395,7 +413,7 @@
 @media (max-width: 740px) {
   .pitch-banner { padding: 22px; }
   .banner-copy { max-width: 100%; gap: 12px; }
-  .banner-play { width: 100%; mask-image: linear-gradient(80deg,#0001,#0004 60%,#0008); }
+  .banner-play { min-width: 100%; opacity: .48; }
   .banner-copy p { font-size: 14px; gap: 6px; }
   .banner-copy p span { margin-left: 0; }
   .matchday-hero { flex-direction: column; align-items: stretch; justify-content: center; }
