@@ -8,7 +8,7 @@ const Community = require("../models/Community");
 const Membership = require("../models/Membership");
 const routes = require("../routes/communityRoutes");
 
-test("only a matching community admin can edit nicknames and register a guest without a fixture", async t => {
+test("community admins can edit nicknames and register guests only in their own community", async t => {
   process.env.JWT_SECRET = "nickname-test-secret";
   const admin = new User({ name: "Captain", email: "captain@example.test" });
   const player = new User({ name: "Sidd", email: "sidd@example.test" });
@@ -24,18 +24,15 @@ test("only a matching community admin can edit nicknames and register a guest wi
   t.mock.method(Membership, "exists", ({ community, user, role }) => ({
     session: async () => role === "admin" && String(club(community)?.admin) === String(user),
   }));
-  t.mock.method(Membership, "findOne", async ({ community, user }) =>
-    String(user) === player.id ? roster.get(community) : null);
+  t.mock.method(Membership, "findOne", async ({ community, user }) => {
+    if (String(club(community)?.admin) === String(user)) return { user, role: "admin" };
+    if (String(user) !== player.id) return null;
+    const row = roster.get(community);
+    return { ...row, user: player._id, async save() { row.nickname = this.nickname; } };
+  });
   t.mock.method(Membership, "find", ({ community }) => ({
     populate: async () => [roster.get(String(community))],
   }));
-  t.mock.method(Membership, "updateOne", async ({ community, user }, update) => {
-    if (String(user) !== player.id || !roster.has(community)) return { matchedCount: 0 };
-    const row = roster.get(community);
-    if (update.$unset) delete row.nickname;
-    else row.nickname = update.$set.nickname;
-    return { matchedCount: 1 };
-  });
   const events = [];
   const app = express();
   app.set("io", { to: room => ({ emit: event => events.push([room, event]) }) });

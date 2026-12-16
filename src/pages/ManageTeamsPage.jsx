@@ -37,7 +37,7 @@ export function ManageTeamsPage({ params }) {
   const correcting = fixture.status === 'completed' && currentUser.isAdmin;
   const correctionRevision = correcting ? fixture.revision : undefined;
   const back = correcting ? fixturePath + '/summary' : fixturePath;
-  if (!correcting && (!canHostFixture(currentUser, fixture) || fixture.status !== 'scheduled' || (!fixture.startedAt && fixture.lineupLocked))) {
+  if (!correcting && (!canHostFixture(currentUser) || fixture.status !== 'scheduled' || (!fixture.startedAt && fixture.lineupLocked))) {
     return <Navigate to={back} replace />;
   }
 

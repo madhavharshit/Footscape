@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Trophy, ArrowLeft, ChevronRight, Pencil, UserPlus, UsersRound, Building2, Plus, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { assignableRoles, canManageMember, communityRole, roleLabels } from '../../backend/utils/communityRoles.mjs';
+import { AdminConfirmation } from '../components/AdminConfirmation';
 import { GuestLinker } from '../components/AccountSettings';
 import { useApp } from '../context/AppContext';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
@@ -41,60 +43,123 @@ function CommunityGuest({ communityId }) {
   </form>;
 }
 
-function CommunityMembers({ community, players, navigate }) {
-  const { updateMemberNickname } = useApp();
-  const [editing, setEditing] = useState(null);
-  const [nickname, setNickname] = useState('');
+const roleHelp = {
+  member: 'Can join fixtures and vote. This removes any management access.',
+  moderator: 'Can edit nicknames, remove regular members and run fixtures.',
+  admin: 'Can manage moderators, rename the community and delete fixtures. Only the host can manage admins.',
+};
+
+function MemberTools({ community, player, roles, removable, close, onSuccess }) {
+  const { manageMember } = useApp();
+  const [nickname, setNickname] = useState(player.nickname || '');
+  const [role, setRole] = useState(player.role);
+  const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function save(event) {
-    event.preventDefault();
+  async function save(action, value) {
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
-      await updateMemberNickname(community.id, editing, nickname);
-      setEditing(null);
+      await manageMember(community.id, player.id, action, value);
+      onSuccess(action === 'remove' ? `${player.name} was removed.`
+        : action === 'role' ? `${player.name}’s role changed to ${roleLabels[role]}.` : 'Nickname updated.');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
 
+  return <div className="nickname-form" aria-busy={busy}>
+    {roles.length > 0 && <div className="input-group">
+      <label htmlFor="member-role">Community role</label>
+      <div className="member-field">
+        <Dropdown id="member-role" label={`Role for ${player.name}`} value={role} disabled={busy}
+          options={roles.map(value => ({ value, label: roleLabels[value] }))} onChange={setRole} />
+        <button className="btn btn-primary" disabled={busy || role === player.role}
+          onClick={() => save('role', role)}>Save role</button>
+      </div>
+      {role !== player.role && <small>{roleHelp[role]}</small>}
+    </div>}
+    <form className="input-group" onSubmit={event => { event.preventDefault(); save('nickname', nickname); }}>
+      <label htmlFor="member-nickname">Nickname for {player.name}</label>
+      <div className="member-field">
+        <input className="input-field" id="member-nickname" maxLength={32} value={nickname} disabled={busy}
+          aria-describedby="member-nickname-hint" onChange={event => setNickname(event.target.value)} />
+        <button className="btn btn-secondary" disabled={busy || nickname === (player.nickname || '')}>Save nickname</button>
+      </div>
+      <small id="member-nickname-hint">Visible in this community. Leave blank to remove it.</small>
+    </form>
+    {!removing && error && <p className="form-error" role="alert">{error}</p>}
+    <div className="nickname-form-actions">
+      {removable && <button className="btn-ghost member-remove" disabled={busy}
+        onClick={() => { setError(''); setRemoving(true); }}>Remove member</button>}
+      <button className="btn-ghost" disabled={busy} onClick={close}>Close</button>
+    </div>
+    {removing && removable && <AdminConfirmation title={`Remove ${player.name}?`}
+      description={`They will lose access to ${community.name} and be removed from upcoming fixtures. Past results will stay intact.`}
+      actionLabel="Remove member" danger busy={busy} error={error}
+      onCancel={() => { setError(''); setRemoving(false); }} onConfirm={() => save('remove')} />}
+  </div>;
+}
+
+function CommunityMembers({ community, players, navigate, actor, viewerId }) {
+  const [editing, setEditing] = useState(null);
+  const [message, setMessage] = useState('');
   return <section className="card member-list community-members" aria-labelledby="member-list-heading">
     <h3 id="member-list-heading">Members <span>{players.length}</span></h3>
-    {players.map(player => <div className="community-member-item" key={player.id}>
-      <div className="community-member-actions">
-        <button type="button" className="community-member-row" onClick={() => navigate('player-profile', { playerId: player.id })}>
-          <div className="avatar">{player.initials}</div>
-          <CommunityPlayerName name={player.name} nickname={player.nickname} />
-          {player.isGuest && <span className="badge badge-upcoming">Guest</span>}
-          {player.isAdmin && <span className="badge badge-upcoming">Admin</span>}
-        </button>
-        {community.isAdmin && <button type="button" className="btn-ghost nickname-edit"
-          aria-label={`Edit nickname for ${player.name}`} aria-expanded={editing === player.id} disabled={busy}
-          onClick={() => { setEditing(editing === player.id ? null : player.id); setNickname(player.nickname || ''); setError(''); }}>
-          <Pencil size={16} aria-hidden="true" />
-        </button>}
-      </div>
-      {community.isAdmin && editing === player.id && <form className="nickname-form" onSubmit={save} aria-busy={busy}>
-        <div className="input-group">
-          <label htmlFor="member-nickname">Nickname for {player.name}</label>
-          <input className="input-field" id="member-nickname" maxLength={32} value={nickname} disabled={busy}
-            aria-describedby="member-nickname-hint" onChange={event => setNickname(event.target.value)} autoFocus />
-          <small id="member-nickname-hint">Visible in this community. Leave blank to remove it.</small>
+    {message && <p className="member-update" role="status">{message}</p>}
+    {players.map(player => {
+      const role = communityRole(community.adminId, player.id, player.role);
+      const removable = canManageMember(actor, role);
+      const editable = removable || (community.isAdmin && viewerId === player.id);
+      const expanded = editable && editing === player.id;
+      return <div className="community-member-item" key={player.id}>
+        <div className="community-member-actions">
+          <button type="button" className="community-member-row" onClick={() => navigate('player-profile', { playerId: player.id })}>
+            <div className="avatar">{player.initials}</div>
+            <CommunityPlayerName name={player.name} nickname={player.nickname} />
+            <span className={`member-role member-role-${role}`}>{player.isGuest ? 'Guest' : roleLabels[role]}</span>
+          </button>
+          {editable && <button type="button" className="btn-ghost nickname-edit"
+            aria-label={`Manage ${player.name}`} aria-expanded={expanded}
+            onClick={() => { setEditing(expanded ? null : player.id); setMessage(''); }}>
+            <Pencil size={16} aria-hidden="true" />
+          </button>}
         </div>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="nickname-form-actions">
-          <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save nickname'}</button>
-          <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
-        </div>
-      </form>}
-    </div>)}
+        {expanded && <MemberTools key={actor + role} community={community} player={player}
+          roles={player.isGuest ? [] : assignableRoles(actor, role)} removable={removable}
+          close={() => setEditing(null)} onSuccess={text => { setMessage(text); setEditing(null); }} />}
+      </div>;
+    })}
   </section>;
+}
+
+function RenameCommunity({ community }) {
+  const { renameCommunity } = useApp();
+  const [name, setName] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function save() {
+    setBusy(true);
+    try { await renameCommunity(community.id, name); setName(null); }
+    catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+  return <>
+    <button className="btn-ghost nickname-edit" aria-label="Rename community"
+      onClick={() => { setName(community.name); setError(''); }}><Pencil size={17} /></button>
+    {name !== null && <AdminConfirmation title="Rename community" description="All members will see the new name."
+      actionLabel="Save name" busy={busy} error={error} onCancel={() => setName(null)} onConfirm={save}>
+      <input className="input-field" aria-label="Community name" maxLength={100} value={name}
+        disabled={busy} onChange={event => setName(event.target.value)} />
+    </AdminConfirmation>}
+  </>;
 }
 
 export function CommunityPage({ navigate }) {
   const { community, communities, players, currentUser, selectCommunity } = useApp();
 
+  const actor = communityRole(community?.adminId, currentUser?.id, community?.role);
   const [copyMessage, setCopyMessage] = useState('');
   const copyableCode = community?.inviteCode.replace('-', '');
   const copyInvite = async () => {
@@ -119,8 +184,10 @@ export function CommunityPage({ navigate }) {
       </section> : <>
         <section className="pitch-banner club-heading">
           <div>
-            <span className="pitch-label">{currentUser.isAdmin ? 'Community admin' : 'Community member'}</span>
-            <h2>{community.name}</h2>
+            <span className="pitch-label">Community {roleLabels[actor]}</span>
+            <div className="community-name"><h2>{community.name}</h2>
+              {community.isAdmin && <RenameCommunity key={community.id} community={community} />}
+            </div>
           </div>
           {communities.length > 1 && <Dropdown label="Switch community" value={community.id}
             leadingIcon={<UsersRound size={17} className="dropdown-leading-icon" />}
@@ -145,7 +212,7 @@ export function CommunityPage({ navigate }) {
           <Link className="btn btn-secondary" to="/leaderboards?scope=community"><Trophy size={18} /> Season awards &amp; standings <ChevronRight size={16} /></Link>
         </div>
         <div className="community-roster">
-          <CommunityMembers key={community.id} community={community} players={players} navigate={navigate} />
+          <CommunityMembers actor={actor} viewerId={currentUser.id} key={community.id} community={community} players={players} navigate={navigate} />
         </div>
       </>}
     </main>

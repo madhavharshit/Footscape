@@ -154,6 +154,7 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   const community = new Community({ admin: organizer._id });
   const spectator = new User({ name: "Spectator" });
   const accounts = [organizer, player, supporter];
+  let playerRole = "member";
   t.mock.method(User, "findById", id => {
     const account = [...accounts, spectator].find(item => item.id === id);
     return Object.assign(Promise.resolve(account), { select: async () => account });
@@ -161,7 +162,7 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   t.mock.method(Community, "findOneAndUpdate", async () => community);
   t.mock.method(Fixture.db, "transaction", async callback => callback({ test: true }));
   t.mock.method(Membership, "findOne", ({ user }) => {
-    const membership = String(user) === spectator.id ? null : { role: String(user) === organizer.id ? "admin" : "member" };
+    const membership = String(user) === spectator.id ? null : { role: String(user) === organizer.id ? "admin" : String(user) === player.id ? playerRole : "member" };
     return Object.assign(Promise.resolve(membership), { session: async () => membership });
   });
   t.mock.method(Membership, "find", filter => ({
@@ -390,7 +391,7 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
   stored.get(fixture.id).endedAt = new Date(Date.now() - 86400001);
   assert.equal((await vote(player)).status, 409);
 
-  await t.test("the host or admin can make a final pick independent of the vote deadline", async () => {
+  await t.test("only current admins can make a final pick independent of the vote deadline", async () => {
     const choose = (id, nominee, actor, revision = stored.get(id).__v) =>
       request("PATCH", "/" + id + "/potm/final", { playerId: nominee.id, revision }, actor);
     assert.equal((await choose(fixture.id, organizer, player)).status, 403);
@@ -408,14 +409,37 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
       teams: { A: [organizer.id], B: [supporter.id] }, rsvp: [organizer.id, supporter.id],
       dateTime: new Date(), status: "scheduled", __v: 0 });
     stored.set(other.id, other.toObject());
+    assert.equal((await choose(other.id, supporter, player)).status, 403);
+    playerRole = "admin";
     assert.equal((await choose(other.id, supporter, player)).status, 409);
     Object.assign(stored.get(other.id), { status: "completed", endedAt: new Date() });
     const decisions = await Promise.all([choose(other.id, supporter, player), choose(other.id, organizer, organizer)]);
+    playerRole = "member";
     assert.deepEqual(decisions.map(r => r.status).sort(), [200, 409]);
     assert.equal((await request("PATCH", "/" + other.id + "/potm", { playerId: supporter.id })).status, 409);
     const event = broadcasts.filter(e => e.name === "fixture:updated" && e.data.id === other.id).at(-1);
     assert.equal(event.data.potm.winnerId, String(stored.get(other.id).potmWinner));
     assert.ok(!Object.hasOwn(event.data, "myVote"));
+  });
+
+  await t.test("moderators run fixtures but cannot cancel, delete, correct results or retain access after demotion", async t => {
+    playerRole = "moderator";
+    t.after(() => { playerRole = "member"; });
+    const match = (await (await request("POST", createPath, data, player)).json()).fixture;
+    const route = "/" + match.id;
+    const other = (await (await request("POST", createPath, data)).json()).fixture;
+    assert.equal((await request("PATCH", "/" + other.id, { venue: "New pitch" }, player)).status, 200);
+    assert.equal((await request("PATCH", "/" + other.id + "/start", {}, player)).status, 200);
+    assert.equal((await request("PATCH", route + "/cancel", {}, player)).status, 403);
+    t.mock.method(Membership, "findOneAndUpdate", async filter => {
+      assert.equal(filter.role, "admin");
+      return null;
+    });
+    assert.equal((await request("DELETE", route, undefined, player)).status, 403);
+    assert.equal((await request("PATCH", path, { correctionRevision: stored.get(fixture.id).__v, venue: "New" }, player)).status, 403);
+    playerRole = "member";
+    assert.equal((await request("PATCH", route, { venue: "Forbidden" }, player)).status, 403);
+    assert.equal((await request("POST", createPath, data, player)).status, 403);
   });
 
   const scheduled = (await (await request("POST", createPath, data)).json()).fixture;
@@ -560,7 +584,8 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
     assert.equal((await correct("/cards", { playerId: player.id, card: "yellow" }, "POST")).status, 201);
     assert.equal((await correct("/events", { message: "Corrected" }, "POST")).status, 201);
     assert.equal((await correct("/lineup", { revision: rev(), side: "A", player: player.id, targetSide: "B", slot: 0 })).status, 200);
-    assert.equal((await request("PATCH", url + "/potm/final", { playerId: organizer.id, revision: rev() }, player)).status, 200);
+    assert.equal((await request("PATCH", url + "/potm/final", { playerId: organizer.id, revision: rev() }, player)).status, 403);
+    assert.equal((await request("PATCH", url + "/potm/final", { playerId: organizer.id, revision: rev() }, organizer)).status, 200);
     const removed = (await (await correct("/teams", { playerId: organizer.id, team: null })).json()).fixture;
     assert.equal(removed.potm.winnerId, null);
     assert.ok(removed.potm.decidedAt);
