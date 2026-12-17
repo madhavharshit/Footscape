@@ -18,13 +18,8 @@
 .recap-scoreline strong, .recap-scoreline > span { font-size: clamp(34px, 10vw, 74px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.06em; }
 .recap-scoreline > span { color: var(--text-muted); }
 .recap-result { color: var(--text-secondary); font-weight: 750; }
-.recap-award, .recap-panel { padding: clamp(14px, 3vw, 22px); min-width: 0; }
-.recap-award { display: flex; gap: 12px; align-items: flex-start; border-color: var(--border); }
-.recap-award-icon { flex: none; display: grid; place-items: center; background: var(--green-light); color: var(--green); border-radius: 12px; width: 43px; height: 43px; }
-.recap-award h3, .recap-panel h3 { font-size: 17px; font-weight: 800; }
-.recap-award ul { list-style: none; margin: 6px 0; display: grid; gap: 4px; }
-.recap-award li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; }
-.recap-award li span, .recap-award p { color: var(--text-secondary); font-size: 13px; }
+.recap-panel { padding: clamp(14px, 3vw, 22px); min-width: 0; }
+.recap-panel h3 { font-size: 17px; font-weight: 800; }
 .recap-details { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .recap-details .recap-panel { padding-block: 10px; }
 .recap-details .recap-empty { margin: 12px 0; text-align: center; }

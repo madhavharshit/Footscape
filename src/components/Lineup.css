@@ -193,6 +193,14 @@
 
 /* Pin contributions to the shirt hem, independent of the length of the name. */
 .kit-graphic { position:relative; display:block; --mark:clamp(12px,min(2.05cqw,4.2cqh),19px) }
+/* Keep the award above the hem badges, even on the smallest shirts. */
+.kit-star {
+  position:absolute; left:76%; bottom:calc(var(--mark) + 3px);
+  width:calc(var(--mark) + 6px); height:calc(var(--mark) + 6px);
+  padding:2px; border-radius:50%; color:#ffda55; background:#182013;
+  box-shadow:0 0 0 1px #ffe38a, 0 2px 4px #00160faa;
+}
+.kit-content:has(.kit-star) b { color:#ffe38a; text-shadow:0 1px 3px #00160f }
 .kit-tally {
   display:flex; position:absolute; bottom:0; gap:0; color:#101915;
   font-size:calc(var(--mark) * .72); font-weight:850; font-variant-numeric:tabular-nums;

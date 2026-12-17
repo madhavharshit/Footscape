@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Lineup } from '../components/Lineup';
 import { RecapDetails } from '../components/RecapDetails';
 import { DeleteFixture } from '../components/DeleteFixture';
-import { CommunityPlayerName } from '../components/CommunityPlayer';
-import { ArrowLeft, CalendarDays, Goal, MapPin, Pencil, UsersRound, Trophy } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Goal, MapPin, Pencil, UsersRound } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { MatchPoster } from '../components/MatchPoster';
 import { MatchAwards } from '../components/MatchAwards';
@@ -23,7 +22,7 @@ export function MatchSummaryPage({ params }) {
   const completed = fixture.status === 'completed';
   const cancelled = fixture.status === 'cancelled';
   const score = getScore(fixture);
-  const { performances, awards, events } = matchRecap(fixture, getPlayer);
+  const { performances, events } = matchRecap(fixture, getPlayer);
   const date = new Date(fixture.dateTime);
   const place = [fixture.venue, fixture.city].filter(Boolean).join(' · ');
   const hasScore = !cancelled && (completed || Boolean(fixture.result) || performances.some(player => player.goals > 0));
@@ -66,25 +65,7 @@ export function MatchSummaryPage({ params }) {
         {completed && <MatchPoster match={fixture} community={community?.name} score={score} />}
       </>}
 
-      {completed && <>
-        <MatchAwards key={fixture.id} fixture={fixture} players={performances} />
-      </>}
-      {completed && <section className="card recap-award" aria-labelledby="recap-award-heading">
-        <span className="recap-award-icon"><Trophy size={22} aria-hidden="true" /></span>
-        <div>
-          <h3 id="recap-award-heading">Top contributors</h3>
-          {awards.length ? <>
-            <ul>{awards.map(player => <li key={player.id}>
-              <strong><CommunityPlayerName name={player.name} nickname={getPlayer(player.id)?.nickname} /></strong><span>{[
-                player.goals && `${player.goals} ${player.goals === 1 ? 'goal' : 'goals'}`,
-                player.assists && `${player.assists} ${player.assists === 1 ? 'assist' : 'assists'}`,
-              ].filter(Boolean).join(' · ')}</span>
-            </li>)}</ul>
-            <p>{awards.length > 1 ? 'Joint leaders · ' : ''}Highest combined goals and assists.</p>
-          </> : <p>No goals or assists recorded.</p>}
-        </div>
-      </section>}
-
+      {completed && <MatchAwards key={fixture.id} fixture={fixture} players={performances} />}
       {!completed && <MatchPoster match={fixture} community={community?.name} score={hasScore ? score : null} />}
       <DeleteFixture fixture={fixture} />
     </main>

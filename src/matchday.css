@@ -95,14 +95,13 @@ body:has(.poster-dialog[open]) { overflow: hidden; }
 .poster-dialog .share-control .btn { width:100%; color:var(--action); background:var(--green-light); }
 .poster-dialog .poster-actions > * { padding-inline:8px; font-size:14px; }
 
-.potm-decision, .potm-winner { padding: 14px 16px; border-radius: 16px; background: var(--green-light); }
-.potm-decision summary, .potm-winner { display: flex; align-items: center; gap: 10px; }
+.potm-decision { padding: 14px 16px; border-radius: 16px; background: var(--green-light); }
+.potm-decision summary { display: flex; align-items: center; gap: 10px; }
 .potm-decision summary { color: var(--green); cursor: pointer; font-weight: 800; font-size: 14px; list-style: none; }
 .potm-decision summary::-webkit-details-marker { display: none; }
 .potm-decision summary::after { content: '+'; margin-left: auto; font-size: 19px; line-height: 1; }
 .potm-decision[open] summary::after { content: '−'; }
 .potm-decision > p { margin-block: 10px; }
-.potm-winner strong { display: block; margin-top: 2px; font-size: 19px; letter-spacing: -.035em; }
 
 .honour-grid article { position: relative; overflow-wrap: anywhere; }
 .honour-grid .award-action {

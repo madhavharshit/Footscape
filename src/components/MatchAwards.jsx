@@ -9,7 +9,7 @@ import { Avatar } from './shared';
 import { Dropdown } from './Dropdown';
 import { useApp } from '../context/AppContext';
 import { AdminConfirmation } from './AdminConfirmation';
-import { potmWinners, seasonAwards, seasonYear } from '../utils/communitySeason';
+import { seasonAwards, seasonYear } from '../utils/communitySeason';
 
 const icons = { goals: Footprints, assists: Crosshair, appearances: UsersRound, wins: Medal };
 
@@ -85,14 +85,12 @@ export function MatchAwards({ fixture, players }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const { counts = {}, closesAt, winnerId, decidedAt } = fixture.potm || {};
-  const official = players.find(player => player.id === winnerId);
   const canDecide = !winnerId && players.length > 0 && currentUser.isAdmin;
   const now = useClock([Date.parse(closesAt)]);
-  const open = Date.parse(closesAt) > now;
+  const open = !winnerId && !decidedAt && Date.parse(closesAt) > now;
   const choices = players.filter(player => player.id !== currentUser.id);
   const tally = players.filter(player => counts[player.id]).sort((a,b) => counts[b.id] - counts[a.id]);
   const total = tally.reduce((sum, player) => sum + counts[player.id], 0);
-  const winners = potmWinners(fixture, now);
   const friendly = fixture.category === 'friendly';
   async function save(action, data) {
     setBusy(action);
@@ -103,31 +101,32 @@ export function MatchAwards({ fixture, players }) {
     finally { setBusy(''); }
   }
 
-  return <section className="card match-honours" aria-labelledby="ballot-heading">
-    <header><Medal size={22} /><h3 id="ballot-heading">Player of the match</h3>
-      <small>{decidedAt ? 'Voting closed' : <>{total} {total === 1 ? 'vote' : 'votes'}</>}</small></header>
-    {official ? <div className="potm-winner" role="status">
-      <Trophy size={23} aria-hidden="true" /><div><small>Final decision · Team {official.team}</small>
-        <strong>{official.name}</strong></div>
-    </div> : decidedAt ? <p role="status">The previous winner left the lineup. A new decision is needed.</p> : open ?
+  return <>
+    {open && <section className="card match-honours" aria-labelledby="ballot-heading">
+      <header><Medal size={22} /><h3 id="ballot-heading">Vote for Player of the Match</h3>
+        <small>{total} {total === 1 ? 'vote' : 'votes'}</small></header>
       <MatchVote key={fixture.myVote || 'new'} players={choices} closesAt={closesAt} myVote={fixture.myVote}
         busy={!!busy} onVote={playerId => save('potm', { playerId })} />
-    : <p role="status">{winners.length ? (winners.length > 1 ? 'Shared award' : 'Winner') + ' · ' +
-      tally.filter(p => winners.includes(p.id)).map(p => p.name).join(' & ') : 'Voting closed without an award.'}</p>}
-    {canDecide && <FinalPick fixture={fixture} players={players} busy={busy} onSave={save} error={error} />}
-    {!decidedAt && tally.map(player => <div className="vote-row" key={player.id}>
-      <span>{winners.includes(player.id) && <Trophy size={15} />} {player.name}</span><strong>{counts[player.id]}</strong>
-      <i aria-hidden="true" style={{ transform: 'scaleX(' + counts[player.id] / total + ')' }} />
-    </div>)}
-    <div className="result-category">
-      <div><strong>{friendly ? 'Friendly' : 'Season match'} · {seasonYear(fixture.dateTime)}</strong>
-        <p>{friendly ? 'Excluded from standings and awards.' : 'Counts toward standings and awards.'}</p></div>
-      {currentUser.isAdmin && <button className="btn btn-secondary" disabled={!!busy}
-        onClick={() => save('category', { category: friendly ? 'season' : 'friendly' })}>
-        {busy === 'category' ? 'Saving…' : friendly ? 'Count in season' : 'Mark as friendly'}
-      </button>}
-    </div>
+      {tally.map(player => <div className="vote-row" key={player.id}>
+        <span>{player.name}</span><strong>{counts[player.id]}</strong>
+        <i aria-hidden="true" style={{ transform: 'scaleX(' + counts[player.id] / total + ')' }} />
+      </div>)}
+    </section>}
+    {canDecide && <div className="match-honours">
+      {decidedAt && <p role="status">The previous winner left the lineup. A new decision is needed.</p>}
+      <FinalPick fixture={fixture} players={players} busy={busy} onSave={save} error={error} />
+    </div>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <Link to={'/leaderboards?scope=community&year=' + seasonYear(fixture.dateTime)}>View season awards <ArrowUpRight size={15} /></Link>
-  </section>;
+    <section className="match-honours" aria-label="Season controls">
+      <div className="result-category">
+        <div><strong>{friendly ? 'Friendly' : 'Season match'} · {seasonYear(fixture.dateTime)}</strong>
+          <p>{friendly ? 'Excluded from standings and awards.' : 'Counts toward standings and awards.'}</p></div>
+        {currentUser.isAdmin && <button className="btn btn-secondary" disabled={!!busy}
+          onClick={() => save('category', { category: friendly ? 'season' : 'friendly' })}>
+          {busy === 'category' ? 'Saving…' : friendly ? 'Count in season' : 'Mark as friendly'}
+        </button>}
+      </div>
+      <Link to={'/leaderboards?scope=community&year=' + seasonYear(fixture.dateTime)}>View season awards <ArrowUpRight size={15} /></Link>
+    </section>
+  </>;
 }

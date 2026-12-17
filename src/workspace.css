@@ -366,9 +366,8 @@
 .fixture-host-card .btn, .limit-fields .btn { padding-inline: 10px; font-size: 14px; }
 .result-score, .result-lineup { font-variant-numeric: tabular-nums; }
 .result-score strong { font-size: 32px; }
-.result-lineup h3, .recap-panel h3, .recap-award h3 { font-size: 20px; }
+.result-lineup h3, .recap-panel h3 { font-size: 20px; }
 .recap-scoreline strong { font-size: clamp(46px, 7vw, 78px); font-weight: 800; line-height: 1; letter-spacing: -.065em; }
-.recap-award { border-color: var(--green-muted); }
 .event-item strong { font-size: 12px; }
 .event-composer button { width: 44px; height: 44px; border-radius: 50%; }
 .event-item.goal { border-left-color: var(--green); }

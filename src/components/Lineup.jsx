@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Armchair, Check, ChevronDown, Lock, Move, Plus, Unlock } from 'lucide-react';
+import { Armchair, Check, ChevronDown, Lock, Move, Plus, Star, Unlock } from 'lucide-react';
 import { canHostFixture, useApp } from '../context/AppContext';
+import { potmWinners } from '../utils/communitySeason';
 import { useClock } from '../utils/useClock';
 import { PlayerSheet } from './PlayerSheet';
 import { lineup, lineupName, matchLabels, moveIntent, pitchPoint } from '../utils/lineup';
@@ -58,10 +59,11 @@ function StatBadges({ goal = false, count }) {
   </span>;
 }
 
-function PlayerKit({ player }) {
+function PlayerKit({ player, winner }) {
   return <span className="kit-content">
     <span className="kit-graphic">
       <Kit captain={player.captain} />
+      {winner && <Star className="kit-star" role="img" aria-label="Player of the Match" fill="currentColor" />}
       <StatBadges count={player.assists} />
       <StatBadges goal count={player.goals} />
     </span>
@@ -159,6 +161,8 @@ export function Lineup(props) {
 
 export function PitchLineup({ match, players, currentUser, score, busy, onPick, change, selected, onWait,
   onlySide, displayOnly = false, canScore = false }) {
+  const now = useClock([Date.parse(match.potm?.closesAt)]);
+  const winners = displayOnly && match.status === 'completed' ? (match.winnerIds ?? potmWinners(match, now)) : [];
   const viewer = currentUser?.id ?? null;
   const labels = matchLabels(match, players);
   const teams = lineup(match, players, labels);
@@ -238,11 +242,12 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
     if (displayOnly && !player) return null;
     const s = { ...card, side };
     const self = player?.id === viewer;
+    const winner = winners.includes(player?.id);
     const active = moving ? player && source?.player === player.id : selected?.side === side && selected.slot === slot;
     const canUse = !busy && (moving ? !held && !!(player || source) &&
       (!match.bookings || !source || source.side === side) : !!player || isOpen(s));
     const description = ['Team ' + side, role, player ? player.name : held ? 'Held' : isOpen(s) || moving ? 'Open' : 'Unavailable',
-      player?.nickname, player?.captain && 'Captain', self && 'You',
+      player?.nickname, player?.captain && 'Captain', self && 'You', winner && 'Player of the Match',
       player?.goals && (player.goals === 1 ? '1 goal' : player.goals + ' goals'),
       player?.assists && (player.assists === 1 ? '1 assist' : player.assists + ' assists')].filter(Boolean).join(' · ');
     const coords = point ? { '--x': point[0]*100+'%', '--y':point[1]*100+'%' } : {};
@@ -258,7 +263,7 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
       onPointerDown={e => start(e,s)} onPointerMove={move} onPointerUp={e => finish(e)}
       onPointerCancel={e => finish(e,true)} onLostPointerCapture={e => finish(e,true)}
       onClick={e => { if (canUse && (!e.detail || !suppress.current)) activate(s); }}>
-      {player ? <PlayerKit key={player.id} player={player} /> : <span className="kit-content">
+      {player ? <PlayerKit key={player.id} player={player} winner={winner} /> : <span className="kit-content">
         <i>{held || (!isOpen(s) && !moving) ? <Lock size={13}/> : <Plus size={17}/>}</i>
         <b>{held ? 'Held' : role}</b>
       </span>}
@@ -300,7 +305,8 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
           aria-pressed={shape === t.formation} onClick={() => change({ side:t.side, formation:shape })}>{shape}</button>)}
       </div>)}
     </div>}
-    {teams.map(t => (displayOnly ? t.bench.some(s => s.player) : t.bench.length > 0) && <details className="reserves" key={t.side}>
+    {teams.map(t => (displayOnly ? t.bench.some(s => s.player) : t.bench.length > 0) && <details className="reserves" key={t.side}
+      open={t.bench.some(s => winners.includes(s.player?.id))}>
       <summary>Team {t.side} substitutes · {t.bench.filter(s => s.player).length}{!displayOnly && ' / ' + t.bench.length}<ChevronDown size={16} aria-hidden="true" /></summary>
       <div>{t.bench.map(s => spot(t,s))}</div>
     </details>)}

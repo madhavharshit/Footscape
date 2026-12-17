@@ -43,6 +43,28 @@ test('match and season profile navigation', async t => {
     assert.doesNotMatch(recap('?view=stats', true), /href="\/players\//);
   });
 
+  await t.test('only final POTM winners get a labeled star alongside their contributions', () => {
+    const pitch = potm => render('/fixtures/game/summary', h(PitchLineup, {
+      players, displayOnly: true, match: { ...fixture, potm,
+        stats: { one: { goals: 2, assists: 1 }, two: { goals: 4, assists: 2 } } },
+    }));
+    const open = { closesAt: '2099-01-01', counts: { two: 5 } };
+    const closed = { ...open, closesAt: '2020-01-01' };
+    const stars = html => (html.match(/aria-label="Player of the Match"/g) || []).length;
+    const final = pitch({ ...open, winnerId: 'one', decidedAt: '2026-01-01' });
+    assert.equal(stars(final), 1);
+    assert.match(final, /aria-label="[^"]*Rajat · Player of the Match · 2 goals · 1 assist"/);
+    assert.doesNotMatch(final, /Aryan · Player of the Match/);
+    assert.match(final, /class="kit-tally goals"/);
+    assert.match(final, /class="kit-tally assists"/);
+    assert.equal(stars(pitch(open)), 0);
+    assert.equal(stars(pitch(undefined)), 0);
+    assert.equal(stars(pitch({ ...closed, counts: {} })), 0);
+    assert.equal(stars(pitch({ ...closed, winnerId: 'removed' })), 0);
+    assert.match(pitch(closed), /Aryan · Player of the Match/);
+    assert.equal(stars(pitch({ ...closed, counts: { one: 2, two: 2 } })), 2);
+  });
+
   await t.test('solo winners link directly and shared awards expose a chooser', () => {
     const html = render('/leaderboards?year=all', h(SeasonAwards, {
       results: [fixture], players, memberIds: new Set(players.map(p => p.id)), year: 'all',
