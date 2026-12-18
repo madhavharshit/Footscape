@@ -86,7 +86,7 @@ function OpenSharedFixture({ fixtureId }) {
       <h2>Fixture unavailable</h2>
       <p>{error}</p>
       <Link className="btn btn-secondary" to="/home">Back to home</Link>
-    </section> : <LoadingState label="Opening fixture…" />}
+    </section> : <LoadingState layout="match" label="Opening fixture…" />}
   </main>;
 }
 export default function PlatformRoutes() {

@@ -13,29 +13,38 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   const playerId = params.playerId?.toLowerCase() || currentUser?.id;
   const isOwnProfile = !publicProfile && playerId === currentUser?.id;
   const backPath = publicProfile ? '/leaderboards?scope=global' : '/community';
-  const { data, error } = usePlayerProfile(playerId, publicProfile);
+  const { data, error, localOnly } = usePlayerProfile(playerId, publicProfile);
 
   const back = state?.fromPlayerLink
     ? <button className="back-btn" aria-label="Go back" onClick={() => go(-1)}><ArrowLeft size={18} /></button>
     : <Link className="back-btn" aria-label="Go back" to={backPath}><ArrowLeft size={18} /></Link>;
-  if (error && !data) return <><div className="page-header">{back}<h1>Profile</h1></div><div className="page-content"><p className="form-error" role="alert">{error}</p></div></>;
-  if (!data) return <div className="page-content"><LoadingState label="Loading profile…" /></div>;
+  const header = (
+    <div className="page-header">
+      {(!isOwnProfile || state?.fromPlayerLink) && back}
+      <h1>{isOwnProfile ? 'Your profile' : 'Player profile'}</h1>
+      {isOwnProfile && <button className="btn-ghost" onClick={logout} aria-label="Log out"><LogOut size={20} color="var(--text-secondary)" /></button>}
+    </div>
+  );
+  if (!data) return <>
+    {header}
+    <div className="page-content profile-content">
+      {error ? <p className="form-error" role="alert">{error}</p> :
+        <LoadingState layout="profile" label="Loading profile…" />}
+    </div>
+  </>;
 
   const { stats, fixtures } = data;
   const player = isOwnProfile ? currentUser : (!publicProfile && getPlayer(playerId)) || data.player;
   return (
     <>
-      <div className="page-header">
-        {(!isOwnProfile || state?.fromPlayerLink) && back}
-        <h1>{isOwnProfile ? 'Your profile' : 'Player profile'}</h1>
-        {isOwnProfile && <button className="btn-ghost" onClick={logout} aria-label="Log out"><LogOut size={20} color="var(--text-secondary)" /></button>}
-      </div>
+      {header}
       <div className="page-content profile-content">
-        <div className="profile-hero pitch-banner">
+        <div className="profile-hero pitch-banner" data-refreshing={localOnly && !error}>
           <div className="avatar-xl">{player.initials}</div>
           <div><h2><CommunityPlayerName name={player.name} nickname={!publicProfile && params.playerId ? getPlayer(playerId)?.nickname : undefined} /></h2>
           <p>{publicProfile ? 'Public venue player' : player.isGuest ? 'Community guest' : player.username || '@' + player.name.toLowerCase()}</p></div>
           {isOwnProfile && currentUser.globalRole && currentUser.globalRole !== 'member' && <span className="badge badge-upcoming">{currentUser.globalRole === 'master_admin' ? 'Master admin' : currentUser.globalRole === 'admin' ? 'Admin' : 'Partner'}</span>}
+          {localOnly && !error && <span className="motion-status-only" role="status">Updating profile…</span>}
         </div>
         <div className="profile-section">
           <h3 className="profile-heading">{publicProfile ? 'Public match stats' : 'Career stats'}</h3>

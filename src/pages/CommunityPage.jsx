@@ -1,3 +1,4 @@
+import { useCommunitySwitch } from '../utils/useCommunitySwitch';
 import { useState } from 'react';
 import { Trophy, ArrowLeft, ChevronRight, Pencil, UserPlus, UsersRound, Building2, Plus, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -157,7 +158,8 @@ function RenameCommunity({ community }) {
 }
 
 export function CommunityPage({ navigate }) {
-  const { community, communities, players, currentUser, selectCommunity } = useApp();
+  const { community, communities, players, currentUser } = useApp();
+  const { switching, switchCommunity, switchError } = useCommunitySwitch();
 
   const actor = communityRole(community?.adminId, currentUser?.id, community?.role);
   const [copyMessage, setCopyMessage] = useState('');
@@ -182,19 +184,22 @@ export function CommunityPage({ navigate }) {
         <p>Create a community for your group or use an invite code to join one.</p>
         <Link className="btn btn-primary" to="/connect">Create or join a community</Link>
       </section> : <>
-        <section className="pitch-banner club-heading">
+        <section className="pitch-banner club-heading" data-refreshing={switching}>
           <div>
-            <span className="pitch-label">Community {roleLabels[actor]}</span>
-            <div className="community-name"><h2>{community.name}</h2>
+            <span className="pitch-label" role="status">
+              {switching ? 'Switching community…' : 'Community ' + roleLabels[actor]}
+            </span>
+            <div className="community-name" inert={switching}><h2>{community.name}</h2>
               {community.isAdmin && <RenameCommunity key={community.id} community={community} />}
             </div>
           </div>
           {communities.length > 1 && <Dropdown label="Switch community" value={community.id}
             leadingIcon={<UsersRound size={17} className="dropdown-leading-icon" />}
             options={communities.map(item => ({ value: item.id, label: item.name }))}
-            onChange={id => { setCopyMessage(''); selectCommunity(id); }} />}
+            disabled={switching} onChange={id => { setCopyMessage(''); switchCommunity(id); }} />}
         </section>
-        <div className="club-tools" key={community.id}>
+        {switchError && <p className="form-error" role="alert">{switchError}</p>}
+        <div className="club-tools" inert={switching} key={community.id}>
           <section className="card community-invites">
             <h3>Invite teammates</h3>
             <p role="status">{copyMessage || 'Share the invite link or send this code to your teammates.'}</p>
@@ -211,7 +216,7 @@ export function CommunityPage({ navigate }) {
           <GuestLinker />
           <Link className="btn btn-secondary" to="/leaderboards?scope=community"><Trophy size={18} /> Season awards &amp; standings <ChevronRight size={16} /></Link>
         </div>
-        <div className="community-roster">
+        <div className="community-roster" inert={switching}>
           <CommunityMembers actor={actor} viewerId={currentUser.id} key={community.id} community={community} players={players} navigate={navigate} />
         </div>
       </>}

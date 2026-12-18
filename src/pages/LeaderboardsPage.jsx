@@ -105,7 +105,7 @@ function GlobalStandings({ city, metric, setMetric }) {
     <strong>Couldn’t load the global standings</strong>
     <button className="btn btn-secondary" onClick={() => setRetry(value => value + 1)}>Try again</button>
   </section>;
-  if (!data) return <LoadingState label="Loading global standings…" />;
+  if (!data) return <LoadingState layout="list" label="Loading global standings…" />;
   return <>
     <SeasonTotals stats={[{ label: 'Completed matches', total: data.matches }, { label: 'Ranked players', total: data.players.filter(player => player[metric] > 0).length }]} />
     {error && <p className="form-error" role="status">Couldn’t refresh the rankings. Showing the last loaded results.</p>}

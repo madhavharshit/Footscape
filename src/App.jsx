@@ -12,7 +12,11 @@ const PublicMatchPage = lazy(() => import('./pages/PublicMatchPage'));
 const PlatformRoutes = lazy(() => import('./PlatformRoutes'));
 
 function Opening() {
-  return <div className="session-loading"><Brand /><LoadingState label="Opening Footscape…" /></div>;
+  const community = useMatch('/community');
+  return <main className="session-loading">
+    <Brand />
+    <LoadingState label={community ? 'Opening community…' : 'Opening Footscape…'} />
+  </main>;
 }
 
 function AppRoutes() {

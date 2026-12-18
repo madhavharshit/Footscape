@@ -161,7 +161,7 @@ export default function PublicMatchPage({ params: { kind, id, key } }) {
     <main className="page-content recap-content">
       {error && <div className="watch-error" role="status"><WifiOff size={17} />{error}
         <button type="button" onClick={() => { setError(''); retry(n => n + 1); }}>Retry</button></div>}
-      {snapshot ? <SpectatorView {...snapshot} path={path} fixtureId={id} onSaved={refreshVote} /> : !error && <LoadingState label="Opening match…" />}
+      {snapshot ? <SpectatorView {...snapshot} path={path} fixtureId={id} onSaved={refreshVote} /> : !error && <LoadingState layout="match" label="Opening match…" />}
     </main>
   </div>;
 }
