@@ -134,7 +134,9 @@ export function AppProvider({ children }) {
     apiRequest('/auth/me').then(({ user }) => {
       setAuthenticatedUser(user);
       return Promise.allSettled([loadCommunities(), loadNotifications()]);
-    }).catch(clearAuthToken).finally(() => setAuthLoading(false));
+    }).catch(error => {
+      if (error.status === 401) clearAuthToken();
+    }).finally(() => setAuthLoading(false));
   }, [loadCommunities, loadNotifications]);
 
   const logout = useCallback(() => {
