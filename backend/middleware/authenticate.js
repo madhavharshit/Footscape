@@ -21,8 +21,11 @@ async function authenticate(req, res, next) {
     }
     req.user = user;
     return next();
-  } catch {
-    return res.status(401).json({ message: "Your session is invalid or has expired" });
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) {
+      return res.status(401).json({ message: "Your session is invalid or has expired" });
+    }
+    return res.status(503).json({ message: "Session verification is temporarily unavailable." });
   }
 }
 

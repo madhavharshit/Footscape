@@ -1,8 +1,7 @@
 import { LoadingState } from './components/LoadingState';
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { API_URL, getAuthToken } from './services/api';
-import { waitForServer } from './services/wake';
-import { useLocation, useMatch } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { connection, getAuthToken } from './services/api';
+import { Link, useLocation, useMatch } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { Brand } from './components/Navigation';
 import { InstallPage } from './pages/InstallPage';
@@ -44,43 +43,55 @@ function AppRoutes() {
   return <Suspense fallback={<Opening />}><PlatformRoutes /></Suspense>;
 }
 
-function ServerGate({ children }) {
-  const [state, setState] = useState('checking');
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => setState('waking'), 1200);
-    waitForServer(API_URL + '/health', controller.signal).then(
-      () => { if (!controller.signal.aborted) setState('ready'); },
-      () => { if (!controller.signal.aborted) setState('failed'); },
-    ).finally(() => clearTimeout(timer));
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [attempt]);
+function ServerGate({ children, publicPage, signIn }) {
+  const status = useSyncExternalStore(connection.subscribe, connection.snapshot);
+  const [opened, setOpened] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const retry = () => { void connection.check().catch(() => {}); };
 
-  if (state === 'ready') return children;
-  if (state === 'checking') return <Opening />;
+  useEffect(() => {
+    const resume = () => {
+      if (document.visibilityState === 'visible') retry();
+    };
+    resume();
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (status === 'ready') return;
+    const delay = setTimeout(() => setSlow(true), 1200);
+    const timer = status === 'failed' && setTimeout(() => {
+      if (document.visibilityState === 'visible') retry();
+    }, 30000);
+    return () => { clearTimeout(delay); clearTimeout(timer); };
+  }, [status]);
+
+  if (status === 'ready' && !opened) setOpened(true);
+  if (status === 'ready' && slow) setSlow(false);
+  if (publicPage || signIn || opened || status === 'ready') return children;
+  if (!slow) return <Opening />;
   return <main className="session-loading">
     <Brand />
-    {state === 'failed' ? <>
-      <p role="alert">Unable to reach Footscape. Check your connection and try again.</p>
-      <button className="btn btn-primary" style={{ maxWidth: 200 }} onClick={() => {
-        setState('checking');
-        setAttempt(value => value + 1);
-      }}>Try again</button>
-    </> : <div role="status" style={{ textAlign: 'center' }}>
-      <h2>Waking up Footscape…</h2>
-      <p style={{ marginTop: 8, color: 'var(--text-secondary)' }}>This can take a minute. We’ll retry automatically.</p>
-    </div>}
+    <LoadingState label="Connecting to Footscape…" />
+    <p role="status">We’ll reconnect automatically. You can leave this tab open.</p>
+    {status === 'failed' && <button className="btn btn-primary" style={{ maxWidth: 200 }} onClick={retry}>Retry now</button>}
+    <Link to="/about">Explore Footscape</Link>
   </main>;
 }
 
 export default function App() {
   const { pathname } = useLocation();
   const watch = useMatch('/watch/:kind/:id/:key');
-  if (watch) return <ServerGate><Suspense fallback={<Opening />}>
-    <PublicMatchPage key={watch.pathname} params={watch.params} />
-  </Suspense></ServerGate>;
-  const app = <AppProvider><AppRoutes /></AppProvider>;
-  if (['/install', '/privacy', '/about'].includes(pathname) || (pathname === '/' && !getAuthToken())) return app;
-  return <ServerGate>{app}</ServerGate>;
+  const signedOut = !getAuthToken();
+  const publicPage = ['/install', '/privacy', '/about'].includes(pathname) || (pathname === '/' && signedOut);
+  return <ServerGate publicPage={publicPage} signIn={pathname === '/auth' && signedOut}>
+    {watch ? <Suspense fallback={<Opening />}>
+      <PublicMatchPage key={watch.pathname} params={watch.params} />
+    </Suspense> : <AppProvider><AppRoutes /></AppProvider>}
+  </ServerGate>;
 }

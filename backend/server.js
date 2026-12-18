@@ -1,4 +1,6 @@
 const express = require("express");
+const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 const dotenv = require("dotenv");
 dotenv.config();
 const cors = require("cors");
@@ -39,7 +41,9 @@ io.use(async (socket, next) => {
     socket.userId = user.id;
     socket.data.globalRole = user.globalRole;
     next();
-  } catch { next(new Error("Authentication required")); }
+  } catch (error) {
+    next(new Error(error instanceof jwt.JsonWebTokenError ? "Authentication required" : "Session verification unavailable"));
+  }
 });
 
 io.on("connection", (socket) => {
@@ -73,6 +77,10 @@ app.get("/", (req,res) => {
 });
 
 app.get("/api/health", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ status: "unavailable", database: "disconnected" });
+  }
   const revision = process.env.RENDER_GIT_COMMIT;
   if (revision && /^[a-f0-9]{40}$/i.test(revision)) res.set("X-Footscape-Revision", revision);
   res.json({ status: "ok", database: "connected" });

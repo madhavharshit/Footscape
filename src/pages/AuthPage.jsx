@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, Moon, Sun, UserRound } from 'lucide-react';
 import { AuthPitch } from './AuthPitch';
 import { GoogleSignIn } from '../components/GoogleSignIn';
 import { useApp } from '../context/AppContext';
-import { apiRequest } from '../services/api';
+import { apiRequest, connection } from '../services/api';
 import './AuthPage.css';
 
 const emailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -56,7 +56,8 @@ function PasswordField({ value, onChange, isLogin, error, label = 'Password', on
 }
 
 function SubmitButton({ busy, children }) {
-  return <button className="btn btn-primary auth-submit" type="submit" disabled={busy}>
+  const status = useSyncExternalStore(connection.subscribe, connection.snapshot);
+  return <button className="btn btn-primary auth-submit" type="submit" disabled={busy || status !== 'ready'}>
     {busy ? <>Please wait <LoaderCircle className="auth-spinner" size={19} aria-hidden="true" /></>
       : <>{children} <ArrowRight size={19} aria-hidden="true" /></>}
   </button>;
@@ -90,6 +91,7 @@ const resetPassword = (verificationId, code, password) => apiRequest('/auth/pass
 });
 
 export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
+  const status = useSyncExternalStore(connection.subscribe, connection.snapshot);
   const { login, requestSignupOtp, verifyOtp, theme, toggleTheme } = useApp();
   const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -160,7 +162,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
 
   const submit = (event) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || status !== 'ready') return;
     const fields = {};
     const email = form.email.trim();
     if (mode === 'signup' && !form.name.trim()) fields.name = 'Enter your name.';
@@ -179,7 +181,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
 
   const confirmCode = (event) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || status !== 'ready') return;
     const fields = {};
     if (!/^\d{6}$/.test(code)) fields.code = 'Enter the six-digit verification code.';
     if (isReset) {
@@ -238,9 +240,14 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
             : inviteName ? `Continue to your invitation to join ${inviteName}.`
               : isLogin ? 'Sign in to see your fixtures and your squad.' : 'Create an account to find games and track your season.'}</p>}
         </header>
+        {status !== 'ready' && <div className="auth-notice" role="status">
+          <LoaderCircle className="auth-spinner" size={17} aria-hidden="true" />
+          <span>{status === 'failed' ? 'Footscape is temporarily unavailable. We’ll keep trying.' : 'Connecting to Footscape… You can fill in your details now.'}</span>
+          {status === 'failed' && <button type="button" className="auth-link" onClick={() => connection.check().catch(() => {})}>Retry</button>}
+        </div>}
         {notice && <p className="auth-notice" role="status"><CheckCircle2 size={17} aria-hidden="true" />{notice}</p>}
         {!verification ? <form noValidate onSubmit={submit} className="auth-panel" aria-busy={busy}>
-          {!isReset && <GoogleSignIn busy={busy} onBusyChange={setBusy} onPasswordSignIn={() => {
+          {!isReset && (status === 'ready' || busy) && <GoogleSignIn busy={busy} onBusyChange={setBusy} onPasswordSignIn={() => {
             if (!isLogin) changeMode('login');
             window.requestAnimationFrame(() => emailInput.current?.focus());
           }} />}
@@ -290,7 +297,7 @@ export function AuthPage({ initialMode = 'signup', inviteName, invitePath }) {
           {isReset && <PasswordField error={fieldErrors.password} label="New password" value={form.password} onChange={set('password')} busy={busy} />}
           {error && <p className="form-error" role="alert">{error}</p>}
           <SubmitButton busy={busy}>{isReset ? 'Update password' : 'Verify and create account'}</SubmitButton>
-          <ResendCode key={verification.verificationId} busy={busy} onResend={requestCode} />
+          <ResendCode key={verification.verificationId} busy={busy || status !== 'ready'} onResend={requestCode} />
         </form>}
       </div>
       <nav className="auth-public-links" aria-label="Explore Footscape">

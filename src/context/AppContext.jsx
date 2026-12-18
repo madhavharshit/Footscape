@@ -130,13 +130,18 @@ export function AppProvider({ children }) {
   }, [loadCommunity]);
 
   useEffect(() => {
-    if (!getAuthToken()) return;
-    apiRequest('/auth/me').then(({ user }) => {
+    const token = getAuthToken();
+    if (!token) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    apiRequest('/auth/me', { signal }).then(({ user }) => {
+      if (signal.aborted || token !== getAuthToken()) return;
       setAuthenticatedUser(user);
       return Promise.allSettled([loadCommunities(), loadNotifications()]);
     }).catch(error => {
-      if (error.status === 401) clearAuthToken();
-    }).finally(() => setAuthLoading(false));
+      if (!signal.aborted && token === getAuthToken() && error.status === 401) clearAuthToken();
+    }).finally(() => { if (!signal.aborted) setAuthLoading(false); });
+    return () => controller.abort();
   }, [loadCommunities, loadNotifications]);
 
   const logout = useCallback(() => {
@@ -167,8 +172,15 @@ export function AppProvider({ children }) {
         })
         .catch(() => {});
     };
+    let reconnectTimer;
     socket.on('connect_error', error => {
       if (error.message === 'Authentication required' && getAuthToken() === token) logout();
+      if (error.message === 'Session verification unavailable') {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => {
+          if (!socket.connected && getAuthToken() === token) socket.connect();
+        }, 10000);
+      }
     });
     socket.on('connect', () => {
       if (subscription.id) {
@@ -227,7 +239,7 @@ export function AppProvider({ children }) {
     socket.on('notifications:read-all', () => loadNotifications().catch(() => {}));
     socket.on('notifications:cleared', applyNotificationClear);
     socket.on('admin:changed', () => setAdminRevision(value => value + 1));
-    return () => { subscription.socket = null; socket.disconnect(); };
+    return () => { clearTimeout(reconnectTimer); subscription.socket = null; socket.disconnect(); };
   }, [applyFixture, applyNotification, applyNotificationClear, authenticatedUser, community?.id, loadCommunities, loadNotifications, logout, removeFixture]);
 
   const setSignedInUser = useCallback(async ({ user, token, isNewUser }) => {
