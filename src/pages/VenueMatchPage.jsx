@@ -114,8 +114,17 @@ export function VenueMatchPage({ navigate, params }) {
     finally { setBusy(false); }
   };
 
-  if (loading) return <div className="page-content"><LoadingState label="Loading match…" /></div>;
-  if (!match) return <><div className="page-header"><button className="back-btn" aria-label="Back to venues" onClick={() => navigate('venues')}><ArrowLeft size={18} /></button></div><main className="page-content"><div className="venue-empty"><strong>Match unavailable</strong><span>{message || 'This public match could not be found.'}</span></div></main></>;
+  const header = <div className="page-header">
+    <button className="back-btn" aria-label="Back to venues" onClick={() => navigate('venues')}><ArrowLeft size={18} /></button>
+    <h1>Public match</h1>
+  </div>;
+  if (loading || !match) return <>
+    {header}
+    <main className="page-content venue-detail-content">
+      {loading ? <LoadingState layout="match" label="Loading match…" /> :
+        <div className="venue-empty"><strong>Match unavailable</strong><span>{message || 'This public match could not be found.'}</span></div>}
+    </main>
+  </>;
 
   const sideA = match.bookings.filter((booking) => booking.side === 'A');
   const sideB = match.bookings.filter((booking) => booking.side === 'B');
@@ -128,7 +137,7 @@ export function VenueMatchPage({ navigate, params }) {
   const selectedFull = !spot || !!spot.player || spot.held;
 
   return <>
-    <div className="page-header"><button className="back-btn" aria-label="Back to venues" onClick={() => navigate('venues')}><ArrowLeft size={18} /></button><h1>Public match</h1></div>
+    {header}
     <main className="page-content venue-detail-content">
       <section className="venue-detail-hero pitch-banner"><div className="venue-detail-hero-content"><span className="venue-format-pill">{match.format}</span><span className="venue-verified"><ShieldCheck size={14} /> {started ? 'STARTED' : full ? 'FULL' : 'OPEN MATCH'}</span><h2>{match.title}</h2><p><MapPin size={15} /> {match.venueName} · {match.city}</p></div></section>
       <section className="venue-detail-summary card"><h2>{match.venueName}</h2><p className="venue-detail-address"><MapPin size={15} /> {match.address}, {match.city}</p><div className="venue-detail-chips"><span><CalendarDays size={14} /> {fullDate(match.dateTime)}</span><span><Clock3 size={14} /> {timeLabel(match.dateTime)} · {match.duration} min</span></div><div className="venue-detail-price"><strong>{match.price ? `₹${match.price}` : 'Free'}</strong><span>per player</span><span className="venue-detail-price-sep">·</span><span>{match.format}</span></div>{match.description && <p className="venue-description">{match.description}</p>}</section>

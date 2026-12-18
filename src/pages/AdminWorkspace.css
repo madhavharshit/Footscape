@@ -6,12 +6,12 @@
 .admin-danger-icon { color: var(--red); }
 .admin-danger-icon:hover:not(:disabled) { background: var(--surface-2); border-color: var(--red); }
 .admin-success { color: var(--green); font-size: 14px; }
-.admin-add-member { padding: 16px; display: grid; gap: 12px; }
+.admin-add-member { padding: var(--card-pad); display: grid; gap: var(--space-md); }
 .admin-add-member h2, .admin-members-title { font-size: 18px; font-weight: 800; }
 .admin-add-member label span { color: var(--text-secondary); font-size: 13px; font-weight: 700; }
-.admin-members-title { margin-bottom: 10px; }
-.admin-members { list-style: none; margin-top: 10px; }
-.admin-delete-community { display: grid; gap: 10px; padding: 16px; }
+.admin-members-title { margin-bottom: var(--space-md); }
+.admin-members { list-style: none; margin-top: var(--space-md); }
+.admin-delete-community { display: grid; gap: var(--space-md); padding: var(--card-pad); }
 .admin-delete-community h2 { font-size: 18px; }
 .admin-delete-community p { color: var(--text-secondary); font-size: 14px; }
 .admin-delete-community .btn { justify-self: start; min-height: 44px; }

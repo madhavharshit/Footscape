@@ -99,9 +99,9 @@ function AdminWorkspace({ currentUser }) {
         <div><strong>Workspace overview</strong><span>Keep communities organized and access up to date.</span></div>
       </section>
       <div className="admin-stat-grid">
-        <div className="card admin-stat-card"><Building2 size={17} /><strong>{loading ? '…' : data.communities.length}</strong><span>Communities</span></div>
-        <div className="card admin-stat-card"><Users size={17} /><strong>{loading ? '…' : data.users.length}</strong><span>Users</span></div>
-        <div className="card admin-stat-card"><ShieldCheck size={17} /><strong>{loading ? '…' : data.users.filter((user) => ['admin', 'master_admin'].includes(user.globalRole)).length}</strong><span>Admins</span></div>
+        <div className="card admin-stat-card"><Building2 size={17} /><strong>{loading ? <span className="skeleton" aria-hidden="true" /> : data.communities.length}</strong><span>Communities</span></div>
+        <div className="card admin-stat-card"><Users size={17} /><strong>{loading ? <span className="skeleton" aria-hidden="true" /> : data.users.length}</strong><span>Users</span></div>
+        <div className="card admin-stat-card"><ShieldCheck size={17} /><strong>{loading ? <span className="skeleton" aria-hidden="true" /> : data.users.filter((user) => ['admin', 'master_admin'].includes(user.globalRole)).length}</strong><span>Admins</span></div>
       </div>
       <div className="admin-tabs" role="tablist" aria-label="Admin sections">
         <button role="tab" aria-selected={tab === 'communities'} className={tab === 'communities' ? 'active' : ''} onClick={() => setTab('communities')}><Building2 size={16} /> Communities</button>
@@ -110,7 +110,7 @@ function AdminWorkspace({ currentUser }) {
       <label className="admin-search"><Search size={17} /><input aria-label="Search workspace" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tab === 'communities' ? 'Search communities' : 'Search people'} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       {(recentAction || state?.communityDeleted) && <p className="admin-success" role="status">{recentAction || state.communityDeleted}</p>}
-      {loading ? <LoadingState label="Loading workspace…" /> : tab === 'communities' ? <section className="admin-list" aria-label="All communities">
+      {loading ? <LoadingState layout="admin" label="Loading workspace…" /> : tab === 'communities' ? <section className="admin-list" aria-label="All communities">
         {visibleCommunities.length === 0 ? <div className="card admin-empty">No communities found.</div> : visibleCommunities.map((item) => <article className="card admin-row admin-community-row" key={item.id}>
           <div className="admin-row-icon"><Building2 size={19} /></div>
           <div className="admin-row-main">

@@ -120,7 +120,7 @@ export function AdminCommunity({ communityId }) {
             <Trash2 size={16} /> Delete community
           </button>
         </section>}
-      </> : !error ? <LoadingState label="Loading members…" /> : <button className="btn btn-secondary"
+      </> : !error ? <LoadingState layout="admin" label="Loading members…" /> : <button className="btn btn-secondary"
         onClick={() => { setError(''); setReload(value => value + 1); }}>Try again</button>}
     </main>
     {selected && <AdminConfirmation

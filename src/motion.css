@@ -92,7 +92,7 @@ details[open] > :not(summary) { animation: footscape-reveal 160ms var(--motion-o
   display: grid; gap: 14px; justify-items: center; padding: 18px 0; width: 100%;
   min-width: 0; color: var(--text-secondary); font-size: 14px; text-align: center;
 }
-.loading-state p { margin: 0; }
+.session-loading .loading-state { padding: 0; gap: var(--section-gap); }
 .pass-map { color: var(--green); width: min(132px,80%); }
 .session-loading .pass-map { width: min(210px,72vw); }
 .pass-ball { transform: translate(41px,73px); animation: triangle-pass 2.52s cubic-bezier(.22,.68,.4,1) infinite; }
@@ -113,6 +113,7 @@ details[open] > :not(summary) { animation: footscape-reveal 160ms var(--motion-o
   @keyframes reveal-score { from { opacity: 0; transform: translateY(.2em) scale(.94); } }
 }
 .venue-columns { position: relative; }
+.pitch-banner[data-refreshing="true"]::after,
 .venue-columns[data-refreshing="true"]::before {
   content: '';
   position: absolute;
@@ -123,6 +124,7 @@ details[open] > :not(summary) { animation: footscape-reveal 160ms var(--motion-o
   transform-origin: left;
   animation: footscape-refresh .9s ease-in-out infinite alternate;
 }
+.pitch-banner[data-refreshing="true"]::after { inset: auto 0 0; }
 @keyframes footscape-refresh {
   from { transform: scaleX(.08); opacity: .25; }
   to { transform: scaleX(1); opacity: .75; }

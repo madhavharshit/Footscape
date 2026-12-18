@@ -70,7 +70,7 @@ export function VenuesPage({ navigate }) {
           options={[{ value: '', label: 'All cities' }, ...[...new Set([...listedCities, ...cities])].sort().map(item => ({ value: item, label: item }))]} />
       </div>
       {loading && hasLoaded && <span className="motion-status-only" role="status">Updating venue results…</span>}
-      {loading && !hasLoaded ? <LoadingState label="Finding matches and pitches…" /> : error ? <div className="venue-empty" role="alert"><strong>Couldn’t load venues</strong><span>{error}</span><button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div> : <div className="venue-columns" aria-busy={loading} data-refreshing={loading}>
+      {loading && !hasLoaded ? <LoadingState layout="venues" label="Finding matches and pitches…" /> : error ? <div className="venue-empty" role="alert"><strong>Couldn’t load venues</strong><span>{error}</span><button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div> : <div className="venue-columns" aria-busy={loading} data-refreshing={loading}>
       <section className="venue-section">
         <h2 className="section-label">Upcoming matches</h2>
         {matches.length ? <div className="venue-match-list">{matches.map((match) => {

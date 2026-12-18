@@ -1,4 +1,4 @@
-.club-tools { display: grid; gap: 16px; min-width: 0; }
+.club-tools { display: grid; gap: var(--section-gap); min-width: 0; }
 .match-type { margin-inline-start: 8px; font-weight: 750; font-size: 12px; }
 .match-class, .match-honours { display: grid; gap: 12px; min-width: 0; }
 .match-class { font-size: 14px; }
