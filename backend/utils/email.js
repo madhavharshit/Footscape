@@ -26,6 +26,7 @@ async function sendAuthOtp({ to, code, purpose, otherEmail = "" }) {
     mergeTarget: "authorize importing the history of " + other + " into this account. Never share this code",
     signup: "finish creating your Footscape account",
     reset: "reset your Footscape password",
+    passwordChange: "confirm your new Footscape password. Never share this code",
     login: "sign in to Footscape",
   }[purpose];
   const message = {

@@ -3,6 +3,7 @@ import { ChevronRight, GitMerge, Pencil, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
 import { AdminConfirmation } from './AdminConfirmation';
+import { PasswordSettings } from './PasswordSettings';
 import { Dropdown } from './Dropdown';
 
 function MergeAccounts({ user, close }) {
@@ -86,7 +87,7 @@ export function AccountSettings() {
   return <>
     <div>
       <button className="profile-theme-card settings-row" type="button" onClick={editName}
-        aria-expanded={panel === 'name'} disabled={busy || panel === 'merge'}>
+        aria-expanded={panel === 'name'} disabled={busy || (panel !== '' && panel !== 'name')}>
         <span className="profile-theme-copy">
           <span className="profile-theme-icon"><UserRound size={18} /></span>
           <span><strong>Display name</strong><small>{currentUser.name}</small></span>
@@ -106,9 +107,11 @@ export function AccountSettings() {
         </div>
       </form>}
     </div>
+    <PasswordSettings key={currentUser.id} open={panel === 'password'} disabled={panel !== '' && panel !== 'password'}
+      onOpen={() => { setPanel('password'); setSaved(false); }} onClose={() => setPanel('')} />
     <div>
       {panel === 'merge' ? <MergeAccounts user={currentUser} close={() => setPanel('')} /> :
-        <button type="button" className="profile-theme-card settings-row" disabled={panel === 'name'}
+        <button type="button" className="profile-theme-card settings-row" disabled={Boolean(panel)}
           onClick={() => { setPanel('merge'); setSaved(false); }}>
           <span className="profile-theme-copy">
             <span className="profile-theme-icon"><GitMerge size={18} /></span>

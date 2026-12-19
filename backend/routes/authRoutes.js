@@ -9,6 +9,7 @@ const AuthOtp = require("../models/AuthOtp");
 const GoogleChallenge = require("../models/GoogleChallenge");
 const authenticate = require("../middleware/authenticate");
 const { emailConfigured, sendAuthOtp } = require("../utils/email");
+const { passwordChangeError } = require("../utils/passwordChange.mjs");
 
 const router = express.Router();
 const MASTER_ADMIN_EMAIL = "mittal.sawaransh@gmail.com";
@@ -118,14 +119,14 @@ async function startChallenge({ purpose, email, user, pendingUser, deliver = tru
   return res.status(202).json({ verificationId, email });
 }
 
-async function claimChallenge(req, res, purposes) {
+async function claimChallenge(req, res, purposes, scope = {}) {
   const { verificationId, code } = req.body || {};
   if (typeof verificationId !== "string" || !/^[a-f0-9-]{36}$/.test(verificationId) || typeof code !== "string" || !/^\d{6}$/.test(code)) {
     fieldError(res, "code", "Enter the six-digit verification code.");
     return null;
   }
 
-  const active = { verificationId, purpose: { $in: purposes }, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_ATTEMPTS } };
+  const active = { ...scope, verificationId, purpose: { $in: purposes }, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_ATTEMPTS } };
   const otp = await AuthOtp.findOneAndDelete({
     ...active,
     codeHash: hash(`code:${verificationId}:${code}`),
@@ -273,17 +274,56 @@ router.post("/password/reset/confirm", async (req, res) => {
   const otp = await claimChallenge(req, res, ["reset"]);
   if (!otp) return;
 
+  const updated = await applyPassword(req, otp, await bcrypt.hash(password, 12));
+  if (!updated) return res.status(400).json({ message: "This code is no longer valid. Request a new one." });
+  return res.json({ message: "Password updated. Sign in with your new password." });
+});
+
+async function applyPassword(req, otp, passwordHash) {
   const version = otp.sessionVersion === 0
     ? { $or: [{ sessionVersion: 0 }, { sessionVersion: { $exists: false } }] }
     : { sessionVersion: otp.sessionVersion };
-  const result = await User.updateOne({ _id: otp.user, deletedAt: null, ...version }, {
-    $set: { passwordHash: await bcrypt.hash(password, 12) },
+  const result = await User.updateOne({ _id: otp.user, email: otp.email, deletedAt: null, guestCommunity: null, ...version }, {
+    $set: { passwordHash },
     $inc: { sessionVersion: 1 },
   });
-
-  if (!result.modifiedCount) return res.status(400).json({ message: "This code is no longer valid. Request a new one." });
+  if (!result.modifiedCount) return false;
   req.app.get("io")?.in(`user:${otp.user}`).disconnectSockets(true);
-  return res.json({ message: "Password updated. Sign in with your new password." });
+  return true;
+}
+
+router.get("/password/status", authenticate, async (req, res) => {
+  const hasPassword = await User.exists({ _id: req.user._id, passwordHash: { $type: "string", $ne: "" } });
+  res.set("Cache-Control", "no-store");
+  return res.json({ hasPassword: Boolean(hasPassword) });
+});
+
+router.post("/password/change/request", authenticate, limitCodeRequests, requireMail, async (req, res) => {
+  const user = await User.findById(req.user._id).select("+passwordHash");
+  if (!user || user.deletedAt || user.guestCommunity || user.sessionVersion !== req.user.sessionVersion) {
+    return res.status(401).json({ message: "Sign in again to change your password." });
+  }
+  const error = passwordChangeError(req.body || {}, Boolean(user.passwordHash));
+  if (error) return fieldError(res, error.field, error.message);
+  if (user.passwordHash && !await bcrypt.compare(req.body.currentPassword, user.passwordHash)) {
+    return fieldError(res, "currentPassword", "Your current password is incorrect.");
+  }
+
+  // Bind the proposed password to this challenge. Confirmation accepts only the code and ID.
+  const passwordHash = await bcrypt.hash(req.body.newPassword, 12);
+  return startChallenge({ purpose: "passwordChange", user, email: user.email, pendingUser: { passwordHash } }, res);
+});
+
+router.post("/password/change/confirm", authenticate, async (req, res) => {
+  const otp = await claimChallenge(req, res, ["passwordChange"], {
+    user: req.user._id, email: req.user.email, sessionVersion: req.user.sessionVersion ?? 0,
+  });
+  if (!otp) return;
+  if (!otp.pendingUser?.passwordHash || !await applyPassword(req, otp, otp.pendingUser.passwordHash)) {
+    return res.status(400).json({ message: "This code is no longer valid. Request a new one." });
+  }
+  res.set("Cache-Control", "no-store");
+  return res.json({ token: createToken({ id: req.user.id, sessionVersion: otp.sessionVersion + 1 }) });
 });
 
 router.get("/me", authenticate, (req, res) => res.json({ user: toPublicUser(req.user) }));
