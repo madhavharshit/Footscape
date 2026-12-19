@@ -511,3 +511,14 @@
 .guest-link-toggle svg:first-child { color: var(--green); }
 .guest-link-toggle svg:last-child { margin-left: auto; color: var(--text-secondary); }
 .guest-link-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
+
+.settings-list .security-row { flex-wrap: wrap; gap: 6px 14px; }
+.security-row .profile-theme-copy { flex: 1 1 190px; }
+.security-row .edit-name { min-height: 44px; padding: 0; color: var(--green); }
+.security-field { display: grid; gap: 6px; min-width: 0; }
+.security-field .password-toggle { width: 44px; height: 44px; right: 3px; }
+
+@media (max-width: 410px) {
+  .security-row .edit-name[aria-expanded="false"] { margin-left: 45px; }
+  .settings-list .security-row { row-gap: 0; padding-bottom: 8px; }
+}

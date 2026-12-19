@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 const authOtpSchema = new mongoose.Schema({
-  purpose: { type: String, enum: ["signup", "login", "reset"], required: true },
+  purpose: { type: String, enum: ["signup", "login", "reset", "passwordChange"], required: true },
   email: { type: String, required: true, lowercase: true, trim: true, index: true },
   verificationId: { type: String, index: true },
   sessionVersion: { type: Number, default: 0 },

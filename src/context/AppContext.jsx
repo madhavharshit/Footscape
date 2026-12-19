@@ -316,6 +316,16 @@ export function AppProvider({ children }) {
     setCommunity(current => current?.id === id ? { ...current, name: result.name } : current);
     setCommunities(current => current.map(item => item.id === id ? { ...item, name: result.name } : item));
   }, []);
+  const confirmPasswordChange = useCallback(async (verificationId, code) => {
+    const previous = getAuthToken();
+    const { token } = await apiRequest('/auth/password/change/confirm', {
+      method: 'POST', body: JSON.stringify({ verificationId, code }),
+    });
+    if (previous !== getAuthToken()) throw new Error('Your session changed. Please sign in again.');
+    setAuthToken(token);
+    // Password rotation disconnects all sockets. Reconnect this session with the new token.
+    setAuthenticatedUser(user => user && ({ ...user }));
+  }, []);
   const updateName = useCallback(async name => {
     const result = await apiRequest('/users/me/name', { method: 'PATCH', body: JSON.stringify({ name }) });
     setAuthenticatedUser(user => user && ({ ...user, ...result }));
@@ -418,6 +428,6 @@ export function AppProvider({ children }) {
     publicProfile ? `/leaderboards/players/${playerId}` : `/users/${playerId}/profile`, { signal },
   ), []);
 
-  return <AppContext.Provider value={{ updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, loadNotifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, addCommunityGuest, manageMember, renameCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ confirmPasswordChange, updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, loadNotifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, addCommunityGuest, manageMember, renameCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);
