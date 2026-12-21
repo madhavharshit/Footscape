@@ -83,6 +83,10 @@ app.get("/api/health", (req, res) => {
   }
   const revision = process.env.RENDER_GIT_COMMIT;
   if (revision && /^[a-f0-9]{40}$/i.test(revision)) res.set("X-Footscape-Revision", revision);
+  if (req.query.client === "wristle") {
+    const teamGoals = fixtureRoutes.stack.some(layer => layer.route?.path === "/:fixtureId/team-goals" && layer.route.methods.post);
+    return res.json({ status: "ok", database: "connected", teamGoals });
+  }
   res.json({ status: "ok", database: "connected" });
 });
 
