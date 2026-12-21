@@ -663,6 +663,26 @@ async function saveScoringAction(fixture) {
   await fixture.save();
 }
 
+// A goal can belong to a side before the scorer is known. The event's team
+// contributes to scoreFromPlay without adding a goal to a player record.
+router.post("/:fixtureId/team-goals", async (req, res, next) => {
+  try {
+    const fixture = await Fixture.findById(req.params.fixtureId);
+    if (!fixture) return res.status(404).json({ message: "Fixture not found" });
+    const membership = await membershipFor(req.user._id, fixture.community);
+    if (!canHost(membership)) return res.status(403).json({ message: "Match controls unavailable." });
+    if (!ensureStarted(res, fixture)) return;
+    const { team, revision } = req.body || {};
+    if (!["A", "B"].includes(team)) return res.status(400).json({ message: "Invalid team." });
+    if (fixture.timer?.paused || revision !== (fixture.__v ?? 0)) return rosterConflict(res);
+    fixture.events.push({ type: "goal", team, elapsedSeconds: elapsedSeconds(fixture), message: "Goal for Team " + team + "." });
+    await saveScoringAction(fixture);
+    const result = serializeFixture(fixture);
+    emitFixture(req, result);
+    return res.json({ fixture: result });
+  } catch (error) { return next(error); }
+});
+
 router.patch("/:fixtureId/stats", async (req, res, next) => {
   try {
     const fixture = await Fixture.findById(req.params.fixtureId);
@@ -747,6 +767,17 @@ router.post("/:fixtureId/events/:eventId/overturn", async (req, res) => {
   if (!canScore(req, res, fixture, membership)) return;
 
   const event = fixture.events.find(item => idOf(item) === req.params.eventId);
+  if (event?.type === "goal" && event.team && !event.player) {
+    if (event.overturned) return res.json({ fixture: serializeFixture(fixture) });
+    event.overturned = true;
+    const update = "Team " + event.team + " goal disallowed.";
+    fixture.events.push({ type: "goal-disallowed", team: event.team, reverses: event._id,
+      elapsedSeconds: elapsedSeconds(fixture), message: update });
+    await saveScoringAction(fixture);
+    const result = serializeFixture(fixture);
+    emitFixture(req, result);
+    return res.json({ fixture: result, update });
+  }
   if (!event?.player || (event.type !== "goal" && !Object.hasOwn(cardNames, event.type))) {
     return res.status(404).json({ message: "Goal or card not found." });
   }
