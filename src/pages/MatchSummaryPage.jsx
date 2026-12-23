@@ -7,7 +7,8 @@ import { Link, Navigate } from 'react-router-dom';
 import { MatchPoster } from '../components/MatchPoster';
 import { MatchAwards } from '../components/MatchAwards';
 import { useApp } from '../context/AppContext';
-import { matchRecap } from '../utils/matchRecap';
+import { Shootout } from '../components/Shootout';
+import { matchRecap, matchResult } from '../utils/matchRecap';
 import './MatchSummaryPage.css';
 
 export function MatchSummaryPage({ params }) {
@@ -26,7 +27,7 @@ export function MatchSummaryPage({ params }) {
   const date = new Date(fixture.dateTime);
   const place = [fixture.venue, fixture.city].filter(Boolean).join(' · ');
   const hasScore = !cancelled && (completed || Boolean(fixture.result) || performances.some(player => player.goals > 0));
-  const outcome = score.a === score.b ? 'Draw' : `Team ${score.a > score.b ? 'A' : 'B'} wins`;
+  const outcome = matchResult(fixture, score);
 
   const admin = completed && community?.isAdmin;
   const path = '/fixtures/' + fixture.id;
@@ -39,12 +40,12 @@ export function MatchSummaryPage({ params }) {
     </header>
     <main className="page-content recap-content">
       {admin && editing && <nav className="recap-admin" aria-label="Edit completed match">
-        <Link className="btn btn-secondary" to={path + '/teams'}><UsersRound size={17} /> Manage teams</Link>
-        <Link className="btn btn-primary" to={path + '/corrections'}><Goal size={17} /> Edit scores</Link>
+        {!fixture.shootout && <Link className="btn btn-secondary" to={path + '/teams'}><UsersRound size={17} /> Manage teams</Link>}
+        {!fixture.shootout && <Link className="btn btn-primary" to={path + '/corrections'}><Goal size={17} /> Edit scores</Link>}
         <Link className="btn btn-secondary" to={path + '/edit'}><Pencil size={16} /> Fixture details</Link>
       </nav>}
       <section className="card recap-scoreboard pitch-banner" aria-labelledby="recap-title">
-        <span className={`badge ${completed ? 'badge-completed' : 'badge-past'}`}>{completed ? 'Full time' : cancelled ? 'Cancelled' : 'Abandoned'}</span>
+        <span className={`badge ${completed ? 'badge-completed' : 'badge-past'}`}>{completed ? fixture.extraTimeStartedAt ? 'After extra time' : 'Full time' : cancelled ? 'Cancelled' : 'Abandoned'}</span>
         <h2 id="recap-title">{fixture.title}</h2>
         <div className="recap-meta">
           <span><CalendarDays size={15} aria-hidden="true" />{date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
@@ -59,6 +60,7 @@ export function MatchSummaryPage({ params }) {
       </section>
 
       {!cancelled && <>
+        {fixture.shootout && <Shootout match={fixture} getPlayer={getPlayer} />}
         <RecapDetails getPlayer={getPlayer} key={fixture.id} fixture={fixture} performances={performances} events={events}>
           {performances.length > 0 && <Lineup match={fixture} displayOnly />}
         </RecapDetails>

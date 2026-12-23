@@ -1,4 +1,5 @@
 function resultForPlayer(fixture, playerId, score) {
+  if (fixture.shootout?.winner) return fixture.teams[fixture.shootout.winner].includes(playerId) ? 'Win' : 'Loss';
   const margin = fixture.teams.A.includes(playerId) ? score.a - score.b : score.b - score.a;
   return margin > 0 ? 'Win' : margin < 0 ? 'Loss' : 'Draw';
 }
@@ -29,7 +30,8 @@ export function recentForm(fixtures, playerId, getScore) {
   return fixtures.slice(0, 5).reverse().map(match => {
     const score = getScore(match);
     const result = resultForPlayer(match, playerId, score);
-    const label = match.title + ' · ' + result + ' · Team A ' + score.a + '–' + score.b + ' Team B';
+    const label = match.title + ' · ' + result + ' · Team A ' + score.a + '–' + score.b + ' Team B'
+      + (match.shootout ? ' · Pens ' + match.shootout.score.A + '–' + match.shootout.score.B : '');
     return { id: match.id, label, result };
   });
 }

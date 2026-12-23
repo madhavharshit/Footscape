@@ -1,5 +1,6 @@
 const { idOf, scoreForFixture, voteSummary } = require("./fixture");
 const { mvpSummary } = require("./fixture");
+const { serializeShootout } = require("./shootout");
 const { teamMvp, potmWinners } = require("./potm.mjs");
 const { matchLabels } = require("./scorers.mjs");
 
@@ -44,6 +45,8 @@ function publicMatch(match, venueGame = false) {
     confirmed: venueGame ? match.bookings?.filter(b => b.status === "confirmed").length : undefined,
     format: match.format, revision: match.__v ?? 0,
     startedAt: match.startedAt, liveTracking: !venueGame && match.liveTracking !== false, paused, elapsed,
+    extraTimeStartedAt: match.extraTimeStartedAt,
+    shootout: serializeShootout(match.shootout, alias),
     score: (match.startedAt || match.result || match.status === "completed") && game ? scoreForFixture(game) : null,
     players, teams: { A: teams.A.map(alias), B: teams.B.map(alias) }, stats, events, positions,
     formations: { A: match.formations?.A, B: match.formations?.B },

@@ -36,7 +36,7 @@ export function HomePage({ navigate }) {
     [...match.teams.A, ...match.teams.B].some(id => id !== currentUser.id));
   const next = live[0] || upcoming[0];
   const fixtureLabel = !next ? 'Your community' : live.length
-    ? (next.liveTracking === false ? 'Recording scores' : 'Live now')
+    ? next.shootout ? 'Penalty shootout' : next.extraTimeStartedAt ? 'Extra time' : (next.liveTracking === false ? 'Recording scores' : 'Live now')
     : (future.length ? 'Next fixture' : 'Awaiting kickoff');
   const score = live.length ? getScore(next) : null;
   const otherLive = live.slice(1);
@@ -57,7 +57,7 @@ export function HomePage({ navigate }) {
             <Link inert={switching} className="hero-action" to={community ? '/venues' : '/connect'}>{community ? 'Explore venues' : 'Create or join a community'} <ArrowUpRight size={18} /></Link></>}
         </div>
         {score && <div className="hero-score" aria-label="Live score">
-          <span>Team A<b>{score.a}</b></span>–<span>Team B<b>{score.b}</b></span>
+          <span>Team A<b>{next.shootout?.score.A ?? score.a}</b></span>–<span>Team B<b>{next.shootout?.score.B ?? score.b}</b></span>
         </div>}
       </section>
       {community && <>

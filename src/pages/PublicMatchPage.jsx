@@ -10,7 +10,8 @@ import '../matchday.css';
 import { MatchVote } from '../components/MatchVote';
 import { useClock } from '../utils/useClock';
 import { apiRequest, getAuthToken } from '../services/api';
-import { matchClock, matchRecap } from '../utils/matchRecap';
+import { Shootout } from '../components/Shootout';
+import { matchClock, matchRecap, matchResult } from '../utils/matchRecap';
 import './MatchSummaryPage.css';
 import '../workspace.css';
 import './PublicMatchPage.css';
@@ -23,10 +24,11 @@ function MatchTime({ match, received }) {
     return () => clearInterval(clock);
   }, [match.elapsed, match.paused]);
   const status = { completed: 'Full time', abandoned: 'Abandoned', cancelled: 'Called off' }[match.status];
+  if (match.shootout || (status && match.extraTimeStartedAt)) return <span className="watch-status">After extra time</span>;
   if (status || !match.startedAt) return <span className="watch-status">{status || 'Upcoming'}</span>;
   const delta = match.paused ? 0 : Math.max(0, Math.floor((time - received) / 1000));
   return <span className="watch-status" data-live={!match.paused}>
-    {match.paused ? 'Paused' : match.liveTracking ? 'Live' : 'In play'}
+    {match.extraTimeStartedAt ? 'Extra time' : match.paused ? 'Paused' : match.liveTracking ? 'Live' : 'In play'}
     {match.elapsed != null && ' · ' + matchClock(match.elapsed + delta)}
   </span>;
 }
@@ -68,14 +70,14 @@ export function SpectatorView({ match, received, path, fixtureId, onSaved }) {
   const cancelled = status === 'cancelled';
   const place = [match.venue, match.city].filter(Boolean).join(' · ');
   const format = match.format || (match.playersPerSide && match.playersPerSide + ' a side');
-  const result = status === 'completed' && score && (score.a === score.b ? 'Draw' : 'Team ' + (score.a > score.b ? 'A' : 'B') + ' wins');
+  const result = status === 'completed' && score && matchResult(match, score);
   return <>
     <title>{match.title + ' · Footscape'}</title>
     <section className="card recap-scoreboard pitch-banner watch-board">
       <MatchTime match={match} received={received} />
       <h1>{match.title}</h1>
       <p>{[match.community || 'Public match', format].filter(Boolean).join(' · ')}</p>
-      {score && (status !== 'scheduled' || !players.length) && <div className="recap-scoreline" aria-live="polite">
+      {score && (status !== 'scheduled' || !players.length || match.shootout) && <div className="recap-scoreline" aria-live="polite">
         <div><span className="team-a-text">Team A</span><strong>{score.a}</strong></div>
         <span aria-hidden="true">–</span>
         <div><span className="team-b-text">Team B</span><strong>{score.b}</strong></div>
@@ -86,6 +88,7 @@ export function SpectatorView({ match, received, path, fixtureId, onSaved }) {
         {place && <span><MapPin size={15} />{place}</span>}
       </div>
     </section>
+    {match.shootout && <Shootout match={match} getPlayer={getPlayer} />}
     {!cancelled && (score ?
       <RecapDetails publicView fixture={match} performances={performances} events={events} getPlayer={getPlayer}>
         {pitch}

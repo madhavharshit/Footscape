@@ -405,11 +405,6 @@ export function AppProvider({ children }) {
     applyFixture(fixture);
     return update;
   }, [applyFixture]);
-  const endMatch = useCallback(async (fixtureId) => {
-    const { fixture } = await apiRequest(`/fixtures/${fixtureId}/end`, { method: 'PATCH' });
-    applyFixture(fixture);
-    return fixture;
-  }, [applyFixture]);
 
   const markNotificationRead = useCallback(async (notificationId) => {
     const token = getAuthToken();
@@ -431,6 +426,6 @@ export function AppProvider({ children }) {
     publicProfile ? `/leaderboards/players/${playerId}` : `/users/${playerId}/profile`, { signal },
   ), []);
 
-  return <AppContext.Provider value={{ confirmPasswordChange, updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, loadNotifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, addCommunityGuest, manageMember, renameCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ confirmPasswordChange, updateName, removeFixture, watchVenue, fixtures, players, community, communities, currentUser, authLoading, needsOnboarding, notifications, loadNotifications, adminRevision, theme, toggleTheme, login, requestSignupOtp, verifyOtp, signInWithGoogle, logout, createCommunity, joinCommunity, selectCommunity, addCommunityGuest, manageMember, renameCommunity, getStatus, getElapsed, getScore, createFixture, changeFixture, setFixtureRsvp, setFixtureCapacity, assignTeam, updateStat, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, markNotificationRead, markAllNotificationsRead, clearOlderNotifications, loadPlayerProfile, getPlayer, getFixture }}>{children}</AppContext.Provider>;
 }
 export const useApp = () => useContext(AppContext);

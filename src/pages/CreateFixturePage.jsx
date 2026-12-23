@@ -182,9 +182,9 @@ function FixtureForm({ navigate, fixture }) {
           <div className="input-group">
             <label htmlFor="field-side-size">Players per side</label>
             <input id="field-side-size" type="number" min={1} max={50} step={1} required={!fixture || fixture.playersPerSide != null}
-              className="input-field" value={form.playersPerSide} onChange={set('playersPerSide')} aria-describedby="format-hint" />
+              className="input-field" disabled={Boolean(fixture?.shootout)} value={form.playersPerSide} onChange={set('playersPerSide')} aria-describedby="format-hint" />
             <p id="format-hint" style={{ color: 'var(--text-secondary)' }}>
-              {correcting ? 'Choose a size that fits the players on both teams.' : form.playersPerSide > 0
+              {fixture?.shootout ? 'Team size is locked after penalties.' : correcting ? 'Choose a size that fits the players on both teams.' : form.playersPerSide > 0
                 ? `${form.playersPerSide} vs ${form.playersPerSide} · ${2 * Number(form.playersPerSide)} spots before the waitlist.`
                 : 'Set a team size or leave this blank to keep the current player limit.'}
             </p>

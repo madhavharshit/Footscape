@@ -71,7 +71,7 @@ export function FixtureTile({ fixture }) {
         {(fixture.status === 'completed' || (status === 'live' && (fixture.teams.A.length || fixture.teams.B.length))) ?
           <div className="tile-score">
             <strong key={score.a + '-' + score.b}>{score.a} – {score.b}</strong>
-            <small>{fixture.status === 'completed' ? 'Full time' : fixture.liveTracking === false ? 'Score' : 'Live score'}</small>
+            <small>{fixture.shootout ? `Pens ${fixture.shootout.score.A}–${fixture.shootout.score.B}` : fixture.status === 'completed' ? 'Full time' : fixture.liveTracking === false ? 'Score' : 'Live score'}</small>
           </div> : null}
       </div>
       <div className="fixture-foot">

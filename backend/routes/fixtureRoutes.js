@@ -12,6 +12,7 @@ const { scoreFromPlay, idOf, populateFixture, serializeFixture, forMember, voteD
 const { assignConfirmedTeams, changeRoster, validCapacity } = require("../utils/roster");
 const { createNotifications, serializeNotification } = require("../utils/notifications");
 const { outcomeForScore, scoreForFixture } = require("../utils/playerStatistics");
+const { shootoutState } = require("../utils/shootout");
 
 const { formats, sideSize, place } = require("../utils/pitch.mjs");
 const { voteChoiceKey } = require("../utils/shareKey");
@@ -75,8 +76,10 @@ async function notifyFixture(req, fixture, type, title, message, participants) {
 }
 
 function notifyFullTime(req, fixture) {
+  const pens = fixture.shootout && shootoutState(fixture.shootout.kicks);
   return notifyFixture(req, fixture, "fixture-completed", "Full time · Match recap",
-    `${fixture.title} · Team A ${fixture.result.scoreA} – ${fixture.result.scoreB} Team B`,
+    `${fixture.title} · Team A ${fixture.result.scoreA} – ${fixture.result.scoreB} Team B` +
+      (pens ? ` · Team ${pens.winner} wins on penalties (${pens.score.A}–${pens.score.B})` : ""),
     [...fixture.teams.A, ...fixture.teams.B]);
 }
 
@@ -180,7 +183,10 @@ async function recordOverturn(fixture, playerId, event) {
 }
 
 // A late live request must never become a correction after the final whistle.
-function editError(fixture, membership, req) {
+function editError(fixture, membership, req, detailsOnly = false) {
+  if (fixture.shootout && !detailsOnly) {
+    return { status: 409, message: "The score and lineup are locked once penalties begin." };
+  }
   const revision = req.body?.correctionRevision;
   if (fixture.status === "scheduled" && revision === undefined) return null;
   if (fixture.status !== "completed" || revision === undefined) return { status: 409, message: "This match is closed." };
@@ -270,7 +276,7 @@ router.patch("/:fixtureId", async (req, res) => {
   if (!canHost(membership)) {
     return res.status(403).json({ message: "Only community admins and moderators can edit this match." });
   }
-  const denied = editError(fixture, membership, req);
+  const denied = editError(fixture, membership, req, true);
   if (denied) return res.status(denied.status).json({ message: denied.message });
   const correcting = fixture.status === "completed";
   if (!correcting && !beforeKickoff(fixture)) return res.status(409).json({ message: "Match details can only be edited before kickoff." });
@@ -282,6 +288,7 @@ router.patch("/:fixtureId", async (req, res) => {
   }
   const { playersPerSide } = details;
   const formatChanged = playersPerSide !== (fixture.playersPerSide ?? null);
+  if (fixture.shootout && formatChanged) return res.status(409).json({ message: "Team size is locked after penalties." });
   if (!correcting && formatChanged && fixture.lineupLocked) return res.status(409).json({ message: "Reopen the lineup before resizing." });
   if (formatChanged && (fixture.rsvp.length > playersPerSide * 2 || Math.max(fixture.teams.A.length, fixture.teams.B.length) > playersPerSide)) {
     return res.status(400).json({ message: "The new format needs room for confirmed players and both assigned teams." });
@@ -695,7 +702,7 @@ router.post("/:fixtureId/team-goals", async (req, res, next) => {
     if (!ensureStarted(res, fixture)) return;
     const { team, revision } = req.body || {};
     if (!["A", "B"].includes(team)) return res.status(400).json({ message: "Invalid team." });
-    if (fixture.timer?.paused || revision !== (fixture.__v ?? 0)) return rosterConflict(res);
+    if (fixture.shootout || fixture.timer?.paused || revision !== (fixture.__v ?? 0)) return rosterConflict(res);
     fixture.events.push({ type: "goal", team, elapsedSeconds: elapsedSeconds(fixture), message: "Goal for Team " + team + "." });
     await saveScoringAction(fixture);
     const result = serializeFixture(fixture);
@@ -743,6 +750,7 @@ router.patch("/:fixtureId/timer", async (req, res, next) => {
     const membership = await membershipFor(req.user._id, fixture.community);
     if (!canHost(membership)) return res.status(403).json({ message: "Only community admins and moderators can control the timer." });
     if (fixture.liveTracking === false) return res.status(409).json({ message: "This fixture has no timer." });
+    if (fixture.shootout) return res.status(409).json({ message: "Extra time is over." });
     if (!ensureStarted(res, fixture)) return;
     if (typeof req.body?.pause !== "boolean") return res.status(400).json({ message: "Choose whether to pause the timer." });
     if (!fixture.timer) fixture.timer = { paused: false, pausedAt: null, pausedDurationSeconds: 0 };
@@ -888,6 +896,61 @@ router.patch("/:fixtureId/result", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.patch("/:fixtureId/decider", async (req, res) => {
+  const fixture = await Fixture.findById(req.params.fixtureId);
+  if (!fixture) return res.status(404).json({ message: "Fixture not found." });
+  const member = await membershipFor(req.user._id, fixture.community);
+  if (!canHost(member)) return res.status(403).json({ message: "Only admins and moderators can manage extra time and penalties." });
+  if (!ensureStarted(res, fixture)) return;
+  const { action, revision, playerId, scored } = req.body || {};
+  if (revision !== (fixture.__v ?? 0)) return rosterConflict(res);
+  const { a, b } = scoreFromPlay(fixture);
+  if (a !== b) return res.status(409).json({ message: "The match must be tied." });
+
+  const now = new Date();
+  const { shootout, timer } = fixture;
+  if (action === "extra-time" && !fixture.extraTimeStartedAt) {
+    fixture.startedAt ??= now;
+    fixture.extraTimeStartedAt = now;
+    if (timer.paused && timer.pausedAt) {
+      timer.pausedDurationSeconds += Math.max(0, Math.floor((now - timer.pausedAt) / 1000));
+      timer.paused = false;
+      timer.pausedAt = null;
+    }
+  } else if (action === "penalties" && fixture.extraTimeStartedAt && !shootout) {
+    for (const side of ["A", "B"]) {
+      if (!fixture.teams[side].some(player => !discipline(fixture, idOf(player)).sentOff)) {
+        return res.status(409).json({ message: `Assign an eligible player to Team ${side} before starting penalties.` });
+      }
+    }
+    fixture.shootout = { startedAt: now, kicks: [] };
+    if (fixture.liveTracking && !timer.paused) {
+      timer.paused = true;
+      timer.pausedAt = now;
+    }
+  } else if (action === "resume" && shootout && !shootout.kicks.length) {
+    fixture.shootout = undefined;
+  } else if (action === "undo" && shootout?.kicks.length) {
+    shootout.kicks.pop();
+  } else if (action === "kick" && shootout) {
+    const { nextTeam, winner } = shootoutState(shootout.kicks);
+    if (winner) return res.status(409).json({ message: "The shootout has been decided." });
+    const team = teamOf(fixture, playerId);
+    if (!team || typeof scored !== "boolean" || discipline(fixture, playerId).sentOff) {
+      return res.status(400).json({ message: "Select an eligible penalty taker and a hit or miss." });
+    }
+    if (nextTeam && team !== nextTeam) return res.status(409).json({ message: `Team ${nextTeam} takes the next kick.` });
+    shootout.kicks.push({ player: playerId, team, scored });
+  } else {
+    return res.status(409).json({ message: "Check the current match phase before continuing." });
+  }
+
+  await fixture.save();
+  const result = serializeFixture(fixture);
+  emitFixture(req, result);
+  return res.json({ fixture: result });
+});
+
 router.patch("/:fixtureId/end", async (req, res, next) => {
   try {
     const fixture = await Fixture.findById(req.params.fixtureId);
@@ -895,13 +958,21 @@ router.patch("/:fixtureId/end", async (req, res, next) => {
     const membership = await membershipFor(req.user._id, fixture.community);
     if (!canHost(membership)) return res.status(403).json({ message: "Only community admins and moderators can end a match." });
     if (!ensureStarted(res, fixture)) return;
+    const { revision, publishShootout } = req.body || {};
+    if ((fixture.extraTimeStartedAt || revision !== undefined) && revision !== (fixture.__v ?? 0)) return rosterConflict(res);
+    const pens = fixture.shootout && shootoutState(fixture.shootout.kicks);
+    if (pens && (!pens.winner || publishShootout !== true)) {
+      return res.status(409).json({ message: "Finish the shootout and confirm the winning score." });
+    }
+    if (!pens && publishShootout) return rosterConflict(res);
     if (fixture.liveTracking === false && (!fixture.teams.A.length || !fixture.teams.B.length)) {
       return res.status(409).json({ message: "Assign players to both sides before ending the match." });
     }
     const score = scoreForFixture(fixture);
     fixture.status = "completed";
     fixture.endedAt = new Date();
-    fixture.result = { scoreA: score.a, scoreB: score.b, outcome: outcomeForScore(score) };
+    const outcome = pens ? "team-" + pens.winner.toLowerCase() : outcomeForScore(score);
+    fixture.result = { scoreA: score.a, scoreB: score.b, outcome };
     if (fixture.liveTracking === false && !fixture.startedAt) fixture.startedAt = fixture.endedAt;
     await fixture.save();
     const result = serializeFixture(await populateFixture(Fixture.findById(fixture._id)));

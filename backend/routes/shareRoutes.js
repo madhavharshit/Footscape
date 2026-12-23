@@ -6,6 +6,7 @@ const Fixture = require("../models/Fixture");
 const VenueMatch = require("../models/VenueMatch");
 const { scoreForFixture, idOf, voteDeadline } = require("../utils/fixture");
 const { posterScorers } = require("../utils/scorers.mjs");
+const { shootoutState } = require("../utils/shootout");
 const { matchesShareKey, voteChoiceKey } = require("../utils/shareKey");
 const { sessionUser } = require("../middleware/authenticate");
 const { shareImage, shareHtml } = require("../utils/shareCard");
@@ -41,7 +42,7 @@ async function preview(kind, id, key) {
   }
   if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return null;
   const recap = kind === "recap";
-  const query = Fixture.findById(id).select("community status startedAt title dateTime venue city playersPerSide result teams stats events endedAt ballots.nominee potmWinner potmDecidedAt")
+  const query = Fixture.findById(id).select("community status startedAt extraTimeStartedAt shootout title dateTime venue city playersPerSide result teams stats events endedAt ballots.nominee potmWinner potmDecidedAt")
     .populate("community", "name");
   query.populate("teams.A teams.B", "name");
   const match = await query.lean();
@@ -54,6 +55,11 @@ async function preview(kind, id, key) {
     subtitle: kickoff.format(match.dateTime) + " IST",
     detail: [venue, match.playersPerSide && `${match.playersPerSide} v ${match.playersPerSide}`].filter(Boolean).join("  ·  "),
     path: `/watch/${kind}/${id}/${key}` };
+  if (match.shootout) {
+    const { score } = shootoutState(match.shootout.kicks);
+    info.badge = `Pens ${score.A}–${score.B}`;
+    info.subtitle = info.badge + " · " + info.subtitle;
+  } else if (match.extraTimeStartedAt) info.badge = match.status === "completed" ? "After extra time" : "Extra time";
   if (match.status === "completed") {
     const view = publicMatch(match);
     info.scorers = posterScorers(view, view.players);
@@ -76,7 +82,7 @@ router.get("/:kind/:id/:key/data", async (req, res) => {
   }
   if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return unavailable();
   const match = await Fixture.findById(id)
-    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt timer result teams stats events positions formations captains potmWinner potmDecidedAt endedAt mvpWinner mvpBallots ballots.nominee ballots.voter category lineupLocked __v")
+    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt extraTimeStartedAt shootout timer result teams stats events positions formations captains potmWinner potmDecidedAt endedAt mvpWinner mvpBallots ballots.nominee ballots.voter category lineupLocked __v")
     .populate("community", "name").populate("teams.A teams.B", "name").lean();
   if (!match?.community || (kind === "recap" && match.status !== "completed")) return unavailable();
   const view = publicMatch(match);

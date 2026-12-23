@@ -52,7 +52,8 @@ export function MatchPoster({ match, community, score, compact = false, path }) 
   const [story, setStory] = useState(false);
   const dialog = useRef(null);
   const now = useClock([Date.parse(match.potm?.closesAt)]);
-  const status = { completed: 'Full time', cancelled: 'Called off', abandoned: 'Abandoned' }[match.status]
+  const status = match.shootout ? `Pens ${match.shootout.score.A}–${match.shootout.score.B}`
+    : match.extraTimeStartedAt ? 'Extra time' : { completed: 'Full time', cancelled: 'Called off', abandoned: 'Abandoned' }[match.status]
     || (match.startedAt ? match.liveTracking === false ? 'In play' : 'Live' : 'Match day');
   const options = useMemo(() => {
     if (!open) return null;

@@ -13,7 +13,7 @@ export function summarizeSeason(fixtures, players, getScore) {
   for (const fixture of fixtures) {
     const score = getScore(fixture);
     goals += score.a + score.b;
-    if (score.a === score.b) draws += 1;
+    if (score.a === score.b && !fixture.shootout?.winner) draws += 1;
 
     for (const id of new Set([...fixture.teams.A, ...fixture.teams.B])) {
       if (!totals.has(id)) totals.set(id, { id, name: names.get(id)?.name || 'Former player', initials: names.get(id)?.initials || '?', ...(names.get(id)?.nickname && { nickname: names.get(id).nickname }), appearances: 0, goals: 0, assists: 0 });

@@ -1,6 +1,7 @@
 import { AdminConfirmation } from '../components/AdminConfirmation';
 import { DeleteFixture } from '../components/DeleteFixture';
 import { MatchScore, MatchTabs } from '../components/MatchTabs';
+import { Shootout } from '../components/Shootout';
 import { MatchPoster } from '../components/MatchPoster';
 import { Lineup } from '../components/Lineup';
 import { useMatchView } from '../utils/useMatchView';
@@ -49,7 +50,7 @@ function LiveTimer({ fixture, getElapsed, isPaused }) {
 }
 
 export function LiveMatchPage({ params, navigate, correcting = false, scoring = false }) {
-  const { community, players, getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, endMatch } = useApp();
+  const { community, players, getFixture, getStatus, updateStat, getScore, getElapsed, getPlayer, currentUser, setTimerPaused, addMatchEvent, issueMatchCard, overturnMatchEvent, changeFixture } = useApp();
   const fixture = getFixture(params.fixtureId);
   const [tab, setTab] = useMatchView(correcting || scoring ? 'stats' : 'lineup');
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -75,7 +76,7 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
   const timed = fixture.liveTracking !== false;
   const host = canHostFixture(currentUser);
   const matchStatus = getStatus(fixture);
-  if (correcting && (fixture.status !== 'completed' || !currentUser?.isAdmin)) {
+  if (correcting && (fixture.status !== 'completed' || !currentUser?.isAdmin || fixture.shootout)) {
     return <Navigate to={`/fixtures/${fixture.id}/summary`} replace />;
   }
   const correctionRevision = correcting ? fixture.revision : undefined;
@@ -87,7 +88,10 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
   const kickoffLabel = new Date(fixture.dateTime).toLocaleString('en-IN', {
     day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
   });
-  const canHost = host && !early;
+  const penalties = fixture.shootout;
+  const extraTime = Boolean(fixture.extraTimeStartedAt);
+  const tied = score.a === score.b;
+  const canHost = host && !early && !penalties;
   const isPaused = Boolean(fixture.timer?.paused);
   const events = [...(fixture.events || [])].reverse().sort((a, b) => b.elapsedSeconds - a.elapsedSeconds);
   const cards = activePlayerCards(fixture.events);
@@ -112,10 +116,20 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
     finally { setTimerBusy(false); }
   };
 
-  const finalizeMatch = async () => {
+  const savePhase = async (action, data = {}) => {
+    if (ending) return;
     setEnding(true);
     setEndError('');
-    try { await endMatch(fixture.id); }
+    try {
+      const revision = fixture.revision;
+      if (action === 'publish' || action === 'end') {
+        await changeFixture(fixture.id, 'end', { revision, publishShootout: action === 'publish' });
+      } else {
+        await changeFixture(fixture.id, 'decider', { action, revision, ...data });
+      }
+      setConfirmEnd(false);
+      setMatchUpdate('');
+    }
     catch (error) { setEndError(error.message || 'Couldn’t finalize this match. Please try again.'); }
     finally { setEnding(false); }
   };
@@ -167,7 +181,8 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
       <div className="live-topbar">
         <button aria-label={correcting ? 'Back to recap' : scoring ? 'Back to fixture' : 'Back to home'}
           onClick={() => navigate(correcting ? 'summary' : scoring ? 'fixture' : 'home', { fixtureId: fixture.id })}><ArrowLeft size={19} /></button>
-        {correcting ? <strong>Edit scores</strong> : !timed ? <strong>{fixture.startedAt ? 'In play' : 'Track Scores'}</strong> :
+        {penalties ? <strong>After extra time · {score.a}–{score.b}</strong>
+          : correcting ? <strong>Edit scores</strong> : !timed ? <strong>{fixture.startedAt ? 'In play' : 'Track Scores'}</strong> :
           <div className="live-timer-wrap">
             <LiveTimer key={fixture.id + (fixture.timer?.pausedAt || '') + fixture.timer?.pausedDurationSeconds}
               fixture={fixture} getElapsed={getElapsed} isPaused={isPaused} />
@@ -180,25 +195,27 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
         {!correcting && fixture.shareKey ? <MatchPoster compact community={community?.name} match={fixture} score={fixture.startedAt ? score : null} /> : <span className="live-topbar-spacer" />}
       </div>
       <h1 className="live-title">{fixture.title}</h1>
-      <p className="live-meta">{[correcting && 'Full time', kickoffLabel, fixture.venue, fixture.city,
+      <p className="live-meta">{[correcting && 'Full time', extraTime && !penalties && 'Extra time', kickoffLabel, fixture.venue, fixture.city,
         fixture.playersPerSide && fixture.playersPerSide + ' a side', fixture.category === 'friendly' && 'Friendly'].filter(Boolean).join(' · ')}</p>
     </div>
 
     <div className={`page-content live-content${canHost ? ' live-content-host' : ''}`}>
-      {host && <div className="score-tools">
+      {penalties && <Shootout match={fixture} getPlayer={getPlayer} onAction={host ? savePhase : undefined}
+        busy={ending} error={endError} />}
+      {host && !penalties && <div className="score-tools">
         {(correcting || !fixture.lineupLocked || fixture.startedAt) && <button className="btn btn-secondary"
           disabled={busy} onClick={() => navigate('manage-teams', { fixtureId: fixture.id })}>Manage Teams</button>}
         {correcting ? <button className="btn btn-primary" disabled={busy}
           onClick={() => navigate('summary', { fixtureId: fixture.id })}>Back to recap</button>
           : canHost && <button type="button" className="btn btn-primary" disabled={busy || timerBusy}
-            onClick={() => { setEndError(''); setConfirmEnd(true); }}>End Match</button>}
+            onClick={() => { setEndError(''); setConfirmEnd(true); }}>{extraTime ? 'End extra time' : 'End Match'}</button>}
       </div>}
       <MatchTabs value={tab} onChange={setTab} live={!correcting && timed} />
       {(tab !== 'lineup' || !hasPlayers || !fixture.startedAt && !correcting) && <MatchScore score={score} />}
-      {host && (early || tab !== 'lineup') && <small role="status" className="scoring-status">
+      {host && !penalties && (early || tab !== 'lineup') && <small role="status" className="scoring-status">
         {early ? 'Scoring opens at the scheduled kickoff.' : busy ? 'Saving…' : 'Changes save automatically'}
       </small>}
-      {endError && !confirmEnd && <p className="form-error" role="alert">{endError}</p>}
+      {endError && !penalties && !confirmEnd && <p className="form-error" role="alert">{endError}</p>}
       {tab === 'lineup' && (hasPlayers
         ? <Lineup match={fixture} displayOnly busy={busy} />
         : <p className="live-empty">Teams have not been assigned yet.</p>)}
@@ -240,9 +257,17 @@ export function LiveMatchPage({ params, navigate, correcting = false, scoring = 
       {matchUpdate && <p className="attendance-status" role="status">{matchUpdate}</p>}
       {!correcting && fixture.startedAt && <DeleteFixture fixture={fixture} />}
     </div>
-    {confirmEnd && <AdminConfirmation title="End this match?"
-      description={`Team A ${score.a} – ${score.b} Team B. This will publish the final score and open Player of the Match voting.`}
-      actionLabel="End Match" busy={ending} error={endError}
-      onCancel={() => { setConfirmEnd(false); setEndError(''); }} onConfirm={finalizeMatch} />}
+    {confirmEnd && canHost && <AdminConfirmation title={extraTime ? 'End extra time?' : 'End this match?'}
+      description={`Team A ${score.a} – ${score.b} Team B. ` + (tied
+        ? extraTime ? 'Start a shootout to decide the winner, or publish the draw.' : 'Play extra time for a decider, or publish the draw.'
+        : 'Publish the final score and open Player of the Match voting.')}
+      actionLabel={tied ? 'Publish draw' : 'End Match'} busy={ending} error={endError}
+      onCancel={() => { setConfirmEnd(false); setEndError(''); }} onConfirm={() => savePhase('end')}>
+      {tied && <button type="button" className="btn btn-secondary penalty-choice" disabled={ending}
+        onClick={() => savePhase(extraTime ? 'penalties' : 'extra-time')}>
+        {extraTime ? <Trophy size={17} /> : <Clock3 size={17} />}
+        {extraTime ? 'Start penalties' : 'Start extra time'}
+      </button>}
+    </AdminConfirmation>}
   </>;
 }

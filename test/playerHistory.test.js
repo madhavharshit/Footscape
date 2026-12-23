@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localPlayerHistory, recentForm } from '../src/utils/playerHistory.js';
+import { summarizeSeason } from '../src/utils/communitySeason.js';
+import { matchResult } from '../src/utils/matchRecap.js';
 
 const getScore = fixture => fixture.score;
 function game(id, a, b, side = 'A') {
@@ -23,6 +25,22 @@ test('profile history counts completed appearances, including friendlies, from t
     assists: 1, goalContributions: 3, goalsPerMatch: 0.5, winRate: 50 });
   assert.deepEqual(recentForm(history.fixtures, 'p', getScore).map(r => r.result), ['Win', 'Win', 'Loss', 'Draw']);
   assert.equal(localPlayerHistory(fixtures, 'new', getScore).stats.winRate, 0);
+});
+
+test('a shootout decides form and season draws without adding match or player goals', () => {
+  const match = {
+    ...game(1, 1, 1), teams: { A: ['a'], B: ['b'] }, stats: { a: { goals: 1 }, b: { goals: 1 } },
+    shootout: { winner: 'B', score: { A: 4, B: 5 } },
+  };
+  const history = localPlayerHistory([match], 'b', getScore);
+  assert.equal(history.stats.wins, 1);
+  assert.equal(history.stats.goals, 1);
+  assert.equal(localPlayerHistory([match], 'a', getScore).stats.losses, 1);
+  assert.match(recentForm([match], 'b', getScore)[0].label, /Win .*Pens 4–5/);
+  assert.equal(matchResult(match, match.score), 'Team B wins on penalties · 4–5');
+  const season = summarizeSeason([match, game(2, 0, 0)], [], getScore);
+  assert.equal(season.draws, 1);
+  assert.equal(season.goals, 2);
 });
 
 test('form shows the last five matches in time order without reordering the profile', () => {

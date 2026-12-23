@@ -212,7 +212,9 @@ function Season({ fixtures, players, getScore, metric, setMetric, community, com
               return <li key={fixture.id}>
                 <Link className="season-row season-result" to={`/fixtures/${fixture.id}/summary`}>
                   <span><strong>{fixture.title}</strong><small>{fixture.category === 'friendly' ? 'Friendly' : 'Season'} · {new Date(fixture.dateTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</small></span>
-                  <strong className="season-score" aria-label={`Team A ${score.a}, Team B ${score.b}`}>{score.a}–{score.b}</strong>
+                  <strong className="season-score" aria-label={fixture.shootout ? undefined : `Team A ${score.a}, Team B ${score.b}`}>{score.a}–{score.b}
+                    {fixture.shootout && <small>Pens {fixture.shootout.score.A}–{fixture.shootout.score.B}</small>}
+                  </strong>
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </li>;

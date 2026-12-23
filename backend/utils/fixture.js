@@ -1,4 +1,5 @@
 const { fixtureShareKey } = require("./shareKey");
+const { serializeShootout } = require("./shootout");
 const populateFixture = (query) => query.populate([
   { path: "rsvp", select: "name username" },
   { path: "teams.A", select: "name username" },
@@ -66,6 +67,8 @@ const serializeFixture = (fixture) => ({
   mvp: mvpSummary(fixture),
   liveTracking: fixture.liveTracking !== false,
   startedAt: fixture.startedAt ?? null,
+  extraTimeStartedAt: fixture.extraTimeStartedAt,
+  shootout: serializeShootout(fixture.shootout, idOf),
   endedAt: fixture.endedAt,
   score: scoreForFixture(fixture),
   result: fixture.result ? {

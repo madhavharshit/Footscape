@@ -18,6 +18,17 @@ const eventSchema = new mongoose.Schema({
   elapsedSeconds: { type: Number, required: true, min: 0 },
 }, { timestamps: true });
 
+const penaltySchema = new mongoose.Schema({
+  player: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  team: { type: String, enum: ["A", "B"], required: true },
+  scored: { type: Boolean, required: true },
+}, { _id: false });
+
+const shootoutSchema = new mongoose.Schema({
+  startedAt: { type: Date, required: true },
+  kicks: [penaltySchema],
+}, { _id: false });
+
 const resultSchema = new mongoose.Schema({
   scoreA: { type: Number, required: true, min: 0 },
   scoreB: { type: Number, required: true, min: 0 },
@@ -50,6 +61,8 @@ const fixtureSchema = new mongoose.Schema({
   }],
   liveTracking: { type: Boolean, default: true },
   startedAt: { type: Date, default: null },
+  extraTimeStartedAt: Date,
+  shootout: shootoutSchema,
   endedAt: { type: Date },
   result: { type: resultSchema, default: null },
   timer: {

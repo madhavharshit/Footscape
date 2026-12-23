@@ -71,7 +71,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
               const goals = fixture.stats[player.id]?.goals || 0;
               const assists = fixture.stats[player.id]?.assists || 0;
               const date = new Date(fixture.dateTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-              const match = <><span><strong>{date} · {fixture.title}</strong><small>{score.a} – {score.b} · {publicProfile ? fixture.city : 'Final'}</small></span><span className="profile-match-contribution">{goals}G · {assists}A</span></>;
+              const match = <><span><strong>{date} · {fixture.title}</strong><small>{score.a} – {score.b} · {fixture.shootout ? `Pens ${fixture.shootout.score.A}–${fixture.shootout.score.B}` : publicProfile ? fixture.city : 'Final'}</small></span><span className="profile-match-contribution">{goals}G · {assists}A</span></>;
               return publicProfile ? <div key={fixture.id} className="profile-match-row profile-public-match">{match}</div>
                 : <button key={fixture.id} className="profile-match-row" onClick={() => navigate('summary', { fixtureId: fixture.id })}>{match}</button>;
             })}

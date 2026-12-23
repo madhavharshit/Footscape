@@ -1,3 +1,11 @@
+export function matchResult({ shootout }, score) {
+  if (shootout?.winner) {
+    const { winner, score: pens } = shootout;
+    return `Team ${winner} wins on penalties · ${pens.A}–${pens.B}`;
+  }
+  return score.a === score.b ? 'Draw' : `Team ${score.a > score.b ? 'A' : 'B'} wins`;
+}
+
 export const cardLabels = {
   'yellow-card': 'Yellow card',
   'second-yellow': 'Second yellow · Red card',

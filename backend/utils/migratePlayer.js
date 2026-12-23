@@ -46,6 +46,7 @@ function migrateRoster(match, from, to) {
   }
   for (const side of ["A", "B"]) if (match.captains?.[side] === from) match.captains[side] = to;
   for (const event of match.events) if (idOf(event.player) === from) event.player = to;
+  for (const kick of match.shootout?.kicks || []) if (idOf(kick.player) === from) kick.player = to;
   if (match.mvpWinner) match.mvpWinner = replace(match.mvpWinner);
   const picks = new Map();
   for (const b of match.mvpBallots || []) {
