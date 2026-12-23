@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Armchair, Check, ChevronDown, Lock, Move, Plus, Star, Unlock } from 'lucide-react';
+import { Armchair, Check, ChevronDown, Lock, Move, Plus, Star, ShieldCheck, Unlock } from 'lucide-react';
 import { canHostFixture, useApp } from '../context/AppContext';
+import { teamMvp } from '../../backend/utils/potm.mjs';
 import { potmWinners } from '../utils/communitySeason';
 import { useClock } from '../utils/useClock';
 import { PlayerSheet } from './PlayerSheet';
@@ -59,10 +60,11 @@ function StatBadges({ goal = false, count }) {
   </span>;
 }
 
-function PlayerKit({ player, winner }) {
+function PlayerKit({ player, winner, mvp }) {
   return <span className="kit-content">
     <span className="kit-graphic">
       <Kit captain={player.captain} />
+      {mvp && <ShieldCheck className="kit-star kit-mvp" role="img" aria-label="Team MVP" />}
       {winner && <Star className="kit-star" role="img" aria-label="Player of the Match" fill="currentColor" />}
       <StatBadges count={player.assists} />
       <StatBadges goal count={player.goals} />
@@ -161,7 +163,8 @@ export function Lineup(props) {
 
 export function PitchLineup({ match, players, currentUser, score, busy, onPick, change, selected, onWait,
   onlySide, displayOnly = false, canScore = false }) {
-  const now = useClock([Date.parse(match.potm?.closesAt)]);
+  const now = useClock([Date.parse(match.potm?.closesAt), Date.parse(match.mvp?.closesAt)]);
+  const mvpId = displayOnly && (match.mvpId ?? teamMvp(match, now));
   const winners = displayOnly && match.status === 'completed' ? (match.winnerIds ?? potmWinners(match, now)) : [];
   const viewer = currentUser?.id ?? null;
   const labels = matchLabels(match, players);
@@ -247,7 +250,7 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
     const canUse = !busy && (moving ? !held && !!(player || source) &&
       (!match.bookings || !source || source.side === side) : !!player || isOpen(s));
     const description = ['Team ' + side, role, player ? player.name : held ? 'Held' : isOpen(s) || moving ? 'Open' : 'Unavailable',
-      player?.nickname, player?.captain && 'Captain', self && 'You', winner && 'Player of the Match',
+      player?.nickname, player?.captain && 'Captain', self && 'You', winner && 'Player of the Match', mvpId && mvpId === player?.id && 'Team MVP',
       player?.goals && (player.goals === 1 ? '1 goal' : player.goals + ' goals'),
       player?.assists && (player.assists === 1 ? '1 assist' : player.assists + ' assists')].filter(Boolean).join(' · ');
     const coords = point ? { '--x': point[0]*100+'%', '--y':point[1]*100+'%' } : {};
@@ -263,7 +266,7 @@ export function PitchLineup({ match, players, currentUser, score, busy, onPick, 
       onPointerDown={e => start(e,s)} onPointerMove={move} onPointerUp={e => finish(e)}
       onPointerCancel={e => finish(e,true)} onLostPointerCapture={e => finish(e,true)}
       onClick={e => { if (canUse && (!e.detail || !suppress.current)) activate(s); }}>
-      {player ? <PlayerKit key={player.id} player={player} winner={winner} /> : <span className="kit-content">
+      {player ? <PlayerKit key={player.id} player={player} winner={winner} mvp={player.id === mvpId} /> : <span className="kit-content">
         <i>{held || (!isOpen(s) && !moving) ? <Lock size={13}/> : <Plus size={17}/>}</i>
         <b>{held ? 'Held' : role}</b>
       </span>}
