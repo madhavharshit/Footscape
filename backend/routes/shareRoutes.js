@@ -76,13 +76,15 @@ router.get("/:kind/:id/:key/data", async (req, res) => {
   }
   if (!["fixture", "recap"].includes(kind) || !matchesShareKey(id, kind, key)) return unavailable();
   const match = await Fixture.findById(id)
-    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt timer result teams stats events positions formations captains potmWinner potmDecidedAt endedAt ballots.nominee ballots.voter category lineupLocked __v")
+    .select("community title venue city dateTime playersPerSide capacity status liveTracking startedAt timer result teams stats events positions formations captains potmWinner potmDecidedAt endedAt mvpWinner mvpBallots ballots.nominee ballots.voter category lineupLocked __v")
     .populate("community", "name").populate("teams.A teams.B", "name").lean();
   if (!match?.community || (kind === "recap" && match.status !== "completed")) return unavailable();
   const view = publicMatch(match);
   const deadline = voteDeadline(match);
   const auth = req.headers.authorization;
-  if (deadline > new Date() && auth?.startsWith("Bearer ")) {
+  const { mvpSummary } = require("../utils/fixture");
+  const mvp = mvpSummary(match);
+  if ((deadline > new Date() || (!mvp.winnerId && mvp.closesAt > new Date())) && auth?.startsWith("Bearer ")) {
     // Expired sessions still get the same public recap as anonymous visitors.
     const user = await sessionUser(auth.slice(7)).catch(() => null);
     if (user) {
@@ -96,7 +98,14 @@ router.get("/:kind/:id/:key/data", async (req, res) => {
         choices[view.players[index].id] = key;
         if (playerId === myPick) myVote = key;
       });
-      view.vote = { choices, myVote, closesAt: deadline };
+      if (deadline > new Date()) view.vote = { choices, myVote, closesAt: deadline };
+      const side = ["A","B"].find(t => match.teams[t].some(p => idOf(p) === user.id));
+      if (side && !mvp.winnerId && mvp.closesAt > new Date() &&
+          !view.teams[side].some(p => view.winnerIds.includes(p))) {
+        const pick = match.mvpBallots?.find(b => idOf(b.voter) === user.id);
+        view.mvpVote = { closesAt: mvp.closesAt, myVote: pick ? voteChoiceKey(id, idOf(pick.nominee)) : null,
+          choices: Object.fromEntries(view.teams[side].filter(p => choices[p]).map(p => [p, choices[p]])) };
+      }
     }
   }
   return res.json(view);
