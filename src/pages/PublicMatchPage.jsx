@@ -31,7 +31,7 @@ function MatchTime({ match, received }) {
   </span>;
 }
 
-function SharedVote({ vote, players, fixtureId, onSaved }) {
+function SharedVote({ mvp = false, vote, players, fixtureId, onSaved }) {
   const [busy, saving] = useState(false);
   const [error, setError] = useState('');
   const closes = Date.parse(vote.closesAt);
@@ -42,17 +42,17 @@ function SharedVote({ vote, players, fixtureId, onSaved }) {
     saving(true);
     setError('');
     try {
-      await apiRequest('/fixtures/' + fixtureId + '/potm', {
+      await apiRequest('/fixtures/' + fixtureId + (mvp ? '/mvp' : '/potm'), {
         method: 'PATCH', body: JSON.stringify({ choiceKey }),
       });
-      onSaved(choiceKey);
+      onSaved(mvp ? undefined : choiceKey);
     } catch (failure) {
       setError(failure.message);
       if ([401, 403, 409].includes(failure.status)) onSaved();
     } finally { saving(false); }
   }
-  return <section className="card match-honours" aria-labelledby="vote-heading">
-    <header><Trophy size={22} /><h3 id="vote-heading">Player of the match</h3></header>
+  return <section className="card match-honours" aria-label={mvp ? 'Team MVP' : 'Player of the match'}>
+    <header><Trophy size={22} /><h3>{mvp ? 'Team MVP · Your teammates' : 'Player of the match'}</h3></header>
     <MatchVote key={vote.myVote || 'new'} players={choices} closesAt={vote.closesAt} myVote={vote.myVote}
       busy={busy} onVote={submit} />
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -93,6 +93,8 @@ export function SpectatorView({ match, received, path, fixtureId, onSaved }) {
         <p className="watch-note">{match.confirmed != null ? match.confirmed + ' confirmed · ' + 2 * match.playersPerSide + ' places' : 'Lineups will appear here as players pick their sides.'}</p>)}
     <MatchPoster match={match} score={score} community={match.community || 'Public match'} path={path + '/' + (match.revision ?? 0)} />
     {match.vote && <SharedVote vote={match.vote} players={performances} fixtureId={fixtureId} onSaved={onSaved} />}
+    {match.mvpVote && <SharedVote mvp vote={match.mvpVote} players={performances} fixtureId={fixtureId} onSaved={onSaved} />}
+    {match.mvpId && <div className="watch-winner">Team MVP <strong>{performances.find(p => p.id === match.mvpId)?.name}</strong></div>}
     {match.winner && <div className="watch-winner"><Trophy size={18} /> Player of the Match <strong>{match.winner}</strong></div>}
   </>;
 }
