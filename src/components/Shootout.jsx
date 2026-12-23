@@ -1,14 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Check, Trophy, Undo2, X } from 'lucide-react';
 import { activePlayerCards } from '../utils/matchRecap';
+import { availableTakers } from '../../backend/utils/penaltyRotation.mjs';
 import './Shootout.css';
 
 const sides = ['A', 'B'];
 
-function KickMark({ kick, current }) {
-  const label = kick ? (kick.scored ? 'Hit' : 'Miss') : current ? 'Next kick' : 'Pending';
+function KickMark({ kick, current, finished }) {
+  const label = kick ? (kick.scored ? 'Hit' : 'Miss') : finished ? 'Not needed' : current ? 'Next kick' : 'Pending';
   return <span className="kick-mark" role="img" aria-label={label} data-result={label}>
-    {kick && (kick.scored ? <Check /> : <X />)}
+    {kick ? (kick.scored ? <Check /> : <X />) : finished && '–'}
   </span>;
 }
 
@@ -24,6 +25,10 @@ function TakerPicker({ match, getPlayer, busy, onAction }) {
   const { nextTeam, kicks } = match.shootout;
   const cards = activePlayerCards(match.events);
   const teams = nextTeam ? [nextTeam] : sides;
+  const takers = team => availableTakers(
+    match.teams[team].filter(id => !cards.has(id) || cards.get(id).type === 'yellow-card'),
+    kicks.filter(kick => kick.team === team).map(kick => kick.playerId),
+  );
   if (selected) {
     const player = getPlayer(selected.id);
     return <div ref={picker} className="penalty-picker" tabIndex={-1} role="group" aria-labelledby="penalty-taker">
@@ -47,9 +52,7 @@ function TakerPicker({ match, getPlayer, busy, onAction }) {
     {teams.map(team => <div key={team}>
       {!nextTeam && <h4 className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}</h4>}
       <div className="taker-list">
-        {match.teams[team].map(id => {
-          const card = cards.get(id);
-          if (card && card.type !== 'yellow-card') return null;
+        {takers(team).map(id => {
           const player = getPlayer(id);
           const taken = kicks.filter(kick => kick.playerId === id).length;
           return <button key={id} type="button" disabled={busy} onClick={() => select({ id, team })}>
@@ -64,7 +67,7 @@ function TakerPicker({ match, getPlayer, busy, onAction }) {
 
 export function Shootout({ match, getPlayer, onAction, busy, error }) {
   const { kicks, score, nextTeam, winner } = match.shootout;
-  const round = Math.floor(kicks.length / 2) + (winner ? 0 : 1);
+  const round = winner ? Math.ceil(kicks.length / 2) : Math.floor(kicks.length / 2) + 1;
   const sudden = round > 5;
   const phase = sudden ? 'Sudden death · Round ' + (round - 5) : 'Round ' + round + ' of 5';
   const last = kicks.at(-1);
@@ -82,7 +85,7 @@ export function Shootout({ match, getPlayer, onAction, busy, error }) {
           <strong className={team === 'A' ? 'team-a-text' : 'team-b-text'}>Team {team}</strong>
           <div className="penalty-marks">
             {Array.from({ length: 5 }, (_, index) => <KickMark key={index} kick={attempts[index]}
-              current={nextTeam === team && attempts.length === index} />)}
+              finished={Boolean(winner)} current={nextTeam === team && attempts.length === index} />)}
             {sudden && <span className="sudden-kick" title={'Sudden death round ' + (round - 5)}>
               <KickMark kick={attempts[round - 1]} current={nextTeam === team} />
             </span>}
@@ -93,7 +96,8 @@ export function Shootout({ match, getPlayer, onAction, busy, error }) {
     </div>
     {match.status !== 'completed' && <div className="penalty-status" role="status">
       {last && <span>{name(last)} · Team {last.team} · {last.scored ? 'Hit' : 'Miss'}</span>}
-      {!winner && <span>{sudden ? 'A winner needs a lead after both kicks.' : 'Five kicks each, then sudden death if tied.'}</span>}
+      {!winner && <span>{sudden ? 'A winner needs a lead after both kicks.' : 'Up to five kicks each, then sudden death if tied.'}</span>}
+      {winner && kicks.length < 10 && <span>Team {winner === 'A' ? 'B' : 'A'} can no longer draw level.</span>}
       {!onAction && nextTeam && <strong>Team {nextTeam} to kick</strong>}
     </div>}
     {onAction && <>

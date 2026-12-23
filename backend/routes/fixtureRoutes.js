@@ -13,6 +13,7 @@ const { assignConfirmedTeams, changeRoster, validCapacity } = require("../utils/
 const { createNotifications, serializeNotification } = require("../utils/notifications");
 const { outcomeForScore, scoreForFixture } = require("../utils/playerStatistics");
 const { shootoutState } = require("../utils/shootout");
+const { availableTakers } = require("../utils/penaltyRotation.mjs");
 
 const { formats, sideSize, place } = require("../utils/pitch.mjs");
 const { voteChoiceKey } = require("../utils/shareKey");
@@ -940,6 +941,11 @@ router.patch("/:fixtureId/decider", async (req, res) => {
       return res.status(400).json({ message: "Select an eligible penalty taker and a hit or miss." });
     }
     if (nextTeam && team !== nextTeam) return res.status(409).json({ message: `Team ${nextTeam} takes the next kick.` });
+    const eligible = fixture.teams[team].map(idOf).filter(id => !discipline(fixture, id).sentOff);
+    const previous = shootout.kicks.filter(kick => kick.team === team).map(kick => idOf(kick.player));
+    if (!availableTakers(eligible, previous).includes(playerId)) {
+      return res.status(409).json({ message: "Every eligible teammate must take a kick before this player goes again." });
+    }
     shootout.kicks.push({ player: playerId, team, scored });
   } else {
     return res.status(409).json({ message: "Check the current match phase before continuing." });

@@ -676,7 +676,7 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
     assert.ok(!JSON.stringify(view.shootout).includes(player.id));
   });
 
-  await t.test("untimed matches play all ten kicks even with an uncatchable lead", async () => {
+  await t.test("a 2–3 deficit after the first side's fifth kick ends the match without kick ten", async () => {
     const match = new Fixture({
       title: "Cup tie", community: community._id, createdBy: organizer._id, __v: 0, liveTracking: false,
       dateTime: new Date(Date.now() - 10000), teams: { A: [organizer._id], B: [player._id] },
@@ -689,12 +689,55 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
     };
     assert.ok((await act("extra-time")).startedAt);
     await act("penalties");
-    for (let round = 1; round <= 5; round++) {
-      const first = await act("kick", { playerId: organizer.id, scored: true });
-      assert.equal(first.shootout.winner, null);
-      const second = await act("kick", { playerId: player.id, scored: false });
-      assert.equal(second.shootout.winner, round === 5 ? "A" : null);
+    for (const [a, b] of [[true, true], [true, true], [false, false], [false, true]]) {
+      assert.equal((await act("kick", { playerId: organizer.id, scored: a })).shootout.winner, null);
+      assert.equal((await act("kick", { playerId: player.id, scored: b })).shootout.winner, null);
     }
+    const last = await act("kick", { playerId: organizer.id, scored: false });
+    assert.equal(last.shootout.winner, "B");
+    assert.equal(last.shootout.nextTeam, null);
+    assert.deepEqual(last.shootout.score, { A: 2, B: 3 });
+    const path = "/" + match.id;
+    assert.equal((await request("PATCH", path + "/decider", {
+      revision: last.revision, action: "kick", playerId: player.id, scored: true,
+    })).status, 409);
+    assert.equal((await act("undo")).shootout.nextTeam, "A");
+    const restored = await act("kick", { playerId: organizer.id, scored: false });
+    const published = await request("PATCH", path + "/end", { revision: restored.revision, publishShootout: true });
+    const final = (await published.json()).fixture;
+    assert.equal(final.result.outcome, "team-b");
+    assert.equal(final.shootout.kicks.length, 9);
+  });
+
+  await t.test("taker rotation survives misses, undo and sudden death on unequal teams", async () => {
+    const match = new Fixture({
+      title: "Final", community: community._id, createdBy: organizer._id, __v: 0,
+      dateTime: new Date(), startedAt: new Date(), teams: { A: [organizer._id], B: [player._id, supporter._id] },
+    });
+    stored.set(match.id, match.toObject());
+    const act = async (action, account, status = 200) => {
+      const response = await request("PATCH", "/" + match.id + "/decider", {
+        revision: stored.get(match.id).__v, action, playerId: account?.id, scored: false,
+      });
+      assert.equal(response.status, status);
+    };
+    await act("extra-time");
+    await act("penalties");
+    for (const taker of [player, supporter, supporter, player, player]) {
+      await act("kick", taker);
+      await act("kick", organizer);
+      if (stored.get(match.id).shootout.kicks.length === 2) await act("kick", player, 409);
+    }
+    await act("kick", player, 409);
+    await act("kick", supporter);
+    await act("undo");
+    await act("kick", player, 409);
+    await act("kick", supporter);
+    await act("kick", organizer);
+    await act("kick", supporter);
+    await act("kick", organizer);
+    await act("kick", supporter, 409);
+    await act("kick", player);
   });
 
   t.mock.method(Membership, "findOneAndUpdate", async ({ user }) => String(user) === organizer.id ? {} : null);
