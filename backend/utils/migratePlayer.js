@@ -46,6 +46,13 @@ function migrateRoster(match, from, to) {
   }
   for (const side of ["A", "B"]) if (match.captains?.[side] === from) match.captains[side] = to;
   for (const event of match.events) if (idOf(event.player) === from) event.player = to;
+  if (match.mvpWinner) match.mvpWinner = replace(match.mvpWinner);
+  const picks = new Map();
+  for (const b of match.mvpBallots || []) {
+    const voter = replace(b.voter), nominee = replace(b.nominee);
+    if (voter !== nominee && (!picks.has(voter) || idOf(b.voter) === to)) picks.set(voter, { voter, nominee });
+  }
+  match.mvpBallots = [...picks.values()];
   const ballots = new Map();
   for (const ballot of match.ballots) {
     const voter = replace(ballot.voter), nominee = replace(ballot.nominee);
@@ -79,7 +86,7 @@ async function migratePlayer(source, target, session) {
     }
   }
   const fields = ["createdBy", "teams.A", "teams.B", "rsvp", "maybe", "declined", "waitlist", "waitlistOrigin",
-    "stats.player", "events.player", "potmWinner", "ballots.voter", "ballots.nominee", "captains.A", "captains.B"];
+    "stats.player", "events.player", "potmWinner", "mvpWinner", "mvpBallots.voter", "mvpBallots.nominee", "ballots.voter", "ballots.nominee", "captains.A", "captains.B"];
   const fixtures = await Fixture.find({ ...scope, $or: fields.map(field => ({ [field]: from })) }).session(session);
   for (const fixture of fixtures) {
     communities.add(idOf(fixture.community));

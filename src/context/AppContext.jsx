@@ -63,10 +63,13 @@ export function AppProvider({ children }) {
       if (stale && !personal) return current;
       const latest = stale ? previous : fixture;
       const vote = personal ? fixture.myVote : previous.myVote;
+      const side = ["A","B"].find(key => latest.teams[key].includes(authenticatedUser?.id));
+      const mvpVote = personal ? fixture.myMvpVote : previous.myMvpVote;
       const onTeam = id => latest.teams.A.includes(id) || latest.teams.B.includes(id);
       const next = {
         ...latest,
-        myVote: vote && onTeam(vote) && onTeam(authenticatedUser?.id) ? vote : null,
+        myVote: vote && onTeam(vote) ? vote : null,
+        myMvpVote: side && latest.teams[side].includes(mvpVote) ? mvpVote : null,
         voteRevision: personal ? fixture.revision : previous.voteRevision,
       };
       return current.map(item => item.id === fixture.id ? next : item);

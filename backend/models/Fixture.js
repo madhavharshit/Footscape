@@ -37,6 +37,12 @@ const fixtureSchema = new mongoose.Schema({
   category: { type: String, enum: ["season", "friendly"], default: "season" },
   potmWinner: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   potmDecidedAt: Date,
+  mvpBallots: [{
+    _id: false,
+    voter: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    nominee: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  }],
+  mvpWinner: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   ballots: [{
     _id: false,
     voter: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

@@ -63,6 +63,7 @@ const serializeFixture = (fixture) => ({
   status: fixture.status,
   category: fixture.category ?? "season",
   potm: voteSummary(fixture),
+  mvp: mvpSummary(fixture),
   liveTracking: fixture.liveTracking !== false,
   startedAt: fixture.startedAt ?? null,
   endedAt: fixture.endedAt,
@@ -98,9 +99,25 @@ const serializeFixture = (fixture) => ({
   })),
 });
 
-function forMember(fixture, userId) {
-  const ballot = fixture.ballots?.find(item => idOf(item.voter) === idOf(userId));
-  return { ...serializeFixture(fixture), myVote: idOf(ballot?.nominee) ?? null };
+function mvpSummary(fixture) {
+  const counts = {};
+  const sides = new Map();
+  for (const side of ["A","B"]) for (const p of fixture.teams[side]) sides.set(idOf(p), side);
+  for (const b of fixture.mvpBallots || []) {
+    const voter = idOf(b.voter), nominee = idOf(b.nominee);
+    if (voter !== nominee && sides.has(voter) && sides.get(voter) === sides.get(nominee))
+      counts[nominee] = (counts[nominee] || 0) + 1;
+  }
+  const closesAt = fixture.status === "completed" && fixture.endedAt
+    ? new Date(new Date(fixture.endedAt).getTime() + VOTING_WINDOW_MS) : null;
+  return { counts, closesAt, winnerId: idOf(fixture.mvpWinner) ?? null };
 }
 
-module.exports = { voteSummary, scoreFromPlay, scoreForFixture, VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };
+function forMember(fixture, userId) {
+  const ballot = fixture.ballots?.find(item => idOf(item.voter) === idOf(userId));
+  return { ...serializeFixture(fixture),
+    myMvpVote: idOf(fixture.mvpBallots?.find(b => idOf(b.voter) === idOf(userId))?.nominee) ?? null,
+    myVote: idOf(ballot?.nominee) ?? null };
+}
+
+module.exports = { mvpSummary, voteSummary, scoreFromPlay, scoreForFixture, VOTING_WINDOW_MS, voteDeadline, forMember, idOf, populateFixture, serializeFixture, teamLimit };

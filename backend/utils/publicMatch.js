@@ -1,5 +1,6 @@
 const { idOf, scoreForFixture, voteSummary } = require("./fixture");
-const { potmWinners } = require("./potm.mjs");
+const { mvpSummary } = require("./fixture");
+const { teamMvp, potmWinners } = require("./potm.mjs");
 const { matchLabels } = require("./scorers.mjs");
 
 const publicEvents = new Set(["goal", "yellow-card", "red-card", "second-yellow", "card-revoked", "goal-disallowed"]);
@@ -47,6 +48,7 @@ function publicMatch(match, venueGame = false) {
     players, teams: { A: teams.A.map(alias), B: teams.B.map(alias) }, stats, events, positions,
     formations: { A: match.formations?.A, B: match.formations?.B },
     captains: { A: alias(match.captains?.A), B: alias(match.captains?.B) },
+    mvpId: venueGame ? undefined : alias(teamMvp({ status: match.status, teams, potm: voteSummary(match), mvp: mvpSummary(match) }, Date.now())),
     winnerIds: winners.map(alias),
     winner: winners.map(id => labels.get(id)).join(" · ") || undefined,
     category: match.category, lineupLocked: !!match.lineupLocked,

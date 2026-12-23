@@ -233,3 +233,6 @@
   .team-strip strong { font-size:18px }
   .strip-score { font-size:24px }
 }
+
+.kit-star.kit-mvp { color:#59d9ef; background:#092832; box-shadow:0 0 0 1px #59d9ef,0 2px 4px #00160faa }
+.kit-content:has(.kit-mvp) b { color:#94edff }

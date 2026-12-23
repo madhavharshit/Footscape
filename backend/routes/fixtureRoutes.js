@@ -360,31 +360,40 @@ router.get("/:fixtureId", async (req, res, next) => {
 
 // The official award is separate from ballots. A concurrent vote or lineup
 // edit must never silently replace the selected winner.
-router.patch("/:fixtureId/potm/final", async (req, res) => {
+const { mvpSide } = require("../utils/potm.mjs");
+const { mvpSummary } = require("../utils/fixture");
+
+for (const award of ["potm", "mvp"]) {
+router.patch("/:fixtureId/" + award + "/final", async (req, res) => {
   const nominee = req.body?.playerId;
-  if (typeof nominee !== "string" || !isObjectIdOrHexString(nominee)) {
-    return res.status(400).json({ message: "Choose a player from this match." });
-  }
   const fixture = await Fixture.findById(req.params.fixtureId);
   if (!fixture) return res.status(404).json({ message: "Fixture not found." });
-  if ((await membershipFor(req.user._id, fixture.community))?.role !== "admin") {
-    return res.status(403).json({ message: "Only community admins can decide this award." });
-  }
+  const member = await membershipFor(req.user._id, fixture.community);
+  if (!member || (member.role !== "admin" && (!canHost(member) || idOf(fixture.createdBy) !== idOf(req.user))))
+    return res.status(403).json({ message: "Only the host or a community admin can decide awards." });
   if (fixture.status !== "completed") return res.status(409).json({ message: "Finish the match first." });
-  if (fixture.potmWinner) return res.status(409).json({ message: "The winner has already been confirmed." });
-  if (!teamOf(fixture, nominee)) return res.status(400).json({ message: "Choose a player from either team." });
-  if (req.body.revision !== (fixture.__v ?? 0)) return rosterConflict(res);
+  const side = teamOf(fixture, nominee);
+  if (!side) return res.status(400).json({ message: "Choose a player from this match." });
+  const field = award + "Winner";
+  if (fixture[field] || req.body.revision !== (fixture.__v ?? 0)) return rosterConflict(res);
+  if (award === "mvp" && mvpSide(serializeFixture(fixture), Date.now()) !== side)
+    return res.status(409).json({ message: "Decide POTM first, then choose from the other team." });
+  const changes = { [field]: nominee };
+  if (award === "potm") {
+    changes.potmDecidedAt = new Date();
+    if (teamOf(fixture, idOf(fixture.mvpWinner)) === side) changes.mvpWinner = null;
+  }
   const updated = await Fixture.findOneAndUpdate(
-    { _id: fixture._id, status: "completed", __v: rosterVersion(fixture), potmWinner: null },
-    { $set: { potmWinner: nominee, potmDecidedAt: new Date() }, $inc: { __v: 1 } },
-    { new: true, runValidators: true },
-  );
+    { _id: fixture._id, status: "completed", __v: rosterVersion(fixture), [field]: null },
+    { $set: changes, $inc: { __v: 1 } }, { new: true, runValidators: true });
   if (!updated) return rosterConflict(res);
   emitFixture(req, serializeFixture(updated));
   return res.json({ fixture: forMember(updated, req.user._id) });
 });
 
-router.patch("/:fixtureId/potm", async (req, res) => {
+router.patch("/:fixtureId/" + award, async (req, res) => {
+  const mvp = award === "mvp";
+  const field = mvp ? "mvpBallots" : "ballots";
   const { playerId, choiceKey } = req.body || {};
   const shared = typeof choiceKey === "string";
   if (shared ? !/^[a-f0-9]{32}$/.test(choiceKey) : typeof playerId !== "string" || !isObjectIdOrHexString(playerId)) {
@@ -402,20 +411,26 @@ router.patch("/:fixtureId/potm", async (req, res) => {
     if (shared ? !nominee : !await membershipFor(req.user._id, fixture.community)) {
       return res.status(403).json({ message: "Open the latest match link to vote." });
     }
-    if (fixture.potmDecidedAt) return res.status(409).json({ message: "The final decision has closed voting." });
-    const deadline = voteDeadline(fixture);
+    if (mvp) {
+      const side = teamOf(fixture, voter);
+      const eligible = mvpSide(serializeFixture(fixture), Date.now());
+      if (!side || teamOf(fixture, nominee) !== side || (eligible && eligible !== side))
+        return res.status(403).json({ message: "Vote for a teammate on the eligible side." });
+    }
+    if (mvp ? fixture.mvpWinner : fixture.potmDecidedAt) return res.status(409).json({ message: "The final decision has closed voting." });
+    const deadline = mvp ? mvpSummary(fixture).closesAt : voteDeadline(fixture);
     if (!deadline || deadline.getTime() <= Date.now()) {
       return res.status(409).json({ message: "Voting is open for 24 hours after full-time." });
     }
     if (nominee === voter || !participants.has(nominee)) {
       return res.status(400).json({ message: "Choose another player from either team." });
     }
-    const ballots = fixture.ballots.filter(item => idOf(item.voter) !== voter);
+    const ballots = (fixture[field] || []).filter(item => idOf(item.voter) !== voter);
     ballots.push({ voter, nominee });
     const updated = await Fixture.findOneAndUpdate(
       { _id: fixture._id, __v: rosterVersion(fixture), status: "completed",
-        potmDecidedAt: null, endedAt: { $gt: new Date(Date.now() - VOTING_WINDOW_MS) } },
-      { $set: { ballots }, $inc: { __v: 1 } }, { new: true, runValidators: true },
+        [mvp ? "mvpWinner" : "potmDecidedAt"]: null, endedAt: { $gt: new Date(Date.now() - VOTING_WINDOW_MS) } },
+      { $set: { [field]: ballots }, $inc: { __v: 1 } }, { new: true, runValidators: true },
     );
     if (!updated) continue;
     emitFixture(req, serializeFixture(updated));
@@ -424,6 +439,7 @@ router.patch("/:fixtureId/potm", async (req, res) => {
   }
   return rosterConflict(res);
 });
+}
 
 router.patch("/:fixtureId/category", async (req, res) => {
   const fixture = await Fixture.findById(req.params.fixtureId);
@@ -456,6 +472,11 @@ function prepareRosterEdit(fixture, changes) {
   const participants = new Set([...changes.teams.A, ...changes.teams.B].map(idOf));
   // Removing an incorrectly listed winner requires a new decision, never a reopened vote.
   if (fixture.potmWinner && !participants.has(idOf(fixture.potmWinner))) changes.potmWinner = null;
+  const sideOf = player => teamOf(changes, idOf(player));
+  changes.mvpBallots = (fixture.mvpBallots || []).filter(b => sideOf(b.voter) && sideOf(b.voter) === sideOf(b.nominee));
+  if (fixture.mvpWinner && (!sideOf(fixture.mvpWinner) ||
+      sideOf(fixture.mvpWinner) !== teamOf(fixture, idOf(fixture.mvpWinner)) ||
+      sideOf(fixture.mvpWinner) === sideOf(fixture.potmWinner))) changes.mvpWinner = null;
   changes.ballots = fixture.ballots.filter(b => participants.has(idOf(b.nominee)));
   changes.stats = fixture.stats.filter(s => participants.has(idOf(s.player)));
   changes.result = resultFromPlay({ teams: changes.teams, stats: changes.stats, events: fixture.events });

@@ -7,7 +7,9 @@ import { BottomSheet } from './BottomSheet';
 import { CommunityPlayerName, PlayerLink } from './CommunityPlayer';
 import { Avatar } from './shared';
 import { Dropdown } from './Dropdown';
-import { useApp } from '../context/AppContext';
+import { mvpSide, teamMvp } from '../../backend/utils/potm.mjs';
+import { ShieldCheck } from 'lucide-react';
+import { canHostFixture, useApp } from '../context/AppContext';
 import { AdminConfirmation } from './AdminConfirmation';
 import { seasonAwards, seasonYear } from '../utils/communitySeason';
 
@@ -58,25 +60,25 @@ export function SeasonAwards({ results, players, year, memberIds }) {
   </section>;
 }
 
-function FinalPick({ fixture, players, busy, onSave, error }) {
+function FinalPick({ fixture, players, busy, onSave, error, mvp = false }) {
   const [pick, setPick] = useState('');
   const [review, setReview] = useState(false);
   const player = players.find(p => p.id === pick);
   return <details className="potm-decision">
-    <summary><Trophy size={16} aria-hidden="true" /> Choose final winner</summary>
-    <p>This decision takes priority over the vote. You can choose anyone who played.</p>
+    <summary><Trophy size={16} aria-hidden="true" /> {mvp ? "Choose Team MVP" : "Choose final POTM"}</summary>
+    <p>This decision takes priority over the vote. Choose from the eligible players.</p>
     <div className="vote-controls">
-      <Dropdown label="Final Player of the Match" value={player ? pick : ''} onChange={setPick} disabled={!!busy}
+      <Dropdown label={mvp ? "Final Team MVP" : "Final Player of the Match"} value={player ? pick : ''} onChange={setPick} disabled={!!busy}
         options={[{ value: '', label: 'Choose a player' }, ...players.map(p => ({
           value: p.id, team: p.team, label: p.name + ' · Team ' + p.team,
         }))]} />
       <button type="button" className="btn btn-secondary" disabled={!!busy || !player}
         onClick={() => setReview(true)}>Review choice</button>
     </div>
-    {review && player && <AdminConfirmation title="Confirm Player of the Match?"
-      description={player.name + ' from Team ' + player.team + ' will be the final winner. Voting will close and this decision cannot be changed.'}
+    {review && player && <AdminConfirmation title={mvp ? "Confirm Team MVP?" : "Confirm Player of the Match?"}
+      description={player.name + ' from Team ' + player.team + ' will be the final winner. This poll will close.'}
       actionLabel="Confirm winner" busy={!!busy} error={error} onCancel={() => setReview(false)}
-      onConfirm={() => onSave('potm/final', { playerId: player.id, revision: fixture.revision })} />}
+      onConfirm={() => onSave(mvp ? 'mvp/final' : 'potm/final', { playerId: player.id, revision: fixture.revision })} />}
   </details>;
 }
 
@@ -85,8 +87,14 @@ export function MatchAwards({ fixture, players }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const { counts = {}, closesAt, winnerId, decidedAt } = fixture.potm || {};
-  const canDecide = !winnerId && players.length > 0 && currentUser.isAdmin;
-  const now = useClock([Date.parse(closesAt)]);
+  const official = currentUser.isAdmin || (canHostFixture(currentUser) && fixture.createdBy === currentUser.id);
+  const canDecide = !winnerId && players.length > 0 && official;
+  const now = useClock([Date.parse(closesAt), Date.parse(fixture.mvp?.closesAt)]);
+  const side = mvpSide(fixture, now);
+  const own = players.find(p => p.id === currentUser.id)?.team;
+  const candidates = players.filter(p => p.team === own && p.id !== currentUser.id);
+  const mvp = players.find(p => p.id === teamMvp(fixture, now));
+  const voting = !fixture.mvp?.winnerId && Date.parse(fixture.mvp?.closesAt) > now;
   const open = !winnerId && !decidedAt && Date.parse(closesAt) > now;
   const choices = players.filter(player => player.id !== currentUser.id);
   const tally = players.filter(player => counts[player.id]).sort((a,b) => counts[b.id] - counts[a.id]);
@@ -116,6 +124,18 @@ export function MatchAwards({ fixture, players }) {
       {decidedAt && <p role="status">The previous winner left the lineup. A new decision is needed.</p>}
       <FinalPick fixture={fixture} players={players} busy={busy} onSave={save} error={error} />
     </div>}
+    {voting && own && (!side || side === own) && <section className="card match-honours">
+      <header><ShieldCheck size={22} color="#59d9ef" /><h3>Vote for Team MVP · Team {own}</h3></header>
+      <p>Only the team without Player of the Match receives this award.</p>
+      <MatchVote key={fixture.myMvpVote || 'mvp'} players={candidates} closesAt={fixture.mvp.closesAt}
+        myVote={fixture.myMvpVote} busy={!!busy} onVote={playerId => save('mvp', { playerId })} />
+    </section>}
+    {side && (mvp || official) && <section className="card match-honours">
+      <header><ShieldCheck size={22} color="#59d9ef" /><h3>Team {side} MVP{mvp && ' · ' + mvp.name}</h3></header>
+      {!mvp && !voting && <p>No outright winner. The host or a community admin can choose one.</p>}
+      {official && !fixture.mvp?.winnerId && <FinalPick mvp key={side} fixture={fixture}
+        players={players.filter(p => p.team === side)} busy={busy} onSave={save} error={error} />}
+    </section>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <section className="match-honours" aria-label="Season controls">
       <div className="result-category">
