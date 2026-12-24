@@ -4,6 +4,7 @@ import { lineup, matchLabels } from '../utils/lineup';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import { potmWinners } from '../utils/communitySeason';
+import { teamMvp } from '../../backend/utils/potm.mjs';
 import { useClock } from '../utils/useClock';
 import { posterPNG, posterScorers } from '../utils/poster';
 import { ShareButton } from './ShareButton';
@@ -51,7 +52,7 @@ export function MatchPoster({ match, community, score, compact = false, path }) 
   const [open, setOpen] = useState(false);
   const [story, setStory] = useState(false);
   const dialog = useRef(null);
-  const now = useClock([Date.parse(match.potm?.closesAt)]);
+  const now = useClock([Date.parse(match.potm?.closesAt), Date.parse(match.mvp?.closesAt)]);
   const status = match.shootout ? `Pens ${match.shootout.score.A}–${match.shootout.score.B}`
     : match.extraTimeStartedAt ? 'Extra time' : { completed: 'Full time', cancelled: 'Called off', abandoned: 'Abandoned' }[match.status]
     || (match.startedAt ? match.liveTracking === false ? 'In play' : 'Live' : 'Match day');
@@ -61,11 +62,13 @@ export function MatchPoster({ match, community, score, compact = false, path }) 
     const ids = match.winnerIds ?? potmWinners(match, now);
     const winners = ids.filter(id => labels.has(id)).map(id => ({ id, name: labels.get(id) }));
     const teams = showTeams ? lineup(match, players, labels) : null;
+    const mvpId = match.mvpId ?? teamMvp(match, now);
+    const mvp = teams && labels.has(mvpId) ? { id: mvpId, name: labels.get(mvpId) } : null;
     const scorers = score && !showTeams ? posterScorers(match, players) : null;
-    return { match, community, score, status, story, teams, scorers, winners };
+    return { match, community, score, status, story, teams, scorers, winners, mvp };
   }, [open, match, players, now, showTeams, community, score, status, story]);
   const renderKey = options && JSON.stringify([match.revision, match.title, match.venue, match.dateTime,
-    community, score, status, story, options.teams, options.scorers, options.winners]);
+    community, score, status, story, options.teams, options.scorers, options.winners, options.mvp]);
   return <div className="poster-control">
     <button type="button" className={compact ? 'share-icon' : 'btn btn-secondary'} aria-label="Share" aria-haspopup="dialog"
       onClick={() => { setOpen(true); dialog.current.showModal(); }}>

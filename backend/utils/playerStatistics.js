@@ -1,4 +1,5 @@
 const { idOf, scoreForFixture } = require("./fixture");
+const { penaltyGoals } = require("./penaltyGoals.mjs");
 
 function outcomeForScore({ a, b }) {
   if (a === b) return "draw";
@@ -17,6 +18,7 @@ function calculatePlayerStatistics(fixtures, playerId) {
     draws: 0,
     losses: 0,
     goals: 0,
+    penaltyGoals: 0,
     assists: 0,
     goalContributions: 0,
     goalsPerMatch: 0,
@@ -35,12 +37,14 @@ function calculatePlayerStatistics(fixtures, playerId) {
 
     stats.appearances += 1;
     stats.goals += playerStat?.goals || 0;
+    stats.penaltyGoals += penaltyGoals(fixture, playerId);
     stats.assists += playerStat?.assists || 0;
     if (outcome === "draw") stats.draws += 1;
     else if ((team === "A" && outcome === "team-a") || (team === "B" && outcome === "team-b")) stats.wins += 1;
     else stats.losses += 1;
   });
 
+  stats.goals += stats.penaltyGoals;
   stats.goalContributions = stats.goals + stats.assists;
   stats.goalsPerMatch = stats.appearances ? round(stats.goals / stats.appearances, 2) : 0;
   stats.winRate = stats.appearances ? round((stats.wins / stats.appearances) * 100) : 0;

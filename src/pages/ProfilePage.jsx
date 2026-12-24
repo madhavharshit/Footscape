@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { GoalBreakdown, GoalToggle } from '../components/GoalBreakdown';
+import { penaltyGoals } from '../../backend/utils/penaltyGoals.mjs';
 import { AccountSettings } from '../components/AccountSettings';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { usePlayerProfile } from '../utils/usePlayerProfile';
@@ -14,6 +17,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
   const isOwnProfile = !publicProfile && playerId === currentUser?.id;
   const backPath = publicProfile ? '/leaderboards?scope=global' : '/community';
   const { data, error, localOnly } = usePlayerProfile(playerId, publicProfile);
+  const [expanded, setExpanded] = useState(false);
 
   const back = state?.fromPlayerLink
     ? <button className="back-btn" aria-label="Go back" onClick={() => go(-1)}><ArrowLeft size={18} /></button>
@@ -56,11 +60,13 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
           <div className="card profile-stat-detail-card">
             <div className="profile-record"><span>Record</span><strong>{stats.wins}W <i>·</i> {stats.draws}D <i>·</i> {stats.losses}L</strong></div>
             <div className="profile-stat-grid">
-              <div><span>Goals</span><strong>{stats.goals}</strong></div>
+              <div className="goal-cell"><span><GoalToggle stats={stats} expanded={expanded}
+                onToggle={() => setExpanded(value => !value)} /></span><strong>{stats.goals}</strong></div>
               <div><span>Assists</span><strong>{stats.assists}</strong></div>
               <div><span>Goals / Match</span><strong>{stats.goalsPerMatch}</strong></div>
               <div><span>Matches Won</span><strong>{stats.wins}</strong></div>
             </div>
+            {expanded && <GoalBreakdown stats={stats} />}
           </div>
         </div>
         <div className="profile-section">
@@ -68,7 +74,7 @@ export function ProfilePage({ navigate, params = {}, publicProfile = false }) {
           {fixtures.length === 0 ? <p className="list-empty">No past matches yet.</p> : <div className="card" style={{ overflow: 'hidden' }}>
             {fixtures.map((fixture) => {
               const score = getScore(fixture);
-              const goals = fixture.stats[player.id]?.goals || 0;
+              const goals = (fixture.stats[player.id]?.goals || 0) + penaltyGoals(fixture, player.id);
               const assists = fixture.stats[player.id]?.assists || 0;
               const date = new Date(fixture.dateTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
               const match = <><span><strong>{date} · {fixture.title}</strong><small>{score.a} – {score.b} · {fixture.shootout ? `Pens ${fixture.shootout.score.A}–${fixture.shootout.score.B}` : publicProfile ? fixture.city : 'Final'}</small></span><span className="profile-match-contribution">{goals}G · {assists}A</span></>;

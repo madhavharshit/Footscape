@@ -84,7 +84,7 @@ function drawBadges(ctx, player, x, y, diameter, limit = stackLimit) {
   }
 }
 
-export function drawPoster(ctx, { match, community, score, story, teams, scorers = [[], []], winners = [], status = score ? 'Full time' : 'Match day' }, pitch, mark) {
+export function drawPoster(ctx, { match, community, score, story, teams, scorers = [[], []], winners = [], mvp, status = score ? 'Full time' : 'Match day' }, pitch, mark) {
   const h = story ? 1920 : 1350;
   const top = story ? 208 : 86;
   const bottom = h - (story ? 255 : 84);
@@ -140,7 +140,7 @@ export function drawPoster(ctx, { match, community, score, story, teams, scorers
   label('Footscape', mark ? 150 : 72, top + 10, 42, 280);
   label((community || 'Football').toUpperCase(), 1004, top + 10, 37, 560, lime, 'right', 'display');
   if (teams) {
-    pitchPoster(ctx, { match, teams, score, status, winners, top, bottom, story, format, location, label, drawBadges });
+    pitchPoster(ctx, { match, teams, score, status, winners, mvp, top, bottom, story, format, location, label, drawBadges });
     return;
   }
   ctx.strokeStyle = '#d4ffa595';

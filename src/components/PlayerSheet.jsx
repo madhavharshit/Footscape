@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GoalBreakdown, GoalToggle } from './GoalBreakdown';
 import { Crown, Star, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { activePlayerCards, cardLabels } from '../utils/matchRecap';
@@ -21,6 +22,7 @@ const positions = {
 };
 
 function PlayerHistory({ playerId, match }) {
+  const [expanded, setExpanded] = useState(false);
   const { getScore } = useApp();
   // A corrected result can change both the player's totals and their record.
   const score = match.status === 'completed' && getScore(match);
@@ -40,10 +42,12 @@ function PlayerHistory({ playerId, match }) {
     </header>
     <dl>
       <div><dt>Matches</dt><dd>{stats.appearances}</dd></div>
-      <div><dt>Goals</dt><dd>{stats.goals}</dd></div>
+      <div className="goal-cell"><dt><GoalToggle stats={stats} expanded={expanded}
+        onToggle={() => setExpanded(value => !value)} /></dt><dd>{stats.goals}</dd></div>
       <div><dt>Assists</dt><dd>{stats.assists}</dd></div>
       <div><dt>Win rate</dt><dd>{stats.winRate}%</dd></div>
     </dl>
+    {expanded && <GoalBreakdown stats={stats} />}
     {recent.length > 0 && <footer>
       <span>Form</span>
       <ol aria-label="Recent matches, newest last">

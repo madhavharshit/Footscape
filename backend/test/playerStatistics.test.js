@@ -37,6 +37,7 @@ test("counts completed fixtures with populated players and raw player IDs", () =
     draws: 1,
     losses: 0,
     goals: 3,
+    penaltyGoals: 0,
     assists: 1,
     goalContributions: 4,
     goalsPerMatch: 1.5,

@@ -1,4 +1,5 @@
 import { potmWinners } from '../../backend/utils/potm.mjs';
+import { penaltyGoals } from '../../backend/utils/penaltyGoals.mjs';
 export { potmWinners };
 
 const yearFormat = new Intl.DateTimeFormat('en-IN', { year: 'numeric', timeZone: 'Asia/Kolkata' });
@@ -19,7 +20,7 @@ export function summarizeSeason(fixtures, players, getScore) {
       if (!totals.has(id)) totals.set(id, { id, name: names.get(id)?.name || 'Former player', initials: names.get(id)?.initials || '?', ...(names.get(id)?.nickname && { nickname: names.get(id).nickname }), appearances: 0, goals: 0, assists: 0 });
       const player = totals.get(id);
       player.appearances += 1;
-      player.goals += fixture.stats[id]?.goals ?? 0;
+      player.goals += (fixture.stats[id]?.goals ?? 0) + penaltyGoals(fixture, id);
       player.assists += fixture.stats[id]?.assists ?? 0;
     }
   }

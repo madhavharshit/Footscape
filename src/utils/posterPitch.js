@@ -3,6 +3,7 @@ import { pitchPoint, lineupName } from './lineup.js';
 
 const white = '#f6fff9';
 const gold = '#ffdf83';
+const cyan = '#59d9ef';
 const lime = '#b2fa39';
 const kits = ['#87dcff', '#ff9979'];
 const display = '"Barlow Condensed", "Manrope", sans-serif';
@@ -38,8 +39,46 @@ function star(ctx, x, y, size, fill) {
   }), fill);
 }
 
-export function awardStrip(ctx, winners, y, label) {
+function kitAward(ctx, x, y, r, mvp) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(r / 16, r / 16);
+  ctx.beginPath();
+  ctx.arc(0, 0, 16, 0, Math.PI * 2);
+  ctx.fillStyle = mvp ? '#092832' : '#182013';
+  ctx.fill();
+  ctx.strokeStyle = mvp ? cyan : gold;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  if (mvp) {
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(9, -7);
+    ctx.quadraticCurveTo(10, 6, 0, 11);
+    ctx.quadraticCurveTo(-10, 6, -9, -7);
+    ctx.closePath();
+    ctx.moveTo(-4, -1);
+    ctx.lineTo(-1, 2);
+    ctx.lineTo(4, -3);
+    ctx.stroke();
+  } else star(ctx, 0, 0, 12, gold);
+  ctx.restore();
+}
+
+export function awardStrip(ctx, winners, y, label, mvp) {
   if (!winners.length) return;
+  if (mvp) {
+    const names = winners.map(w => w.name).join('  ·  ');
+    panel(ctx, 72, y - 33, 462, 66, 15, '#302c18');
+    panel(ctx, 546, y - 33, 462, 66, 15, '#092832');
+    kitAward(ctx, 106, y, 19, false);
+    kitAward(ctx, 580, y, 19, true);
+    label('PLAYER OF THE MATCH', 142, y - 5, 17, 368, gold);
+    label(names, 142, y + 21, 23, 368, white, 'left', 'player');
+    label('TEAM MVP', 616, y - 5, 17, 368, cyan);
+    label(mvp.name, 616, y + 21, 23, 368, white, 'left', 'player');
+    return;
+  }
   const wash = ctx.createLinearGradient(72, 0, 1008, 0);
   wash.addColorStop(0, '#403820');
   wash.addColorStop(1, '#211f15');
@@ -140,7 +179,7 @@ function shirt(ctx, x, y, scale, color, captain) {
   ctx.shadowBlur = ctx.shadowOffsetY = 0;
 }
 
-export function pitchPoster(ctx, { match, teams, score, status, winners, top, bottom, story, format, location, label, drawBadges }) {
+export function pitchPoster(ctx, { match, teams, score, status, winners, mvp, top, bottom, story, format, location, label, drawBadges }) {
   const headline = (text, x, y, size, width, color = white) => {
     ctx.font = '800 ' + size + 'px ' + display;
     ctx.fillStyle = color;
@@ -195,9 +234,11 @@ export function pitchPoster(ctx, { match, teams, score, status, winners, top, bo
         return;
       }
       const winner = winnerIds.has(player.id);
+      const isMvp = player.id === mvp?.id;
       const name = player.label || lineupName(player.name);
       const color = role === 'GK' ? index ? '#e8b6ff' : '#ffe176' : kit;
       shirt(ctx,x,cy-16*s,s,color,player.captain);
+      if (winner || isMvp) kitAward(ctx, x+30*s, cy-40*s, 17*s, isMvp);
       drawBadges(ctx,player,x,cy-4*s,Math.min(33*s,36));
       const size = Math.min(20*s, 22);
       const baseline = cy + 36*s;
@@ -206,20 +247,23 @@ export function pitchPoster(ctx, { match, teams, score, status, winners, top, bo
       ctx.shadowBlur = 4;
       ctx.shadowOffsetY = 2;
       ctx.font = '600 ' + size + 'px "Manrope", sans-serif';
-      const nameWidth = Math.min(ctx.measureText(name).width, width - 28*s);
-      if (winner) star(ctx,x-nameWidth/2-6*s,baseline-.38*size,10*s,gold);
-      label(name,x+(winner ? 10*s : 0),baseline,size,width-28*s,winner ? gold : white,'center','player');
+      label(name,x,baseline,size,width-28*s,winner ? gold : isMvp ? cyan : white,'center','player');
       ctx.restore();
     }));
     subs[index].forEach(({ player }, i) => {
       const x = 74 + i%4*234;
       const baseline = fieldTop + height + 48 + (index*benchRows[0] + Math.floor(i/4))*26;
       const marked = player.goals || player.assists;
-      label(team.side + ' · ' + player.label,x,baseline,17,marked ? 136 : 226,winnerIds.has(player.id) ? gold : kit,'left','player');
+      const isMvp = player.id === mvp?.id;
+      const awarded = winnerIds.has(player.id) || isMvp;
+      const offset = awarded ? 26 : 0;
+      if (awarded) kitAward(ctx, x+10, baseline-6, 10, isMvp);
+      label(team.side + ' · ' + player.label,x+offset,baseline,17,(marked ? 136 : 226)-offset,
+        isMvp ? cyan : awarded ? gold : kit,'left','player');
       if (marked) drawBadges(ctx,player,x+184,baseline-6,19,1);
     });
   });
-  awardStrip(ctx, winners, bottom - 62, label);
+  awardStrip(ctx, winners, bottom - 62, label, mvp);
   label(format({ day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) + ' IST',72,bottom+17,25,400,lime);
   label(location || 'Venue to be confirmed',1008,bottom+17,25,517,white,'right');
 }

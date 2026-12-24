@@ -70,6 +70,7 @@ test('feed and story keep scorers above the divider and show goal and assist ico
   const teams = lineup(match, [{ id: 'a', name: 'Rajat' }, { id: 'b', name: 'Tom' }]);
   for (const story of [false, true]) {
     const marks = [];
+    const awards = [];
     const labels = [];
     let divider;
     const ctx = {
@@ -78,7 +79,10 @@ test('feed and story keep scorers above the divider and show goal and assist ico
       fillRect(x, y, w, h) { if (h === 5) divider = y; },
       save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, setLineDash() {},
       beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, quadraticCurveTo() {}, stroke() {}, arc() {}, strokeRect() {},
-      fill(shape) { if (shape) marks.push(shape.path); },
+      fill(shape) {
+        if (shape) marks.push(shape.path);
+        if (this.fillStyle === '#182013' || this.fillStyle === '#092832') awards.push(this.fillStyle);
+      },
       measureText: text => ({ width: text.length * 10 }),
       fillText(text, x, y) { labels.push({ text, x, y }); },
     };
@@ -98,6 +102,14 @@ test('feed and story keep scorers above the divider and show goal and assist ico
     assert.ok(labels.some(l => l.text === '4'));
     assert.ok(labels.some(l => l.text === 'FULL TIME'));
     assert.ok(!labels.some(l => l.text === 'PLAYER OF THE MATCH'));
+    assert.deepEqual(awards, []);
+    marks.length = labels.length = 0;
+    drawPoster(ctx, { match, story, teams, score: { a: 2, b: 0 },
+      winners: [{ id: 'a', name: 'RAJAT' }], mvp: { id: 'b', name: 'TOM' } });
+    assert.deepEqual(marks, [ballPath, ballPath, bootPath]);
+    assert.deepEqual(awards.slice(0, 2), ['#182013', '#092832']);
+    assert.ok(labels.some(l => l.text === 'TEAM MVP'));
+    assert.ok(labels.some(l => l.text === 'PLAYER OF THE MATCH'));
     for (const layout of [null, teams]) {
       labels.length = 0;
       const winners = [{ id: 'a', name: 'RAJAT' }, { id: 'b', name: 'TOM' }];

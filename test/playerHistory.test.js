@@ -22,24 +22,29 @@ test('profile history counts completed appearances, including friendlies, from t
   ];
   const history = localPlayerHistory(fixtures, 'p', getScore);
   assert.deepEqual(history.stats, { appearances: 4, wins: 2, draws: 1, losses: 1, goals: 2,
-    assists: 1, goalContributions: 3, goalsPerMatch: 0.5, winRate: 50 });
+    penaltyGoals: 0, assists: 1, goalContributions: 3, goalsPerMatch: 0.5, winRate: 50 });
   assert.deepEqual(recentForm(history.fixtures, 'p', getScore).map(r => r.result), ['Win', 'Win', 'Loss', 'Draw']);
   assert.equal(localPlayerHistory(fixtures, 'new', getScore).stats.winRate, 0);
 });
 
-test('a shootout decides form and season draws without adding match or player goals', () => {
+test('shootout hits count for players but leave the match score and season match goals intact', () => {
   const match = {
     ...game(1, 1, 1), teams: { A: ['a'], B: ['b'] }, stats: { a: { goals: 1 }, b: { goals: 1 } },
-    shootout: { winner: 'B', score: { A: 4, B: 5 } },
+    shootout: { winner: 'B', score: { A: 4, B: 5 }, kicks: Array.from({ length: 10 }, (_, i) =>
+      ({ playerId: i % 2 ? 'b' : 'a', scored: i !== 8 })) },
   };
   const history = localPlayerHistory([match], 'b', getScore);
   assert.equal(history.stats.wins, 1);
-  assert.equal(history.stats.goals, 1);
+  assert.equal(history.stats.goals, 6);
+  assert.equal(history.stats.penaltyGoals, 5);
+  assert.equal(history.stats.goalContributions, 6);
+  assert.equal(history.stats.goalsPerMatch, 6);
   assert.equal(localPlayerHistory([match], 'a', getScore).stats.losses, 1);
   assert.match(recentForm([match], 'b', getScore)[0].label, /Win .*Pens 4–5/);
   assert.equal(matchResult(match, match.score), 'Team B wins on penalties · 4–5');
   const season = summarizeSeason([match, game(2, 0, 0)], [], getScore);
   assert.equal(season.draws, 1);
+  assert.equal(season.players.find(player => player.id === 'a').goals, 5);
   assert.equal(season.goals, 2);
 });
 

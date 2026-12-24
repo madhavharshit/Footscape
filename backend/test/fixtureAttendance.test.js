@@ -667,6 +667,11 @@ test("hosts can reschedule, start, issue cards, finish or call off private fixtu
     assert.deepEqual(finished.shootout.score, { A: 6, B: 7 });
     assert.equal(finished.shootout.kicks.length, 16);
     assert.equal(finished.stats[player.id].goals, 2);
+    const { calculatePlayerStatistics } = require("../utils/playerStatistics");
+    const totals = calculatePlayerStatistics([Fixture.hydrate(stored.get(match.id))], player.id);
+    assert.equal(totals.penaltyGoals, 7);
+    assert.equal(totals.goals, 9);
+    assert.equal(totals.goalsPerMatch, 9);
     assert.ok(finished.potm.closesAt);
     assert.equal((await act("undo")).status, 409);
     assert.equal((await publish()).status, 409);
