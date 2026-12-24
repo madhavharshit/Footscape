@@ -1,0 +1,185 @@
+/* Community invite action row + QR bottom sheet */
+.invite-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.community-qr-trigger {
+  width: 100%;
+}
+
+.qr-sheet {
+  display: grid;
+  gap: 14px;
+  padding-top: 2px;
+}
+
+.qr-invite-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 20px 18px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--border-light);
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, color-mix(in srgb, var(--green) 16%, transparent), transparent 72%),
+    var(--surface-2);
+  text-align: center;
+}
+
+.qr-card-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.qr-card-brand img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.qr-card-title {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.qr-card-title h3 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.qr-card-title span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.qr-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(260px, 100%);
+  aspect-ratio: 1;
+  padding: 12px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid rgba(10, 13, 12, 0.08);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+:root[data-theme="light"] .qr-frame {
+  box-shadow: 0 10px 26px rgba(10, 13, 12, 0.08);
+}
+
+.qr-frame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qr-code-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.qr-code-pill code {
+  font: 700 15px ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+  user-select: all;
+}
+
+.qr-code-pill button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 10px;
+  gap: 5px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--green-light);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.qr-code-pill button:hover {
+  filter: brightness(1.06);
+}
+
+.qr-hint {
+  max-width: 280px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.qr-sheet-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.qr-sheet-actions > .btn:only-child,
+.qr-sheet-actions > .qr-action-wide {
+  grid-column: 1 / -1;
+}
+
+.qr-sheet-actions .btn {
+  min-height: 46px;
+  padding-inline: 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .qr-sheet-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.qr-sheet-status {
+  min-height: 18px;
+  text-align: center;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.qr-sheet-status.is-error {
+  color: var(--red);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .qr-frame {
+    animation: qr-pop 280ms var(--motion-out);
+  }
+  @keyframes qr-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(4px);
+    }
+  }
+}

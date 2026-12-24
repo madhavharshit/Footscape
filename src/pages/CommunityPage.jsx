@@ -1,6 +1,6 @@
 import { useCommunitySwitch } from '../utils/useCommunitySwitch';
 import { useState } from 'react';
-import { Trophy, ArrowLeft, ChevronRight, Pencil, UserPlus, UsersRound, Building2, Plus, Copy } from 'lucide-react';
+import { Trophy, ArrowLeft, ChevronRight, Pencil, UserPlus, UsersRound, Building2, Plus, Copy, QrCode } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { assignableRoles, canManageMember, communityRole, roleLabels } from '../../backend/utils/communityRoles.mjs';
 import { AdminConfirmation } from '../components/AdminConfirmation';
@@ -9,6 +9,7 @@ import { useApp } from '../context/AppContext';
 import { CommunityPlayerName } from '../components/CommunityPlayer';
 import { Dropdown } from '../components/Dropdown';
 import { ShareButton } from '../components/ShareButton';
+import { CommunityQrSheet } from '../components/CommunityQrSheet';
 
 function CommunityGuest({ communityId }) {
   const { addCommunityGuest } = useApp();
@@ -163,6 +164,7 @@ export function CommunityPage({ navigate }) {
 
   const actor = communityRole(community?.adminId, currentUser?.id, community?.role);
   const [copyMessage, setCopyMessage] = useState('');
+  const [qrOpen, setQrOpen] = useState(false);
   const copyableCode = community?.inviteCode.replace('-', '');
   const copyInvite = async () => {
     try { await navigator.clipboard.writeText(copyableCode); setCopyMessage('Invite code copied.'); }
@@ -196,7 +198,7 @@ export function CommunityPage({ navigate }) {
           {communities.length > 1 && <Dropdown label="Switch community" value={community.id}
             leadingIcon={<UsersRound size={17} className="dropdown-leading-icon" />}
             options={communities.map(item => ({ value: item.id, label: item.name }))}
-            disabled={switching} onChange={id => { setCopyMessage(''); switchCommunity(id); }} />}
+            disabled={switching} onChange={id => { setCopyMessage(''); setQrOpen(false); switchCommunity(id); }} />}
         </section>
         {switchError && <p className="form-error" role="alert">{switchError}</p>}
         <div className="club-tools" inert={switching} key={community.id}>
@@ -209,8 +211,13 @@ export function CommunityPage({ navigate }) {
                 <Copy size={16} aria-hidden="true" /> Copy code
               </button>
             </div>
-            <ShareButton label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
-              path={`/share/invite/${community.id}/${encodeURIComponent(community.inviteCode)}/${players.length}`} />
+            <div className="invite-actions">
+              <button type="button" className="btn btn-primary community-qr-trigger" onClick={() => setQrOpen(true)}>
+                <QrCode size={17} aria-hidden="true" /> Show QR
+              </button>
+              <ShareButton label="Share invite link" title={'Join ' + community.name + ' on Footscape'}
+                path={`/share/invite/${community.id}/${encodeURIComponent(community.inviteCode)}/${players.length}`} />
+            </div>
           </section>
           {community.isAdmin && <CommunityGuest communityId={community.id} />}
           <GuestLinker />
@@ -221,5 +228,13 @@ export function CommunityPage({ navigate }) {
         </div>
       </>}
     </main>
+    {qrOpen && community && (
+      <CommunityQrSheet
+        key={community.id}
+        community={community}
+        memberCount={players.length}
+        onClose={() => setQrOpen(false)}
+      />
+    )}
   </>;
 }
